@@ -2335,7 +2335,7 @@ function itemsCuenta(){ return (S.vista==='hruta' && S.hrItems) ? S.hrItems : (S
 function txtCuenta(i){
   const c = cuentaDe(i); if(c.ida == null && c.vuelta == null) return '';
   const def = numDe(i.cant), ida = c.ida != null ? c.ida : def, falta = c.vuelta != null ? ida - c.vuelta : 0, dif = ida - def;
-  const cambio = c.ida != null && dif !== 0 ? `<span class="ctag mod">✎ Albarán ${esc(i.cant)} → llevamos ${ida} (${dif>0?'+':''}${dif})</span>` : '';
+  const cambio = c.ida != null && dif !== 0 ? `<span class="ctag mod">✎ Albarán ${esc(i.cant)} → llevamos ${ida} (${dif>0?'+':''}${dif})${c.por?' · '+esc(String(c.por).split(' ')[0]):''}</span>` : '';
   const vu = c.vuelta != null ? `<span class="${falta>0?'inc':'ctag'}">🔢 Devueltas ${c.vuelta} de ${ida}${falta>0?' · faltan '+falta:''}</span>` : '';
   return [cambio, vu].filter(Boolean).join(' · ') || (c.ida != null ? `<span class="ctag">🔢 Llevadas ${ida}</span>` : '');
 }
@@ -2355,7 +2355,7 @@ function sumar(id, d){ const e = $('#'+id); const v = Math.max(0, (parseInt(e.va
 async function guardarCuenta(fila){
   const it = itemsCuenta().find(i=>i.fila===fila); if(!it) return;
   const rd = id => { const v = ($('#'+id).value||'').trim(); return v === '' ? null : Math.max(0, parseInt(v,10) || 0); };
-  const ida = rd('cuI'), vuelta = rd('cuV'), f = S.bolo.ficha, prev = JSON.stringify(f.cuentas||{});
+  const ida0 = rd('cuI'), vuelta = rd('cuV'), ida = (ida0 === numDe(it.cant) && vuelta == null) ? null : ida0, f = S.bolo.ficha, prev = JSON.stringify(f.cuentas||{});
   f.cuentas = f.cuentas || {}; f.cuentas[it.material] = { ida, vuelta }; cerrarSheet(); vib(20); guardarBoloCache(); render();
   try{ const r = await enviar('ckCuenta', S.num, it.material, ida, vuelta); if(r){ f.cuentas[it.material] = r; guardarBoloCache(); render(); }
     toast(vuelta != null && ida != null && vuelta < ida ? `Guardado: faltan ${ida - vuelta}` : ida != null && ida !== numDe(it.cant) ? `Guardado: llevamos ${ida} (albarán ${numDe(it.cant)})` : 'Unidades guardadas'); }
