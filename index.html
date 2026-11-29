@@ -1771,6 +1771,7 @@ function tarjetaSubalq(){
     const fechas = `<div class="meta sqf">🔄 Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>↩️ Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
     return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${esc(x.prov||'Proveedor')}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
       ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}
+      ${esAdmin() && !x.devuelto ? `<div class="row2" style="margin:2px 0 6px">${!x.recogido?`<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Cambiar recogida</button>`:'<span></span>'}<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Cambiar devolución</button></div>` : ''}
       <div style="margin:6px 0 10px">${estado}</div>
       ${esAdmin() && !x.devuelto ? `<button class="link" style="padding:0 0 10px;text-align:left" onclick="abrirAsignarSq('${esc(S.num)}','${esc(x.id)}','${x.recogido?'dev':'rec'}')">${ic('user','xs')} ${(x.recogido?x.respDev:x.resp)?'Cambiar quién va':'Asignar quién va'}</button>` : ''}
       <div class="row2">${x.dir?`<a class="btn sec2" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}${btn}${x.recogido&&esAdmin()?`<button class="btn sec2" onclick="deshacerSubalq(${i})">Deshacer</button>`:''}</div></div>`;
@@ -1963,7 +1964,7 @@ function abrirTareaSq(num, id, fase){
   abrirSheet(`<h3>${ic(fase==='rec'?'box':'refresh')} ${esc(tareaTitulo(t))}</h3>
     <div class="meta" style="margin-bottom:10px">Para ${esc(t.evento||num)} · ${esc(num)}</div>
     <div class="hgr2">
-      <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b></div>
+      <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b>${esAdmin() && !t.hecho ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="cambiarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">${ic('edit','xs')} Cambiar día y hora</button>` : ''}</div>
       <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b></div>
     </div>
     <div class="quien"><div style="min-width:0"><small>Quién va</small><b>${t.resp ? esc(respN) + (mia?' (tú)':'') : 'Sin asignar'}</b><div id="invSt"></div></div>${esAdmin() && !t.hecho ? `<button class="edit" onclick="abrirAsignarSq('${esc(num)}','${esc(id)}','${fase}')">${t.resp?'Cambiar':'Asignar'}</button>` : ''}</div>
@@ -1974,6 +1975,36 @@ function abrirTareaSq(num, id, fase){
     ${accion}
     <div class="row2" style="margin-top:14px">${t.resp && !t.hecho && (mia || esAdmin()) ? `<button class="btn sec2" onclick="soltarTareaSq('${esc(num)}','${esc(id)}','${fase}')">Ya no voy</button>` : ''}<button class="btn sec2" onclick="cerrarSheet();abrir('${esc(num)}')">Abrir el bolo</button></div>`);
   if(t.resp && !t.hecho) cargarInvit(num, id, fase);
+}
+/* ---------- Cambiar día y hora de una recogida / devolución (admin) ---------- */
+async function listaSubalqDe(num){
+  if(S.num===num && S.bolo) return subalqs().map(x=>Object.assign({}, x));
+  const b = await call('ckBolo', num); return (((b||{}).ficha||{}).subalq || []).map(x=>Object.assign({}, x));
+}
+function cambiarCuandoSq(num, id, fase){
+  if(!esAdmin()) return;
+  const t = datosTarea(num, id, fase) || {};
+  const rec = fase==='rec', furgo = t.tipo==='furgo';
+  abrirSheet(`<h3>${ic(rec?'box':'refresh')} ${rec ? (furgo?'Cuándo recoger la furgoneta':'Cuándo recoger el material') : (furgo?'Cuándo devolver la furgoneta':'Cuándo devolver el material')}</h3>
+    <div class="meta" style="margin-bottom:12px">${esc(t.prov||'Proveedor')} · ${esc(t.evento||num)}. Se cambia en la app, en el Drive y en el Calendar${t.resp?' de quien va':''}.</div>
+    <div class="hgrid"><label><small>Día</small><input type="date" id="cqF" value="${aISO(t.fecha)}"></label><label><small>Hora</small><input type="time" id="cqH" value="${esc(t.hora||'')}" step="300"></label></div>
+    <div class="row2" style="margin-top:14px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="cqBtn" onclick="guardarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">Guardar</button></div>`);
+}
+async function guardarCuandoSq(num, id, fase){
+  const f = deISO(($('#cqF')||{}).value), h = ($('#cqH')||{}).value || '';
+  if(!f){ toast('Elige el día'); return; }
+  const b = $('#cqBtn'); if(b){ b.disabled = true; b.textContent = 'Guardando…'; }
+  try{
+    const l = await listaSubalqDe(num), x = l.find(y=>String(y.id)===String(id));
+    if(!x) throw new Error('Este subalquiler ya no existe');
+    if(fase==='rec'){ x.fRec = f; x.hRec = h; } else { x.fDev = f; x.hDev = h; }
+    const ts = s => { const m = String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? new Date(+m[3], +m[2]-1, +m[1]).getTime() : null; };
+    if(ts(x.fRec)!=null && ts(x.fDev)!=null && ts(x.fDev) < ts(x.fRec) && !confirm('La devolución queda antes que la recogida. ¿Guardar igualmente?')){ if(b){ b.disabled = false; b.textContent = 'Guardar'; } return; }
+    const r = await call('ckSubalq', num, 'lista', l);
+    if(r && S.num===num && S.bolo){ S.bolo.ficha.subalq = r; guardarBoloCache(); }
+    cerrarSheet(); vib(20); toast((fase==='rec'?'Recogida':'Devolución')+': '+fechaCorta(f)+(h?' · '+h:''));
+    await cargarRecogidas(); render();
+  }catch(e){ if(b){ b.disabled = false; b.textContent = 'Guardar'; } toast(e.red ? 'Necesitas conexión' : 'No se guardó: '+e.message); }
 }
 async function marcarTareaSq(num, id, datos, msg){
   try{
