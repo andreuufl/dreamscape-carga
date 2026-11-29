@@ -795,6 +795,25 @@ button.furg.antic.off{box-shadow:var(--ring),var(--sh)}button.furg.antic.off .to
 .rbtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rbtx small{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.85}.rbtx b{font-size:16px;line-height:1.25}.rbtx em{font-style:normal;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes rbPulso{0%,100%{transform:none}50%{transform:scale(1.012)}}
 @media (prefers-reduced-motion:reduce){.rbanner.hoy{animation:none}}
+/* v65 · Ver bolo y cantidades cambiadas */
+.hbtns{display:flex;gap:8px;position:relative;z-index:1}.hbtns .btn{flex:1;min-width:0}
+.hoy .hbtns .btn.verb{flex:0 0 auto;width:auto;padding-left:16px;padding-right:16px;background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:none;border:1px solid rgba(255,255,255,.22)}
+.cbtns{display:flex;gap:8px;margin-top:12px;position:relative;z-index:1}
+.cbtns .cb{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;font-weight:650;font-size:14.5px;border:1px solid var(--line);background:var(--card2);color:var(--txt)}
+.cbtns .cb.go{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cbtns .cb:active{transform:scale(.97)}
+.card[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qty.mod,.gq.mod{background:var(--gold)!important;color:#16243a!important;border-color:var(--gold)!important;opacity:1!important}
+.ctag.mod{color:#a6771a}
+.cnt2.big b{font-size:17px}.cnt2.big .stp input{width:74px;height:50px;font-size:24px}.cnt2.big .stp button{width:50px;height:50px}
+.cquick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.cquick .chip{padding:8px 12px;font-size:14px}
+.hruta .hrhero .hrgo{margin-top:14px;background:var(--gold)!important;color:#16243a!important}
+.hrmat.ed>div{cursor:pointer;align-items:center;border-radius:10px}
+.hrmat.ed>div:active{background:var(--card2)}
+.hrmat>div>i{margin-left:auto;opacity:.4;display:flex}
+.hrmat b.mod{background:var(--gold);color:#16243a;border-radius:8px;padding:1px 7px}
+.hrmat span small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+@media print{.hrmat b.mod{background:none;color:inherit;padding:0}.hrmat>div>i{display:none}}
 </style>
 </head>
 <body>
@@ -968,13 +987,14 @@ function filtrados(){
 function tarjetaBolo(p){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
   const [ec, et] = estadoBolo(p), pt = portada(p.num);
-  return `<button class="card est-${ec}" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(${pt})"></div>`:''}
+  return `<div class="card est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(${pt})"></div>`:''}
     <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
     <div class="ev">${esc(p.evento)}</div>
     ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="bars">
       <div class="bar"><small><span>${ic('truck','xs')} Carga</span><b>${p.cargados}/${p.total}</b></small><div class="track"><div class="fill" style="width:${pc}%"></div></div></div>
       <div class="bar"><small><span>${ic('home','xs')} Vuelta</span><b>${p.devueltos}/${p.total}</b></small><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div>
-    </div>`}</button>`;
+    </div>`}
+    <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div>`;
 }
 function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(x.evento)} · ${x.n} artículos</div></button>`).join(''); }
 function vistaLista(){
@@ -1118,7 +1138,9 @@ function cargarConvocatorias(nums){
 function estConv(num, n){ const st = ((S.convo||{})[num]||{})[n]; return { YES:['ok','✓'], NO:['mal','✕'], MAYBE:['pend','?'], INVITED:['pend','…'], SIN_CORREO:['sinc','sin correo'] }[st] || ['', '']; }
 
 // ---------- Hoja de ruta ----------
-async function verHojaRuta(num){
+async function verHojaRuta(num, desde){
+  S.hrDesde = desde || (S.vista==='det' ? 'det' : 'lista'); if(S.hrDesde==='lista') S.hrTab = S.tab || 'hoy';
+  if(S.num !== num){ S.bolo = null; S.items = []; }
   S.num = num; S.vista = 'hruta';
   const cb = cacheGet('ckBolo'+JSON.stringify([num])), cm = cacheGet('ckMaterial'+JSON.stringify([num]));
   if(!S.bolo || S.num !== num || !S.bolo.ficha) S.bolo = cb || null;
@@ -1138,6 +1160,7 @@ function textoHojaRuta(){
   if(fu) l.push(`Furgoneta: ${[fu.matricula, fu.marca, fu.modelo].filter(Boolean).join(' ')}`);
   if((f.tecnicos||[]).length) l.push(`Equipo: ${f.tecnicos.join(', ')}`);
   if(f.ropa) l.push(`Ropa: ${f.ropa}`); if(f.comida) l.push(`Comida: ${f.comida}`); if(f.notas) l.push(`Notas: ${f.notas}`);
+  const it = S.hrItems || []; if(it.length) l.push('', 'MATERIAL', ...it.map(i => `${cantEf(i)} × ${i.material}`));
   return l.join('\n');
 }
 function vistaHojaRuta(){
@@ -1146,9 +1169,11 @@ function vistaHojaRuta(){
   const dir = [f.direccion || destino(p.lugar||'')].filter(Boolean)[0] || '', q = encodeURIComponent(dir || p.lugar || '');
   const fila = (t, v, s) => v ? `<div class="hrrow"><small>${t}</small><div>${v}${s?`<span>${s}</span>`:''}</div></div>` : '';
   const tl = [ (anticipado(S.num) ? ['Material ya en el lugar', '✓', 'Entregado el ' + (anticipado(S.num).f || '')] : ['Carga en almacén', h.hCarga, cfg().almacen || '']), ['Montaje', h.hMontaje, h.fMontaje || ''], ['Evento', h.hEvento ? h.hEvento + (h.hFin ? ' – ' + h.hFin : '') : '', ''], ['Desmontaje', h.hDesmontaje, h.fDesmontaje || ''] ].filter(x=>x[1]);
-  const items = S.hrItems || [];
+  const items = S.hrItems || [], editable = !!(S.bolo && S.bolo.ficha) && !p.archivado && !p.cerrado, nMod = items.filter(i=>cantCambiada(i)).length;
+  const desdeLista = S.hrDesde === 'lista';
   const body = !S.bolo ? `<div class="loading"><div class="spin"></div>Cargando la hoja de ruta…</div>` : `
-    <div class="hrhero"><div class="lbl">Hoja de ruta · ${esc(p.num)}</div><h2>${esc(p.evento||'')}</h2><div class="hrdate">${esc(h.fMontaje ? fechaCorta(h.fMontaje) : (p.montaje||''))}${p.lugar?' · '+esc(destino(p.lugar)):''}</div></div>
+    <div class="hrhero"><div class="lbl">Hoja de ruta · ${esc(p.num)}</div><h2>${esc(p.evento||'')}</h2><div class="hrdate">${esc(h.fMontaje ? fechaCorta(h.fMontaje) : (p.montaje||''))}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
+      ${desdeLista && !p.archivado ? `<button class="btn hrgo noprint" onclick="abrir('${esc(p.num)}')">${esc(pasoBolo(p))} ${ic('chev','s')}</button>` : ''}</div>
     ${tl.length ? `<div class="furg hrcard"><div class="top"><b>${ic('today','s')} Horario</b></div><div class="hrtl">${tl.map(x=>`<div class="hrt"><b>${esc(x[1])}</b><span>${x[0]}${x[2]?`<small>${esc(x[2])}</small>`:''}</span></div>`).join('')}</div>${h.notas?`<div class="meta" style="margin-top:8px">${esc(h.notas)}</div>`:''}</div>` : ''}
     <div class="furg hrcard"><div class="top"><b>${ic('pin','s')} Lugar</b>${dir||p.lugar?`<a class="edit noprint" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Ir</a>`:''}</div>
       ${fila('Dirección', esc(dir || p.lugar || '—'))}${fila('Acceso', esc(f.acceso||''))}${fila('Aparcar', esc(f.aparcar||''))}
@@ -1158,10 +1183,14 @@ function vistaHojaRuta(){
       ${tecs.map(n => { const e = eq.find(x=>x.nombre===n) || {}; return `<div class="hrrow"><small>${esc(n)}</small><div>${e.telefono?`<a href="tel:${esc(tel(e.telefono))}">${esc(e.telefono)}</a>`:'<span class="meta">sin teléfono</span>'}</div></div>`; }).join('') || '<div class="meta">Sin equipo asignado</div>'}</div>
     ${f.ropa||f.comida||f.notas ? `<div class="furg hrcard"><div class="top"><b>${ic('msg','s')} A tener en cuenta</b></div>${fila('Ropa', esc(f.ropa||''))}${fila('Comida', esc(f.comida||''))}${fila('Notas', esc(f.notas||''))}</div>` : ''}
     <div class="furg hrcard"><div class="top"><b>${ic('box','s')} Material</b><span class="meta">${items.length ? items.length + ' líneas' : ''}</span></div>
-      ${S.hrItems == null ? '<div class="meta">Cargando material…</div>' : items.length ? `<div class="hrmat">${items.map(i=>`<div><b>${esc(i.cant)}</b><span>${esc(i.material)}</span></div>`).join('')}</div>` : '<div class="meta">Sin material</div>'}</div>
+      ${S.hrItems == null ? '<div class="meta">Cargando material…</div>' : items.length ? `${editable?`<div class="meta noprint" style="margin:-2px 0 8px">Toca un material para cambiar cuántas unidades lleváis.</div>`:''}<div class="hrmat ${editable?'ed':''}">${items.map(i=>`<div ${editable?`role="button" onclick="abrirCuenta(${i.fila})"`:''}><b class="${cantCambiada(i)?'mod':''}">${esc(cantEf(i))}</b><span>${esc(i.material)}${cantCambiada(i)?`<small>Albarán ${esc(i.cant)}</small>`:''}</span>${editable?`<i class="noprint">${ic('chev','xs')}</i>`:''}</div>`).join('')}</div>${nMod?`<div class="meta" style="margin-top:8px">✎ ${nMod} ${nMod>1?'cantidades cambiadas':'cantidad cambiada'} respecto al albarán</div>`:''}` : '<div class="meta">Sin material</div>'}</div>
     <div class="row2 noprint" style="margin-top:6px"><button class="btn sec2" onclick="window.print()">${ic('list','s')} PDF / imprimir</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoHojaRuta())}">Enviar por WhatsApp</a></div>
     <div class="meta noprint" style="margin:10px 4px">Para guardar el PDF en el iPhone: «PDF / imprimir» → compartir → Guardar en Archivos.</div>`;
-  return `<header class="noprint"><div class="hrow"><button class="back" onclick="abrir('${esc(S.num)}')" aria-label="Volver">${ic('back')}</button><h1>Hoja de ruta</h1></div></header><main class="hruta">${body}</main>`;
+  return `<header class="noprint"><div class="hrow"><button class="back" onclick="salirHojaRuta()" aria-label="Volver">${ic('back')}</button><h1>${desdeLista?'Ver bolo':'Hoja de ruta'}</h1><button class="ref" onclick="verHojaRuta(S.num, S.hrDesde)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main class="hruta">${body}</main>`;
+}
+function salirHojaRuta(){
+  if(S.hrDesde === 'lista'){ S.vista = 'lista'; S.tab = S.hrTab || S.tab; S.num = null; render(); window.scrollTo(0,0); }
+  else abrir(S.num);
 }
 function btnHojaRuta(){ return S.num ? `<button class="card panelbtn hrbtn" onclick="verHojaRuta('${esc(S.num)}')">${ic('nav','s')}<span><b>Hoja de ruta</b><small>Horario, lugar, furgoneta, equipo y material · PDF</small></span>${ic('chev','s')}</button>` : ''; }
 
@@ -1266,7 +1295,7 @@ function vistaAlmacen(){
       <h2>${esc(p.evento||p.num)}</h2><div class="almsub">${esc(p.num)}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       <div class="almrow">${fu&&fu.matricula?`<span class="plate">${esc(fu.matricula)}</span>`:'<span class="almsin">Sin furgoneta</span>'}<span class="almeq">${ic('users','s')} ${esc((f.tecnicos||p.tecnicos||[]).join(', ') || 'Sin equipo')}</span></div>
       <div class="almbar"><div style="width:${pc}%"></div></div><div class="almpc"><b>${p.cargados||0}/${p.total||0}</b> cargado · ${pc}%</div>
-      ${f.anticipado ? `<div class="almok">${ic('check')} Material ya en el lugar</div>` : a.items ? (pend.length ? `<div class="almlst">${pend.slice(0,14).map(i=>`<div><b>${esc(i.cant)}</b><span>${esc(i.material)}</span></div>`).join('')}${pend.length>14?`<div class="almmas">y ${pend.length-14} más</div>`:''}</div>` : `<div class="almok">${ic('check')} Todo cargado</div>`) : '<div class="almsub">Cargando material…</div>'}</div>`; };
+      ${f.anticipado ? `<div class="almok">${ic('check')} Material ya en el lugar</div>` : a.items ? (pend.length ? `<div class="almlst">${pend.slice(0,14).map(i=>`<div><b>${esc(cantEf(i, f))}</b><span>${esc(i.material)}</span></div>`).join('')}${pend.length>14?`<div class="almmas">y ${pend.length-14} más</div>`:''}</div>` : `<div class="almok">${ic('check')} Todo cargado</div>`) : '<div class="almsub">Cargando material…</div>'}</div>`; };
   const ahora = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   return `<div class="almacen"><div class="almhead">${BRAND}<div class="almclock">${ahora}</div><button class="back" onclick="S.vista='lista';render()" aria-label="Salir">${ic('x')}</button></div>
     <div class="almtit">Almacén · hoy y mañana <span>${S.almT?'actualizado '+esc(S.almT):'cargando…'}</span></div>
@@ -1420,7 +1449,7 @@ function vistaDet(){
   let foot0 = null;
   const fila = i => `<div class="swipe"><div class="under l">${ic('check','s')} ${i[k]?'Desmarcar':KM().hecho}</div><div class="under">${ic('alert','s')} Incidencia</div><div class="item ${i[k]?'on':''} ${i.incidencia?'has-inc':''} ${i.fila===S.ultimo?'pop':''}" id="it${i.fila}" data-f="${i.fila}" onclick="if(!SW.moved)toggle(${i.fila})">
       <div class="chk">${i[k]?ic('check'):''}</div>
-      ${fotoMat(i.material)?`<img class="mthumb" src="${fotoMat(i.material)}" alt="" onclick="event.stopPropagation();verFotoMat(this.dataset.n)" data-n="${esc(i.material)}">`:`<span class="micon">${ic(icoMat(i.material)||'box')}</span>`}<div class="qty" onclick="event.stopPropagation();abrirCuenta(${i.fila})" title="Contar unidades">${esc(i.cant)}</div>
+      ${fotoMat(i.material)?`<img class="mthumb" src="${fotoMat(i.material)}" alt="" onclick="event.stopPropagation();verFotoMat(this.dataset.n)" data-n="${esc(i.material)}">`:`<span class="micon">${ic(icoMat(i.material)||'box')}</span>`}<div class="qty${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})" title="Cambiar cantidad">${esc(cantEf(i))}</div>
       <div class="info"><div class="mat">${esc(i.material)}</div>
         <div class="meta">${[zonaDe(i.material)&&!(agrupacion()==='zona'&&hayZonas())?`<span class="ztag">${ic('pin','xs')} ${esc(zonaDe(i.material))}</span>`:'', repDe(i)&&!soloMio()?`<span class="rtag">${ic('user','xs')} ${esc(repDe(i))}</span>`:'', i[k]&&i[hk]?KM().hecho+' '+esc(i[hk]):'', S.modo==='dev'&&!i.cargado?'No marcado en carga':'', i.incidencia?`<span class="inc">⚠ ${esc(i.incidencia)}${i.nota?': '+esc(i.nota):''}</span>`:'', txtCuenta(i), S.modo==='carga' && !i.cargado ? txtFaltaOtro(i) : '', (S.modo==='dev'||S.modo==='cargaSitio') ? txtVaDespues(i) : '', i.stock && S.modo==='carga' && !i.cargado?`<span class="inc">⚠ Stock: ${i.stock.usado} de ${i.stock.stock}${i.stock.otros.length?' · también en '+esc(i.stock.otros.join(', ')):''}</span>`:''].filter(Boolean).join(' · ')}</div></div>
       <button class="more" onclick="event.stopPropagation();abrirInc(${i.fila})" aria-label="Incidencia">${ic('alert','s')}</button>
@@ -2297,29 +2326,39 @@ async function desdeAqui(horaAlmacen, btn){
 }
 /* ---------- UNIDADES: cuántas se llevan al bolo y cuántas vuelven ---------- */
 function numDe(c){ const m = String(c||'').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; }
-function cuentaDe(i){ return ((ficha().cuentas)||{})[i.material] || {}; }
+function cuentaDe(i, f){ return (((f || ficha()).cuentas)||{})[i.material] || {}; }
+// v65 · Cantidad que de verdad se lleva al bolo (la del albarán o la cambiada desde la app)
+function cantCambiada(i, f){ const c = cuentaDe(i, f); return c.ida != null && c.ida !== numDe(i.cant); }
+function cantEf(i, f){ return cantCambiada(i, f) ? String(cuentaDe(i, f).ida) : i.cant; }
+function qtyCls(i, f){ return cantCambiada(i, f) ? ' mod' : ''; }
+function itemsCuenta(){ return (S.vista==='hruta' && S.hrItems) ? S.hrItems : (S.items||[]); }
 function txtCuenta(i){
   const c = cuentaDe(i); if(c.ida == null && c.vuelta == null) return '';
-  const ida = c.ida != null ? c.ida : numDe(i.cant), falta = c.vuelta != null ? ida - c.vuelta : 0;
-  return `<span class="${falta>0?'inc':'ctag'}">🔢 Llevadas ${ida}${c.vuelta!=null?' · Devueltas '+c.vuelta:''}${falta>0?' · faltan '+falta:''}</span>`;
+  const def = numDe(i.cant), ida = c.ida != null ? c.ida : def, falta = c.vuelta != null ? ida - c.vuelta : 0, dif = ida - def;
+  const cambio = c.ida != null && dif !== 0 ? `<span class="ctag mod">✎ Albarán ${esc(i.cant)} → llevamos ${ida} (${dif>0?'+':''}${dif})</span>` : '';
+  const vu = c.vuelta != null ? `<span class="${falta>0?'inc':'ctag'}">🔢 Devueltas ${c.vuelta} de ${ida}${falta>0?' · faltan '+falta:''}</span>` : '';
+  return [cambio, vu].filter(Boolean).join(' · ') || (c.ida != null ? `<span class="ctag">🔢 Llevadas ${ida}</span>` : '');
 }
 function abrirCuenta(fila){
-  const it = S.items.find(i=>i.fila===fila); if(!it || !S.bolo){ toast('Espera a que cargue el bolo'); return; }
+  const it = itemsCuenta().find(i=>i.fila===fila); if(!it || !S.bolo || !S.bolo.ficha){ toast('Espera a que cargue el bolo'); return; }
   const c = cuentaDe(it), def = numDe(it.cant), ida = c.ida != null ? c.ida : def, vuelta = c.vuelta != null ? c.vuelta : '';
-  const vueltaPrimero = S.modo==='dev' || S.modo==='cargaSitio';
-  const fila2 = (id, t, sub, v) => `<div class="cnt2"><div><b>${t}</b><small>${sub}</small></div><div class="stp"><button onclick="sumar('${id}',-1)">−</button><input id="${id}" inputmode="numeric" value="${v}" placeholder="—"><button onclick="sumar('${id}',1)">+</button></div></div>`;
-  abrirSheet(`<h3>🔢 ${esc(it.material)}</h3><div class="meta" style="margin-bottom:12px">En el albarán: ${esc(it.cant)}. Apunta cuántas unidades salen y cuántas vuelven: se guarda en el Drive.</div>
-    ${vueltaPrimero ? fila2('cuV','Devueltas al almacén','Las que han vuelto', vuelta === '' ? ida : vuelta) + fila2('cuI','Llevadas al bolo','Las que salieron', ida) : fila2('cuI','Llevadas al bolo','Las que cargas en la furgoneta', ida) + fila2('cuV','Devueltas al almacén','Se rellena a la vuelta', vuelta)}
+  const vuelto = S.vista==='det' && (S.modo==='dev' || S.modo==='cargaSitio');
+  const fila2 = (id, t, sub, v, big) => `<div class="cnt2 ${big?'big':''}"><div><b>${t}</b><small>${sub}</small></div><div class="stp"><button onclick="sumar('${id}',-1)" aria-label="Una menos">−</button><input id="${id}" inputmode="numeric" pattern="[0-9]*" value="${v}" placeholder="—" onfocus="this.select()"><button onclick="sumar('${id}',1)" aria-label="Una más">+</button></div></div>`;
+  const rap = `<div class="chips cquick">${[1,2,5,10].map(n=>`<button class="chip" onclick="sumar('cuI',${n})">+${n}</button>`).join('')}<button class="chip" onclick="$('#cuI').value=${def};vib(8)">Albarán (${def})</button></div>`;
+  const ida2 = fila2('cuI','Llevamos al bolo','Las que cargas en la furgoneta', ida, !vuelto) + (vuelto ? '' : rap);
+  const vue2 = fila2('cuV','Devueltas al almacén', vuelto ? 'Las que han vuelto' : 'Se rellena a la vuelta', vuelto && vuelta === '' ? ida : vuelta, vuelto);
+  abrirSheet(`<h3>${esc(it.material)}</h3><div class="meta" style="margin-bottom:12px">En el albarán: <b>${esc(it.cant)}</b>. Si lleváis más (por si acaso) o menos, cámbialo aquí: lo ve todo el equipo y queda guardado en el Drive. La factura no cambia.</div>
+    ${vuelto ? vue2 + ida2 : ida2 + vue2}
     <div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" onclick="guardarCuenta(${fila})">Guardar</button></div>`);
 }
 function sumar(id, d){ const e = $('#'+id); const v = Math.max(0, (parseInt(e.value,10) || 0) + d); e.value = v; vib(8); }
 async function guardarCuenta(fila){
-  const it = S.items.find(i=>i.fila===fila); if(!it) return;
+  const it = itemsCuenta().find(i=>i.fila===fila); if(!it) return;
   const rd = id => { const v = ($('#'+id).value||'').trim(); return v === '' ? null : Math.max(0, parseInt(v,10) || 0); };
   const ida = rd('cuI'), vuelta = rd('cuV'), f = S.bolo.ficha, prev = JSON.stringify(f.cuentas||{});
   f.cuentas = f.cuentas || {}; f.cuentas[it.material] = { ida, vuelta }; cerrarSheet(); vib(20); guardarBoloCache(); render();
   try{ const r = await enviar('ckCuenta', S.num, it.material, ida, vuelta); if(r){ f.cuentas[it.material] = r; guardarBoloCache(); render(); }
-    toast(vuelta != null && ida != null && vuelta < ida ? `Guardado: faltan ${ida - vuelta}` : 'Unidades guardadas'); }
+    toast(vuelta != null && ida != null && vuelta < ida ? `Guardado: faltan ${ida - vuelta}` : ida != null && ida !== numDe(it.cant) ? `Guardado: llevamos ${ida} (albarán ${numDe(it.cant)})` : 'Unidades guardadas'); }
   catch(e){ f.cuentas = JSON.parse(prev); render(); toast('No se guardó: '+e.message); }
 }
 function tarjetaFaltan(){
@@ -2733,7 +2772,7 @@ function leido(txt){
   const k = KM().k;
   if(SCANMODO==='añadir'){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya está en el albarán'; return; }
   if(it[k]){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya estaba marcado'; return; }
-  el.className='scanlast good'; el.textContent = '✓ ' + it.cant + ' × ' + it.material; vib(40); pitido(true);
+  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material; vib(40); pitido(true);
   toggle(it.fila, true); pintarScnt(); setTimeout(siguienteVoz, 250);
 }
 
@@ -2807,7 +2846,7 @@ let incFila=null, incSel='';
 function abrirInc(fila){
   const it = S.items.find(i=>i.fila===fila); if(!it) return;
   incFila=fila; incSel=it.incidencia||'';
-  $('#sheet').innerHTML = `<h3>${esc(it.material)}</h3><div class="meta">Cantidad: ${esc(it.cant)}</div>
+  $('#sheet').innerHTML = `<h3>${esc(it.material)}</h3><div class="meta">Cantidad: ${esc(cantEf(it))}${cantCambiada(it)?' (albarán '+esc(it.cant)+')':''}</div>
     <button class="link" style="padding:6px 0 4px;text-align:left" onclick="abrirCuenta(${it.fila})">🔢 Contar unidades llevadas y devueltas${txtCuenta(it)?' · '+txtCuenta(it).replace(/<[^>]+>/g,''):''}</button>
     <div class="chips">${S.opciones.map(o=>`<button class="chip ${o===incSel?'on':''}" onclick="selInc(this,'${esc(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join('')}</div>
     <div class="micwrap"><textarea id="nota" placeholder="Nota (qué ha pasado, cuántas unidades…)">${esc(it.nota)}</textarea>${micBtn('nota')}</div>
@@ -2971,9 +3010,10 @@ function ayudaInstalar(){
    HOY
    ========================================================= */
 function diaDe(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+function pasoBolo(p){ return !p.total ? 'Abrir el bolo' : p.cargados < p.total ? (p.cargados ? 'Seguir cargando' : 'Empezar a cargar') : p.devueltos === 0 ? (esAdmin() ? 'Ir al evento' : 'Marcar la descarga') : p.devueltos < p.total ? 'Terminar la vuelta' : 'Abrir el bolo'; }
 function heroBolo(p, lbl, cls){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
-  const paso = !p.total ? 'Ver el bolo' : p.cargados < p.total ? (p.cargados ? 'Seguir cargando' : 'Empezar a cargar') : p.devueltos === 0 ? (esAdmin() ? 'Ir al evento' : 'Marcar la descarga') : p.devueltos < p.total ? 'Terminar la vuelta' : 'Ver el bolo';
+  const paso = pasoBolo(p);
   const pt = portada(p.num);
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
  return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(p.evento)}</div>
@@ -2981,7 +3021,7 @@ function heroBolo(p, lbl, cls){
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
     ${(p.tecnicos||[]).length?`<div class="htec">${ic('users','xs')} ${esc(p.tecnicos.join(', '))}</div>`:''}
     ${offHoy().includes(p.num)?`<div class="offok">${ic('check','xs')} Listo para trabajar sin cobertura</div>`:''}
-    <button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
+    <div class="hbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
 }
 function tarjetasHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5);
@@ -2995,7 +3035,7 @@ function heroTecnico(p, lbl, cls, pt){
   return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(rangoTxt(p))}</div><div class="hev">${esc(p.evento)}</div>
     ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
     <div class="hst"><div><span>${n ? (d.length>1 ? 'Día '+n+' de '+d.length : 'Hoy') : 'Solo técnico'}</span><b>${a ? 'Trabajando' : n ? fmtH(hh) : d.length+(d.length>1?' días':' día')}</b></div><div><span>Total del bolo</span><b>${fmtH(tot)}</b></div></div>
-    <button class="btn ${a?'salgo':''}" onclick="abrir('${esc(p.num)}')">${ic('clock','s')} ${a ? 'Fichar salida o pausa' : lbl==='HOY' ? 'Fichar entrada' : 'Ver el bolo'} ${ic('chev','s')}</button></div>`;
+    <div class="hbtns"><button class="btn ${a?'salgo':''}" onclick="abrir('${esc(p.num)}')">${ic('clock','s')} ${a ? 'Fichar salida o pausa' : lbl==='HOY' ? 'Fichar entrada' : 'Abrir el bolo'} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div></div>`;
 }
 
 /* =========================================================
@@ -3817,7 +3857,7 @@ function pintarReparto(tecs){
   const sin = S.items.filter(i=>!REP[UP(i.material)]).length;
   abrirSheet(`<h3>${ic('users','s')} Repartir material</h3><div class="meta">Elige a una persona y toca lo que le toca cargar. Cada uno verá «Lo mío» en su móvil.</div>
     <div class="chips">${tecs.map(t=>`<button class="chip ${t===REP_P?'on':''}" onclick="REP_P=this.dataset.n;pintarReparto()" data-n="${esc(t)}">${esc(t)} · ${cuenta(t)}</button>`).join('')}</div>
-    <div class="replist">${S.items.map((i,n)=>{ const q = REP[UP(i.material)] || ''; return `<button class="reprow ${q?'on':''} ${q===REP_P?'mine':''}" onclick="repToggle(${n})"><span class="qty">${esc(i.cant)}</span><span class="rm">${esc(i.material)}</span><span class="rp">${esc(q||'—')}</span></button>`; }).join('')}</div>
+    <div class="replist">${S.items.map((i,n)=>{ const q = REP[UP(i.material)] || ''; return `<button class="reprow ${q?'on':''} ${q===REP_P?'mine':''}" onclick="repToggle(${n})"><span class="qty">${esc(cantEf(i))}</span><span class="rm">${esc(i.material)}</span><span class="rp">${esc(q||'—')}</span></button>`; }).join('')}</div>
     <div class="meta" style="margin:8px 0">${sin ? sin+' sin asignar' : 'Todo asignado'}</div>
     <div class="row2"><button class="btn sec2" onclick="repTodo()">Lo que falta → ${esc(REP_P)}</button><button class="btn sec2" onclick="REP={};pintarReparto()">Borrar todo</button></div>
     <button class="btn" style="margin-top:10px" id="repBtn" onclick="guardarReparto()">Guardar reparto</button>`);
@@ -3997,7 +4037,7 @@ function pintarScnt(){
 let SCAN_FIN = false;
 function pintarPanelFalta(){
   const k = KM().k, l = ordenar(itemsVista().filter(i=>!i[k]));
-  $('#spanel').innerHTML = l.length ? l.map(i=>`<div class="sfi">${fotoMat(i.material)?`<img src="${fotoMat(i.material)}">`:''}<b>${esc(i.cant)}×</b> ${esc(i.material)}</div>`).join('') : '<div class="sfi">Nada pendiente</div>';
+  $('#spanel').innerHTML = l.length ? l.map(i=>`<div class="sfi">${fotoMat(i.material)?`<img src="${fotoMat(i.material)}">`:''}<b>${esc(cantEf(i))}×</b> ${esc(i.material)}</div>`).join('') : '<div class="sfi">Nada pendiente</div>';
 }
 function verFaltaScan(){ const pn = $('#spanel'); if(!pn) return; pn.hidden = !pn.hidden; if(!pn.hidden) pintarPanelFalta(); }
 
@@ -4255,7 +4295,7 @@ function vistaQrBolo(){
   const qr = t => { try{ const q = qrcode(0,'M'); q.addData(unescape(encodeURIComponent(t))); q.make(); return q.createSvgTag({ cellSize:3, margin:0, scalable:true }); }catch(e){ return ''; } };
   const l = S.items.concat(((ficha().extra)||[]).map(e=>({ material:e.nombre, cant:e.cant })));
   const body = typeof qrcode === 'undefined' ? `<div class="loading"><div class="spin"></div>Preparando…</div>`
-    : `<div class="labels">${l.map(i=>{ const c = codigoDe(i.material); return `<div class="label"><div class="qr">${qr('DS|'+c+'|'+String(i.material).replace(/\s*\(extra\)$/,''))}</div><div class="lt"><b>${esc(i.material)}</b><small>${esc(i.cant)} uds${c?' · '+esc(c):''}</small><span>${esc(p.num)}</span></div></div>`; }).join('')}</div>`;
+    : `<div class="labels">${l.map(i=>{ const c = codigoDe(i.material); return `<div class="label"><div class="qr">${qr('DS|'+c+'|'+String(i.material).replace(/\s*\(extra\)$/,''))}</div><div class="lt"><b>${esc(i.material)}</b><small>${esc(cantEf(i))} uds${c?' · '+esc(c):''}</small><span>${esc(p.num)}</span></div></div>`; }).join('')}</div>`;
   return `<header class="noprint"><div class="hrow"><button class="back" onclick="S.vista='det';render()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>QR del bolo</h1><div class="sub">${esc(p.evento||'')} · ${l.length} etiquetas</div></div><button class="ref" onclick="window.print()" aria-label="Imprimir">${ic('download')}</button></div>
     <div class="sub" style="margin-top:8px;white-space:normal">Imprímela y llévala en la carga: si una etiqueta está gastada o falta, escanea el QR de esta hoja.</div></header><main class="etiq">${body}</main>`;
 }
@@ -4271,7 +4311,7 @@ function hablar(t){
 function siguienteVoz(){
   const k = KM().k, l = ordenar(itemsVista().filter(i=>!i[k]));
   if(!l.length){ hablar(KM().todo+'. Buen trabajo.'); return; }
-  const i = l[0]; hablar(`Siguiente: ${i.cant} ${String(i.material).toLowerCase().replace(/\(.*?\)/g,'')}. Faltan ${l.length}.`);
+  const i = l[0]; hablar(`Siguiente: ${cantEf(i)} ${String(i.material).toLowerCase().replace(/\(.*?\)/g,'')}. Faltan ${l.length}.`);
 }
 function cambiarVoz(b){
   const on = !vozOn(); try{ localStorage.setItem('ck_voz', on ? '1' : '0'); }catch(e){}
@@ -4612,7 +4652,7 @@ function ponerGrid(v){ try{ localStorage.setItem('ck_grid', v ? '1' : '0'); }cat
 function celda(i, k){
   const f = fotoMat(i.material), ico = icoMat(i.material) || 'box';
   return `<div class="gcell ${i[k]?'on':''} ${i.incidencia?'has-inc':''} ${i.fila===S.ultimo?'pop':''}" onclick="toggle(${i.fila})">
-    <div class="gimg">${f ? `<img src="${f}" alt="">` : ic(ico)}<span class="gq" onclick="event.stopPropagation();abrirCuenta(${i.fila})">${esc(i.cant)}</span>${i[k]?`<span class="gok">${ic('check','s')}</span>`:''}</div>
+    <div class="gimg">${f ? `<img src="${f}" alt="">` : ic(ico)}<span class="gq${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})">${esc(cantEf(i))}</span>${i[k]?`<span class="gok">${ic('check','s')}</span>`:''}</div>
     <div class="gname">${esc(i.material)}</div>
     <button class="ginc" onclick="event.stopPropagation();abrirInc(${i.fila})" aria-label="Incidencia">${i.incidencia?'⚠':'⋯'}</button></div>`;
 }
@@ -5113,7 +5153,7 @@ function render(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaE
   document.addEventListener('focusin', e => { const t = e.target; if(t && t.closest && t.closest('.sheet') && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) setTimeout(() => { try{ t.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(x){} }, 320); });
 })();
 function abrirSheet(h){ const u = $('#undo'); if(u) u.classList.remove('show'); $('#sheet').innerHTML = h; try{ ponerMicros($('#sheet')); }catch(e){} $('#sbg').style.display='block'; requestAnimationFrame(()=>$('#sheet').classList.add('open')); }
-window.addEventListener('popstate', ()=>{ if(S.vista!=='lista' && S.vista!=='login'){ S.vista = S.vista==='hist' && S.num ? 'det' : 'lista'; render(); } });
+window.addEventListener('popstate', ()=>{ if(S.vista==='hruta' && S.hrDesde==='det' && S.num){ abrir(S.num); return; } if(S.vista!=='lista' && S.vista!=='login'){ S.vista = S.vista==='hist' && S.num ? 'det' : 'lista'; render(); } });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(COLA.length) vaciarCola(); if(S.pend || !KEY || SCAN || !['lista','det'].includes(S.vista) || $('#sheet').classList.contains('open')) return; S.vista==='det' ? abrir(S.num,true) : cargarLista(); } });
 setInterval(() => {
   if(document.hidden || !KEY || S.pend || SCAN || S.enviando || COLA.length || $('#sheet').classList.contains('open')) return;
