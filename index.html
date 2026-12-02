@@ -814,6 +814,35 @@ button.furg.antic.off{box-shadow:var(--ring),var(--sh)}button.furg.antic.off .to
 .hrmat b.mod{background:var(--gold);color:#16243a;border-radius:8px;padding:1px 7px}
 .hrmat span small{display:block;color:var(--mut);font-size:12px;font-weight:500}
 @media print{.hrmat b.mod{background:none;color:inherit;padding:0}.hrmat>div>i{display:none}}
+
+/* ===== v70 · Liquid glass: materiales translúcidos, profundidad y movimiento suave ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--glass:rgba(255,255,255,.64);--glass2:rgba(255,255,255,.8);--glass-b:rgba(255,255,255,.75);--glass-hi:inset 0 1px 0 rgba(255,255,255,.85);--gsh:0 1px 2px rgba(17,24,39,.05),0 10px 30px rgba(17,24,39,.08);--blur:saturate(1.8) blur(22px)}
+:root[data-theme="dark"]{--glass:rgba(22,33,51,.58);--glass2:rgba(28,40,60,.82);--glass-b:rgba(255,255,255,.08);--glass-hi:inset 0 1px 0 rgba(255,255,255,.07);--gsh:0 1px 0 rgba(255,255,255,.02),0 12px 32px rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(22,33,51,.58);--glass2:rgba(28,40,60,.82);--glass-b:rgba(255,255,255,.08);--glass-hi:inset 0 1px 0 rgba(255,255,255,.07);--gsh:0 1px 0 rgba(255,255,255,.02),0 12px 32px rgba(0,0,0,.4)}}
+html,body{background:radial-gradient(900px 520px at 0% -8%,rgba(201,166,107,.26),transparent 62%),radial-gradient(760px 480px at 105% 4%,rgba(59,130,246,.12),transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(201,166,107,.12),transparent 60%),var(--bg);background-attachment:fixed}
+header{background:color-mix(in srgb,var(--navy) 80%,transparent);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:1px solid rgba(255,255,255,.07);box-shadow:0 8px 24px rgba(10,17,28,.16)}
+.card,.furg{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);box-shadow:var(--glass-hi),var(--gsh);border-radius:22px}
+.card{transition:transform .16s var(--ease-out),box-shadow .2s var(--ease-out)}
+.card:active{transform:scale(.985)}
+.btn{border-radius:15px;transition:transform .16s var(--ease-out),background-color .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(17,24,39,.12)}
+.btn:active,.scan:active,.mitem:active,.arow:active,.paso:active,.chip:active{transform:scale(.97)}
+.btn.sec2{background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);box-shadow:var(--glass-hi)}
+.scan,.mitem,.arow,.paso,.chip{transition:transform .16s var(--ease-out),background-color .2s}
+.paso{border-radius:14px}
+.paso.ok i{background:var(--ok);color:#fff}
+.fld input,.fld textarea,.fld select,.inp,.selfurgo{border-radius:14px;background:var(--glass2)}
+.tabbar{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);padding:6px 8px;border-radius:26px;border:1px solid var(--glass-b);background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--glass-hi),0 12px 36px rgba(17,24,39,.18)}
+body.tabs main{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)!important}
+.sheet{background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);border-bottom:0;box-shadow:var(--glass-hi),0 -12px 40px rgba(10,17,28,.22);border-radius:28px 28px 0 0;transition:transform .5s var(--ease-drawer)}
+#sbg{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.toast{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-radius:18px}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+main.vin{animation:vin .32s var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.card:hover{box-shadow:var(--glass-hi),0 14px 38px rgba(17,24,39,.12)}}
+@media (prefers-reduced-motion:reduce){main.vin{animation:none}.card,.btn,.sheet,.scan,.mitem,.arow,.paso,.chip{transition:none}.card:active,.btn:active{transform:none}}
+:root[data-theme="sala"]{--glass:rgba(18,4,4,.9);--glass2:rgba(27,6,6,.94);--glass-b:rgba(255,80,60,.14);--glass-hi:inset 0 0 0 transparent;--gsh:0 0 0 transparent}
+:root[data-theme="sala"],:root[data-theme="sala"] body{background:#000}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.furg,.sheet,.tabbar{background:var(--card)}}
 </style>
 </head>
 <body>
@@ -1063,9 +1092,7 @@ function vistaLogistica(){
     <div class="sec sl">Recogidas y devoluciones <span class="cnt">${l.length}</span></div>
     ${l.length ? `<div class="furg lcard">${sin.concat(con).map(filaTarea).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>No hay recogidas ni devoluciones pendientes.</div></div>`}
     ${alertas ? `<div class="sec sl">Material</div>${alertas}` : ''}
-    <div class="sec sl">Furgonetas <span class="cnt">${(S.furgos||[]).length}</span></div>
-    <div class="furg lcard">${furgos || '<div class="meta">Aún no hay furgonetas.</div>'}
-      <div class="row2" style="margin-top:10px">${esAdmin()?`<button class="btn sec2" onclick="editarFurgo(-1)">${ic('plus','s')} Añadir</button>`:''}<button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div></div>
+    <div class="row2" style="margin-bottom:10px"><button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div>
     <div class="row2"><button class="btn sec2" onclick="verOcupacion()">${ic('box','s')} Ocupación</button><button class="btn sec2" onclick="verAlmacen()">${ic('grid','s')} Modo almacén</button></div>`;
   return `<header class="top">${BRAND}<div class="hrow"><h1>Logística<span class="sync" id="dot"></span></h1><button class="ref" onclick="vistaLogistica.f=0;S.inv={};S.furgos=null;cargarRecogidas().then(render)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
@@ -1097,7 +1124,7 @@ function vistaEquipo(){
 // Hoy: un solo bloque de avisos del administrador (el detalle está en Logística y en Más)
 function resumenAvisosHoy(){
   if(!esAdmin()) return '';
-  const st = S.stock || [], nst = st.reduce((a,b)=>a+b.falta.length,0), fa = (S.faltas||[]).length, av = averiasAlerta().length, co = cobrosAlerta(), ncob = co.sinFacturar.length + co.vencidos.length;
+  const st = S.stock || [], nst = st.reduce((a,b)=>a+b.falta.filter(f=>!f.sqPend).length,0), fa = (S.faltas||[]).length, av = averiasAlerta().length, co = cobrosAlerta(), ncob = co.sinFacturar.length + co.vencidos.length;
   const sin = misRecogidas().filter(t=>!t.hecho && !t.resp).length, a = S.avisos || {}, mv = (a.mantenimiento||[]).filter(m=>m.dias<0).length;
   const pe = (S.pendientes||[]).length;
   const r = (on, ico, txt, f) => on ? `<button class="arow" onclick="${f}">${ic(ico,'s')}<span>${txt}</span>${ic('chev','s')}</button>` : '';
@@ -1638,7 +1665,7 @@ function vistaRuta(p, tot){
         <a class="mapbtn" onclick="salidaAuto()" href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener"><span class="ic">${ic('nav')}</span>Waze<span class="go">›</span></a>
       </div>
       <button class="link" onclick="copiar('${esc(destino(p.lugar)).replace(/'/g,"\\'")}')">Copiar dirección</button>`;
-  const body = `${aviso}${tarjetaUrgencias()}${dest}${mapas}${btnSalida(p)}${tarjetaSubalq()}${tarjetaFurg()}${tarjetaPlan('montaje')}${tarjetaLugar(p)}${plegado(`<button class="mapbtn avisa" onclick="abrirAviso()"><span class="ic">${ic('msg')}</span>Avisar al cliente de la llegada<span class="go">${ic('chev','s')}</span></button>` + tarjetaQuien() + tarjetaFoto() + tarjetaNotas() + tarjetaFicha())}`;
+  const body = `${aviso}${tarjetaUrgencias()}${dest}${mapas}${btnSalida(p)}${tarjetaVehiculo()}${tarjetaSubalq()}${tarjetaPlan('montaje')}${tarjetaLugar(p)}${plegado(`<button class="mapbtn avisa" onclick="abrirAviso()"><span class="ic">${ic('msg')}</span>Avisar al cliente de la llegada<span class="go">${ic('chev','s')}</span></button>` + tarjetaQuien() + tarjetaFoto() + tarjetaNotas() + tarjetaFicha())}`;
   const foot = `<div class="foot"><button class="btn" onclick="irA('montaje')">Siguiente: montaje ${ic('chev','s')}</button></div>`;
   return { body, foot };
 }
@@ -1792,17 +1819,28 @@ const PROV_FURGOS = ['IBERFURGO','ENTERPRISE','Meridianarent a car'];
 function subalqs(){ return (ficha().subalq || []).slice(); }
 function provsConocidos(){ const s = new Set(PROV_FURGOS); subalqs().forEach(x=>x.prov&&s.add(x.prov)); try{ (JSON.parse(localStorage.getItem('ckProvs')||'[]')).forEach(x=>s.add(x)); }catch(e){} return [...s]; }
 function recordarProv(p){ if(!p) return; try{ const l = JSON.parse(localStorage.getItem('ckProvs')||'[]'); if(!l.includes(p)){ l.push(p); localStorage.setItem('ckProvs', JSON.stringify(l.slice(-30))); } }catch(e){} }
+/* ---------- v69 · Vehículo de alquiler: si el albarán lleva furgoneta, la app pregunta si ya está alquilada ---------- */
+function vehEnAlbaran(){ return (S.items||[]).find(i => /furgo|veh[ií]culo|\bcoche\b/i.test(i.material||'')) || null; }
+function tarjetaVehiculo(){
+  const it = vehEnAlbaran(), v = subalqs().filter(x=>x.tipo==='furgo');
+  if(!it || v.length) return '';
+  const veh = /coche/i.test(it.material) ? 'coche' : 'furgoneta';
+  if(!esAdmin()) return `<div class="furg alerta"><div class="top"><b>${ic('truck','s')} ${veh==='coche'?'Coche':'Furgoneta'} pendiente de alquilar</b></div><div class="meta">El administrador aún no ha confirmado el alquiler.</div></div>`;
+  return `<div class="furg alerta"><div class="top"><b>${ic('truck','s')} ${veh==='coche'?'¿Ya está alquilado el coche?':'¿Ya está alquilada la furgoneta?'}</b></div>
+    <div class="meta" style="margin-bottom:10px">El albarán lleva «${esc(it.material)}». Apunta la reserva para no olvidarte de recogerla ni de devolverla.</div>
+    <div class="row2"><button class="btn" onclick="SQ_PRESET={tipo:'furgo',veh:'${veh}'};editarSubalq(-1)">Sí, poner la reserva</button><button class="btn sec2" onclick="toast('Te lo seguirá recordando en este bolo')">Aún no</button></div></div>`;
+}
 function tarjetaSubalq(){
   const l = subalqs();
   if(!l.length) return esAdmin() ? `<button class="scan addx" onclick="editarSubalq(-1)">${ic('plus','s')} Añadir subalquiler (material o furgoneta)</button>` : '';
   const fila = (x,i) => {
     const q = encodeURIComponent(x.dir||x.prov||'');
     const estado = x.devuelto ? `<span class="sqok">Devuelto · ${esc(x.devuelto)}</span>` : x.recogido ? `<span class="sqmid">Recogido · ${esc(x.recogido)}</span>` : '<span class="sqpend">Pendiente de recoger</span>';
-    const furgo = x.tipo==='furgo' ? (x.matricula ? `<div style="margin:8px 0 2px"><span class="plate sm">${esc(x.matricula)}</span> <span class="meta">${esc([x.marca,x.modelo].filter(Boolean).join(' '))}</span></div>` : '<div class="meta" style="margin-top:6px">La matrícula se pone al recogerla.</div>') : '';
+    const furgo = x.tipo==='furgo' ? `${x.reserva?`<div class="meta" style="margin-top:6px">Reserva <b>${esc(x.reserva)}</b></div>`:''}${x.dir?`<div class="meta">📍 Recogida: ${esc(x.dir)}</div>`:''}${x.dirDev&&x.dirDev!==x.dir?`<div class="meta">↩️ Devolución: ${esc(x.dirDev)}</div>`:''}` + (x.matricula ? `<div style="margin:8px 0 2px"><span class="plate sm">${esc(x.matricula)}</span> <span class="meta">${esc([x.marca,x.modelo].filter(Boolean).join(' '))}</span></div>` : '<div class="meta" style="margin-top:6px">La matrícula se escribe el día de la recogida.</div>') : '';
     const btn = !x.recogido ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('check','s')} ${x.tipo==='furgo'?'Recoger furgoneta':'Recoger'}</button>`
       : !x.devuelto ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('check','s')} ${x.tipo==='furgo'?'Devolver furgoneta':'Devolver'}</button>` : '';
     const fechas = `<div class="meta sqf">🔄 Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>↩️ Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
-    return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${esc(x.prov||'Proveedor')}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
+    return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
       ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}
       ${esAdmin() && !x.devuelto ? `<div class="row2" style="margin:2px 0 6px">${!x.recogido?`<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Cambiar recogida</button>`:'<span></span>'}<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Cambiar devolución</button></div>` : ''}
       <div style="margin:6px 0 10px">${estado}</div>
@@ -1817,12 +1855,16 @@ function editarSubalq(i){
   abrirSheet(`<h3>${i>=0?'Editar subalquiler':'Nuevo subalquiler'}</h3>
     <div class="chips" id="sqTipo" style="margin:0 0 12px"><button class="chip ${x.tipo!=='furgo'?'on':''}" data-v="mat" onclick="sqTipo(this)">Material</button><button class="chip ${x.tipo==='furgo'?'on':''}" data-v="furgo" onclick="sqTipo(this)">Furgoneta</button></div>
     <label class="fld"><span>Proveedor</span><select id="sqProvSel" class="inp" onchange="sqProvSel(this.value)"></select><input id="sqProv" value="${esc(x.prov)}" placeholder="Nombre del proveedor" autocomplete="off" hidden onchange="sqProvElegido(this.value)" style="margin-top:8px"></label>
-    <label class="fld"><span>Dirección de recogida y devolución</span><input id="sqDir" value="${esc(x.dir)}" placeholder="Calle, número y población" autocomplete="off"></label>
+    <label class="fld"><span id="sqDirLbl">${x.tipo==='furgo'?'Lugar de recogida':'Dirección de recogida y devolución'}</span><input id="sqDir" value="${esc(x.dir)}" placeholder="Calle, número y población" autocomplete="off"></label>
     <label class="fld"><span>Qué se alquila</span><textarea id="sqQue" rows="2" placeholder="Ej. 2 cabezas móviles + 1 mesa de luces">${esc(x.que)}</textarea></label>
     <div class="fld"><span>Recogida y devolución</span><div class="meta" style="margin-bottom:6px">Si lo dejas vacío: el día antes del montaje y el día después del desmontaje, a la hora de apertura del proveedor.</div>
       <div class="hgrid"><label><small>Día recoger</small><input type="date" id="sqFRec" value="${aISO(x.fRec)}"></label><label><small>Hora</small><input type="time" id="sqHRec" value="${esc(x.hRec||'')}" step="300"></label>
       <label><small>Día devolver</small><input type="date" id="sqFDev" value="${aISO(x.fDev)}"></label><label><small>Hora</small><input type="time" id="sqHDev" value="${esc(x.hDev||'')}" step="300"></label></div></div>
-    <div id="sqFur" ${x.tipo==='furgo'?'':'hidden'}><div class="meta" style="margin:0 0 8px">Si ya sabes la furgoneta, ponla. Si no, se pide al recogerla.</div>${camposFurgoSq(x)}</div>
+    <div id="sqFur" ${x.tipo==='furgo'?'':'hidden'}>
+      <div class="chips" id="sqVeh" style="margin:0 0 12px"><button class="chip ${x.veh!=='coche'?'on':''}" data-v="furgoneta" onclick="document.querySelectorAll('#sqVeh .chip').forEach(c=>c.classList.toggle('on',c===this))">Furgoneta</button><button class="chip ${x.veh==='coche'?'on':''}" data-v="coche" onclick="document.querySelectorAll('#sqVeh .chip').forEach(c=>c.classList.toggle('on',c===this))">Coche</button></div>
+      <label class="fld"><span>Nº de reserva</span><input id="sqRes" value="${esc(x.reserva)}" placeholder="Ej. 4F7K2Q" autocomplete="off" autocapitalize="characters"></label>
+      <label class="fld"><span>Lugar de devolución</span><input id="sqDirDev" value="${esc(x.dirDev)}" placeholder="Si es el mismo que la recogida, déjalo vacío" autocomplete="off"></label>
+      <div class="meta" style="margin:0 0 8px">La matrícula se escribe el día de la recogida.</div></div>
     <div class="row2" style="margin-top:12px">${i>=0?`<button class="btn sec2 danger" onclick="borrarSubalq(${i})">Eliminar</button>`:'<button class="btn sec2" onclick="cerrarSheet()">Cancelar</button>'}<button class="btn" onclick="guardarSubalq(${i})">Guardar</button></div>`);
   pintarProvSel(x.tipo==='furgo'?'furgo':'mat', x.prov||'');
   cargarProvs().then(() => { if($('#sqProvSel')) pintarProvSel(sqTipoActual(), ($('#sqProv')||{}).value||''); });
@@ -1831,7 +1873,7 @@ function camposFurgoSq(x){
   return `<label class="fld"><span>Matrícula</span><input id="sqMat" class="platein" list="sqMatL" value="${esc(x.matricula)}" placeholder="1234 ABC" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" oninput="this.value=this.value.toUpperCase();sqAutoFurgo()"><datalist id="sqMatL">${(S.furgos||[]).map(f=>`<option value="${esc(f.matricula)}">${esc([f.marca,f.modelo].filter(Boolean).join(' '))}</option>`).join('')}</datalist></label>
     <div class="row2"><label class="fld"><span>Marca</span><input id="sqMarca" value="${esc(x.marca)}" placeholder="Ej. Renault" autocomplete="off"></label><label class="fld"><span>Modelo</span><input id="sqModelo" value="${esc(x.modelo)}" placeholder="Ej. Master" autocomplete="off"></label></div>`;
 }
-function sqTipo(b){ document.querySelectorAll('#sqTipo .chip').forEach(c=>c.classList.toggle('on', c===b)); const f=$('#sqFur'); if(f) f.hidden = b.dataset.v!=='furgo'; const pi = $('#sqProv'); if(pi) pi.value = ''; const d = $('#sqDir'); if(d) d.value = ''; pintarProvSel(b.dataset.v, ''); }
+function sqTipo(b){ document.querySelectorAll('#sqTipo .chip').forEach(c=>c.classList.toggle('on', c===b)); const f=$('#sqFur'); if(f) f.hidden = b.dataset.v!=='furgo'; const dl=$('#sqDirLbl'); if(dl) dl.textContent = b.dataset.v==='furgo' ? 'Lugar de recogida' : 'Dirección de recogida y devolución'; const pi = $('#sqProv'); if(pi) pi.value = ''; const d = $('#sqDir'); if(d) d.value = ''; pintarProvSel(b.dataset.v, ''); }
 function sqTipoActual(){ return ((document.querySelector('#sqTipo .chip.on')||{}).dataset||{}).v === 'furgo' ? 'furgo' : 'mat'; }
 function provsDeTipo(tipo){
   const l = (S.provs||[]).filter(p => (p.tipo || 'mat') === tipo).map(p => p.nombre);
@@ -1876,7 +1918,8 @@ function guardarSubalq(i){
   const fr = deISO(($('#sqFRec')||{}).value), fd = deISO(($('#sqFDev')||{}).value), hr = ($('#sqHRec')||{}).value||'', hd = ($('#sqHDev')||{}).value||'';
   x.fRec = fr; x.fDev = fd; x.hRec = hr; x.hDev = hd;
   if(i < 0 && SQ_PRESET && SQ_PRESET.items) x.items = SQ_PRESET.items; SQ_PRESET = null;
-  if(x.tipo==='furgo') leerFurgoSq(x); else { delete x.matricula; delete x.marca; delete x.modelo; }
+  if(x.tipo==='furgo'){ leerFurgoSq(x); x.veh = ((document.querySelector('#sqVeh .chip.on')||{}).dataset||{}).v || 'furgoneta'; x.reserva = (($('#sqRes')||{}).value||'').trim().toUpperCase(); x.dirDev = (($('#sqDirDev')||{}).value||'').trim(); }
+  else { delete x.matricula; delete x.marca; delete x.modelo; delete x.veh; delete x.reserva; delete x.dirDev; }
   if(!x.prov){ toast('Pon el proveedor'); return; }
   recordarProv(x.prov);
   if(i>=0) l[i]=x; else l.push(x);
@@ -1922,7 +1965,7 @@ async function cargarProvs(){ if(S.provs) return S.provs; try{ S.provs = await c
 function provDe(nombre){ const n = String(nombre||'').trim().toLowerCase(); return (S.provs||[]).find(p=>String(p.nombre).toLowerCase()===n) || null; }
 function sqProvElegido(v){ const p = provDe(v); if(p){ const d = $('#sqDir'); if(d && !d.value && p.dir) d.value = p.dir; } }
 function misRecogidas(){ const vis = new Set((S.presus||[]).map(p=>p.num)); return (S.recogidas||[]).filter(t => esAdmin() || vis.has(t.num)); }
-function tareaTitulo(t){ return (t.fase==='rec' ? (t.tipo==='furgo' ? 'Recoger furgoneta' : 'Recoger material') : (t.tipo==='furgo' ? 'Devolver furgoneta' : 'Devolver material')) + ' · ' + (t.prov || 'proveedor'); }
+function tareaTitulo(t){ const v = t.veh==='coche' ? 'coche' : 'furgoneta'; return (t.fase==='rec' ? (t.tipo==='furgo' ? 'Recoger '+v : 'Recoger material') : (t.tipo==='furgo' ? 'Devolver '+v : 'Devolver material')) + ' · ' + (t.prov || 'proveedor'); }
 function tarjetaRecogidas(){
   const hoyT = diaDe(Date.now());
   const l = misRecogidas().filter(t=>!t.hecho && tsTarea(t) === hoyT); if(!l.length) return '';
@@ -1980,7 +2023,7 @@ function abrirTarea(i){ const t = (S.recogidas||[])[i]; if(t) abrirTareaSq(t.num
 function datosTarea(num, id, fase){
   const t = (S.recogidas||[]).find(x=>x.num===num && String(x.id)===String(id) && x.fase===fase);
   const x = (S.num===num && S.bolo) ? (subalqs().find(y=>String(y.id)===String(id)) || null) : null;
-  if(x) return { num, id, fase, evento:(S.presus.find(p=>p.num===num)||{}).evento || (t||{}).evento || num, tipo:x.tipo||'mat', prov:x.prov||'', que:x.que||'', dir:x.dir||'', fecha: fase==='rec'?x.fRec:x.fDev, hora: fase==='rec'?x.hRec:x.hDev, resp: fase==='rec'?x.resp:x.respDev, hecho: fase==='rec'?x.recogido:x.devuelto, matricula:x.matricula||'', marca:x.marca||'', modelo:x.modelo||'' };
+  if(x) return { num, id, fase, evento:(S.presus.find(p=>p.num===num)||{}).evento || (t||{}).evento || num, tipo:x.tipo||'mat', veh:x.veh||'', reserva:x.reserva||'', prov:x.prov||'', que:x.que||'', dir: fase==='dev' ? (x.dirDev||x.dir||'') : (x.dir||''), fecha: fase==='rec'?x.fRec:x.fDev, hora: fase==='rec'?x.hRec:x.hDev, resp: fase==='rec'?x.resp:x.respDev, hecho: fase==='rec'?x.recogido:x.devuelto, matricula:x.matricula||'', marca:x.marca||'', modelo:x.modelo||'' };
   return t ? Object.assign({}, t) : null;
 }
 function abrirTareaSq(num, id, fase){
@@ -2001,7 +2044,7 @@ function abrirTareaSq(num, id, fase){
       <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b></div>
     </div>
     <div class="quien"><div style="min-width:0"><small>Quién va</small><b>${t.resp ? esc(respN) + (mia?' (tú)':'') : 'Sin asignar'}</b><div id="invSt"></div></div>${esAdmin() && !t.hecho ? `<button class="edit" onclick="abrirAsignarSq('${esc(num)}','${esc(id)}','${fase}')">${t.resp?'Cambiar':'Asignar'}</button>` : ''}</div>
-    ${t.que?`<div class="sqque" style="margin:10px 0">${esc(t.que)}</div>`:''}
+    ${t.reserva?`<div class="meta" style="margin:10px 0 0">Nº de reserva: <b>${esc(t.reserva)}</b></div>`:''}${t.que?`<div class="sqque" style="margin:10px 0">${esc(t.que)}</div>`:''}
     ${p.horario?`<div class="meta">🕘 Horario del proveedor: ${esc(p.horario)}</div>`:''}
     ${t.dir?`<div class="meta">📍 ${esc(t.dir)}</div>`:''}
     <div class="row2" style="margin:10px 0">${t.dir||t.prov?`<a class="btn sec2" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}${p.telefono?`<a class="btn sec2" href="tel:${esc(tel(p.telefono))}">${ic('phone','s')} Llamar</a>`:''}</div>
@@ -2044,6 +2087,7 @@ async function marcarTareaSq(num, id, datos, msg){
     const r = await enviar('ckSubalq', num, 'marcar', id, datos);
     if(r && S.num===num && S.bolo){ S.bolo.ficha.subalq = r; guardarBoloCache(); }
     if(r!==null) toast(msg);
+    if(r!==null && esAdmin()) call('ckStockAvisos').then(x=>{ S.stock = x || []; render(); }).catch(()=>{});
     await cargarRecogidas(); render(); return r;
   }catch(e){ toast('No se guardó: '+e.message); return null; }
 }
@@ -2063,7 +2107,7 @@ async function confirmarTareaSq(input, num, id, fase){
   const f = input && input.files && input.files[0];
   cerrarSheet(); vib([15,40,15]);
   if(f){ toast('Subiendo la foto…'); try{ const d = await comprimir(f, 1000, 45000); await enviar('ckFoto', num, 'Subalquiler ' + (t.prov||''), fase==='rec' ? 'recogida subalquiler' : 'devolución subalquiler', d); datos[fase==='rec'?'fotoRec':'fotoDev'] = hora(); }catch(e){ toast('La foto no se pudo subir: '+e.message); } }
-  const r = await marcarTareaSq(num, id, datos, fase==='rec' ? (t.tipo==='furgo' ? 'Furgoneta recogida' : 'Recogida confirmada') : (t.tipo==='furgo' ? 'Furgoneta devuelta' : 'Devolución confirmada'));
+  const r = await marcarTareaSq(num, id, datos, fase==='rec' ? (t.tipo==='furgo' ? (t.veh==='coche'?'Coche recogido':'Furgoneta recogida') : 'Recogida confirmada · stock del bolo actualizado') : (t.tipo==='furgo' ? 'Furgoneta devuelta' : 'Devolución confirmada'));
   if(r && fase==='rec' && t.tipo==='furgo' && S.num===num){ const x = (r||[]).find(y=>String(y.id)===String(id)); if(x) furgoDeSubalq(x); }
   if(r && fase==='rec') setTimeout(confeti, 150);
 }
@@ -3692,9 +3736,22 @@ function proponerMaterial(nombre, cod, cant, marcar){
   if(enExtras(nombre)){ toast('Ya está añadido en este bolo'); return; }
   S.pendFuera = { nombre, marcar };
   abrirSheet(`<div class="aviso" style="font-size:16px">${ic('alert')} Este material no está en el albarán</div>
-    <h3>${esc(nombre)}</h3><div class="meta" style="margin-bottom:12px">Se añade a la carga de este bolo como material extra, marcado «Fuera de albarán». No cambia el presupuesto ni la factura.</div>
+    <h3>${esc(nombre)}</h3><div class="meta" style="margin-bottom:12px">${esAdmin()?'<b>Al presupuesto</b>: se añade al Drive (pestaña Carga), suma su precio de catálogo al importe del bolo y sale en la factura y en el móvil de todos.<br><b>Solo a la carga</b>: lo lleváis, pero no se cobra.':'Se añade a la carga de este bolo como material extra, marcado «Fuera de albarán». No cambia el presupuesto ni la factura.'}</div>
     <label class="fld"><span>Cantidad</span><input id="fqC" inputmode="numeric" value="${esc(cant||'1')}"></label>
-    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">No añadir</button><button class="btn gold" onclick="anadirFuera()">Añadir igualmente</button></div>`);
+    ${esAdmin()?`<button class="btn" style="margin-bottom:10px" onclick="anadirPresupuesto()">${ic('euro','s')} Añadir al presupuesto</button>`:''}
+    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">No añadir</button><button class="btn ${esAdmin()?'sec2':'gold'}" onclick="anadirFuera()">${esAdmin()?'Solo a la carga':'Añadir igualmente'}</button></div>`);
+}
+// v69 · Añadir material al presupuesto desde el móvil: va al Drive (Carga + importe del bolo) y a la app de todos
+async function anadirPresupuesto(){
+  const pf = S.pendFuera; if(!pf || !S.bolo || !esAdmin()) return;
+  const cant = String((($('#fqC')||{}).value||'1')).trim() || '1', num = S.num;
+  cerrarSheet(); toast('Añadiendo al presupuesto en el Drive…');
+  try{
+    const r = await call('ckAnadirPresupuesto', num, pf.nombre, cant);
+    S.pendFuera = null; vib(30);
+    toast(`Añadido al presupuesto: ${cant} × ${pf.nombre}` + (r && r.suma ? ` · +${eur2(r.suma)}` + (r.importe!=null ? ` (importe ${eur2(r.importe)})` : '') : ' · sin precio en el catálogo'));
+    if(S.num===num) abrir(num, true);
+  }catch(e){ toast(e.red ? 'Necesitas conexión para cambiar el presupuesto' : 'No se añadió: '+e.message); }
 }
 async function anadirFuera(cantFija){
   const pf = S.pendFuera; if(!pf || !S.bolo) return;
@@ -4341,14 +4398,15 @@ async function cargarStock(){
 }
 function tarjetaStock(){
   const l = S.stock || []; if(!l.length) return '';
-  const n = l.reduce((a,b)=>a+b.falta.length,0);
+  const n = l.reduce((a,b)=>a+b.falta.filter(f=>!f.sqPend).length,0), np = l.reduce((a,b)=>a+b.falta.filter(f=>f.sqPend).length,0);
+  if(!n) return np ? `<button class="card alerta azul" onclick="verStock()"><b>${ic('box','s')} ${np} ${np>1?'equipos subalquilados':'equipo subalquilado'} pendiente${np>1?'s':''} de recoger</b><div class="meta">Al marcarlo como recogido se suma al stock del bolo</div></button>` : '';
   return `<button class="card alerta" onclick="verStock()"><b>${ic('alert','s')} Falta stock: ${n} ${n>1?'equipos':'equipo'} en ${l.length} ${l.length>1?'bolos':'bolo'}</b><div class="meta">${esc(l.slice(0,3).map(b=>b.evento||b.num).join(' / '))} · próximos 14 días</div></button>`;
 }
 function verStock(){
   const l = S.stock || [];
   abrirSheet(`<h3>${ic('alert')} Falta stock</h3><div class="meta" style="margin-bottom:10px">Material que no llega en los próximos 14 días porque está en otro bolo a la vez o en reparación. Mejor resolverlo ahora que el día de la carga.</div>
     ${l.map(b=>`<div class="furg"><div class="top"><b>${esc(b.evento||b.num)}</b><span class="meta">${esc(b.montaje||'')}</span></div>
-      ${b.falta.map(f=>`<div class="hrow2" style="padding:6px 0"><div><b>${esc(f.material)}</b><div class="meta inc">Necesitas ${f.usado} · hay ${f.stock}${(f.otros||[]).length?' · también en '+esc(f.otros.join(', ')):''}</div></div></div>`).join('')}
+      ${b.falta.map(f=>`<div class="hrow2" style="padding:6px 0"><div><b>${esc(f.material)}</b>${f.sqPend?`<div class="meta" style="font-weight:700">Subalquilado · se suma al stock del bolo al recogerlo</div>`:`<div class="meta inc">Necesitas ${f.usado} · hay ${f.stock}${(f.otros||[]).length?' · también en '+esc(f.otros.join(', ')):''}</div>`}</div></div>`).join('')}
       <div class="row2" style="margin-top:8px">${esAdmin()?`<button class="btn" onclick="subalquilarFalta('${esc(b.num)}')">${ic('box','s')} Subalquilar</button>`:''}<button class="btn sec2" onclick="cerrarSheet();abrir('${esc(b.num)}')">Abrir el bolo</button></div></div>`).join('') || '<div class="meta">Todo el material llega. 👍</div>'}`);
 }
 
@@ -5201,7 +5259,7 @@ function dictar(id, b){
   try{ rec.start(); }catch(e){ VOZ.rec = null; b.classList.remove('on'); b.querySelector('span').textContent = 'Dictar'; toast('Usa el micrófono del teclado para dictar'); }
 }
 /* ---------- RENDER ---------- */
-function render(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); if(render.vk && render.vk !== vk){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
