@@ -1478,7 +1478,7 @@ function vistaDet(){
       <div class="chk">${i[k]?ic('check'):''}</div>
       ${fotoMat(i.material)?`<img class="mthumb" src="${fotoMat(i.material)}" alt="" onclick="event.stopPropagation();verFotoMat(this.dataset.n)" data-n="${esc(i.material)}">`:`<span class="micon">${ic(icoMat(i.material)||'box')}</span>`}<div class="qty${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})" title="Cambiar cantidad">${esc(cantEf(i))}</div>
       <div class="info"><div class="mat">${esc(i.material)}</div>
-        <div class="meta">${[zonaDe(i.material)&&!(agrupacion()==='zona'&&hayZonas())?`<span class="ztag">${ic('pin','xs')} ${esc(zonaDe(i.material))}</span>`:'', repDe(i)&&!soloMio()?`<span class="rtag">${ic('user','xs')} ${esc(repDe(i))}</span>`:'', i[k]&&i[hk]?KM().hecho+' '+esc(i[hk]):'', S.modo==='dev'&&!i.cargado?'No marcado en carga':'', i.incidencia?`<span class="inc">⚠ ${esc(i.incidencia)}${i.nota?': '+esc(i.nota):''}</span>`:'', txtCuenta(i), S.modo==='carga' && !i.cargado ? txtFaltaOtro(i) : '', (S.modo==='dev'||S.modo==='cargaSitio') ? txtVaDespues(i) : '', i.stock && S.modo==='carga' && !i.cargado?`<span class="inc">⚠ Stock: ${i.stock.usado} de ${i.stock.stock}${i.stock.otros.length?' · también en '+esc(i.stock.otros.join(', ')):''}</span>`:''].filter(Boolean).join(' · ')}</div></div>
+        <div class="meta">${[zonaDe(i.material)&&!(agrupacion()==='zona'&&hayZonas())?`<span class="ztag">${ic('pin','xs')} ${esc(zonaDe(i.material))}</span>`:'', repDe(i)&&!soloMio()?`<span class="rtag">${ic('user','xs')} ${esc(repDe(i))}</span>`:'', i[k]&&i[hk]?KM().hecho+' '+esc(i[hk]):'', S.modo==='dev'&&!i.cargado?'No marcado en carga':'', i.incidencia?`<span class="inc">⚠ ${esc(i.incidencia)}${i.nota?': '+esc(i.nota):''}</span>`:'', txtCuenta(i), S.modo==='carga' && !i.cargado ? txtFaltaOtro(i) : '', (S.modo==='dev'||S.modo==='cargaSitio') ? txtVaDespues(i) : '', i.stock && S.modo==='carga' && !i.cargado ? txtStockItem(i) : ''].filter(Boolean).join(' · ')}</div></div>
       <button class="more" onclick="event.stopPropagation();abrirInc(${i.fila})" aria-label="Incidencia">${ic('alert','s')}</button>
     </div></div>`;
   let body;
@@ -1829,6 +1829,15 @@ function tarjetaVehiculo(){
   return `<div class="furg alerta"><div class="top"><b>${ic('truck','s')} ${veh==='coche'?'¿Ya está alquilado el coche?':'¿Ya está alquilada la furgoneta?'}</b></div>
     <div class="meta" style="margin-bottom:10px">El albarán lleva «${esc(it.material)}». Apunta la reserva para no olvidarte de recogerla ni de devolverla.</div>
     <div class="row2"><button class="btn" onclick="SQ_PRESET={tipo:'furgo',veh:'${veh}'};editarSubalq(-1)">Sí, poner la reserva</button><button class="btn sec2" onclick="toast('Te lo seguirá recordando en este bolo')">Aún no</button></div></div>`;
+}
+// v72 · Stock por material: lo subalquilado y RECOGIDO suma al stock del bolo
+function sqCant(material, soloRecogido){ const n = String(material||'').trim().toUpperCase(); let c = 0, pend = 0; subalqs().forEach(x=>{ if(x.tipo==='furgo' || x.devuelto) return; (x.items||[]).forEach(it=>{ if(String(it.material||'').trim().toUpperCase()===n){ if(x.recogido) c += (+it.cant||0); else pend += (+it.cant||0); } }); if(!(x.items||[]).length && n && String(x.que||'').toUpperCase().includes(n)){ if(x.recogido) c += 999; else pend += 999; } }); return soloRecogido ? c : { rec:c, pend }; }
+function txtStockItem(i){
+  const st = i.stock, q = sqCant(i.material);
+  const tiene = (+st.stock||0) + q.rec;
+  if(tiene >= (+st.usado||0)) return q.rec ? `<span style="color:var(--ok);font-weight:700">✓ Subalquilado y recogido</span>` : '';
+  if(tiene + q.pend >= (+st.usado||0)) return `<span class="inc">Subalquilado · pendiente de recoger</span>`;
+  return `<span class="inc">⚠ Stock: ${st.usado} de ${tiene}${st.otros.length?' · también en '+esc(st.otros.join(', ')):''}</span>`;
 }
 function tarjetaSubalq(){
   const l = subalqs();
