@@ -839,7 +839,7 @@ body.tabs main{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)!importan
 @keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 main.vin{animation:vin .32s var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.card:hover{box-shadow:var(--glass-hi),0 14px 38px rgba(17,24,39,.12)}}
-@media (prefers-reduced-motion:reduce){main.vin{animation:none}.card,.btn,.sheet,.scan,.mitem,.arow,.paso,.chip{transition:none}.card:active,.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){main.vin{animation:none}.card,.btn,.sheet,.scan,.mitem,.arow,.paso,.chip{transition:none}.card:active,.btn:active,.scan:active,.mitem:active,.arow:active,.paso:active,.chip:active{transform:none}}
 :root[data-theme="sala"]{--glass:rgba(18,4,4,.9);--glass2:rgba(27,6,6,.94);--glass-b:rgba(255,80,60,.14);--glass-hi:inset 0 0 0 transparent;--gsh:0 0 0 transparent}
 :root[data-theme="sala"],:root[data-theme="sala"] body{background:#000}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.furg,.sheet,.tabbar{background:var(--card)}}
@@ -1948,7 +1948,7 @@ function ponerSubalq(i, k){
   const l = subalqs(), x = Object.assign({}, l[i]);
   x[k] = hora() + (yoNombre() ? ' · '+yoNombre() : '');
   l[i] = x;
-  guardarSubalqs(l, k==='recogido' ? (x.tipo==='furgo'?'Furgoneta recogida':'Recogido') : (x.tipo==='furgo'?'Furgoneta devuelta':'Devuelto')).then(()=>{ if(k==='recogido') furgoDeSubalq(x); });
+  guardarSubalqs(l, k==='recogido' ? (x.tipo==='furgo'?'Furgoneta recogida':'Recogido') : (x.tipo==='furgo'?'Furgoneta devuelta':'Devuelto')).then(()=>{ if(k==='recogido'){ furgoDeSubalq(x); if(esAdmin()) call('ckStockAvisos').then(r=>{ S.stock = r || []; render(); }).catch(()=>{}); } });
 }
 function deshacerSubalq(i){
   const l = subalqs(), x = Object.assign({}, l[i]); const k = x.devuelto ? 'devuelto' : 'recogido';
