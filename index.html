@@ -1522,6 +1522,10 @@ function stepper(tot){
   const n = k => S.items.filter(i=>i[k]).length, f = ficha();
   const ok = { carga: n('cargado')===tot, ruta: !!(S.bolo ? f.salida : SALIDAS[S.num]), descSitio: n('descSitio')===tot, montaje: !!(f.finMontaje || f.firma), desm: !!f.finDesmontaje, cargaSitio: n('cargaSitio')===tot, dev: n('devuelto')===tot };
   const pasos = PASOS().map((x,i)=>[x[0], String(i+1), x[1]]);
+  // Si ya se ha avanzado a un paso posterior (está hecho, tiene algo marcado o estás en él), los anteriores salen con ✓
+  const avance = { carga: n('cargado')>0, ruta: ok.ruta || !!f.llegada, descSitio: n('descSitio')>0 || !!f.llegada, montaje: ok.montaje || !!f.inicioMontaje, desm: ok.desm || !!f.inicioDesmontaje, cargaSitio: n('cargaSitio')>0, dev: n('devuelto')>0 };
+  let ult = -1; pasos.forEach(([m],i)=>{ if(ok[m] || avance[m] || S.modo===m) ult = i; });
+  pasos.forEach(([m],i)=>{ if(i < ult) ok[m] = true; });
   const iv = pasos.findIndex(x=>x[0]==='desm');
   return `<div class="pasos2" id="pasos2">${pasos.map(([m,n,t],i)=>`${i===0?'<span class="pgrp">Ida</span>':''}${i===iv?'<span class="pgrp v">Vuelta</span>':''}<button class="paso ${S.modo===m?'on':''} ${ok[m]?'ok':''}" onclick="irA('${m}')">${ok[m]?'<i>✓</i>':`<i>${n}</i>`}${t}</button>`).join('')}</div>`;
 }
