@@ -970,6 +970,36 @@ body[data-modo] .item.on .chk{background:var(--acc,var(--ok));border-color:var(-
 @keyframes ptrg{to{transform:translate(-50%,66px) rotate(360deg)}}
 .sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 @media (prefers-reduced-motion:reduce){.sig:active{transform:none}.ptr.girando{animation:none}.hring .rf{transition:none}}
+
+/* ===== v78 · Línea del tiempo legible en todos los bolos ===== */
+.tl{position:relative;height:66px;margin:16px 26px 2px}
+.tlb,.tlf{position:absolute;left:0;top:9px;height:3px;border-radius:3px}
+.tlb{right:0;background:rgba(255,255,255,.16)}
+.tlf{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.tlp small{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:650;color:rgba(255,255,255,.75);white-space:nowrap;line-height:1.15;font-variant-numeric:tabular-nums}
+.tlp small b{font-size:10.5px;font-weight:800;color:#fff}
+.tlp small em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold2);margin-top:1px}
+.tlp.on small b{color:var(--gold2)}
+.tlp.ini{transform:translateX(-10px);align-items:flex-start}
+.tlp.ini small{align-items:flex-start}
+.tlp.fin{transform:translateX(calc(-100% + 10px));align-items:flex-end}
+.tlp.fin small{align-items:flex-end}
+.tlnow{transform:translateX(-1px)}
+.tlbox{border-radius:20px;padding:4px 0 8px;margin:0 0 12px;background:linear-gradient(160deg,#1b2a41,#0f1a2b);border:1px solid rgba(201,166,107,.3)}
+
+.eqh{display:grid;gap:8px;margin:12px 0 0;padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-b)}
+.eqh small{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.eqh b{font-size:14.5px}
+.eqf>span{display:flex;align-items:center;gap:6px}
+.eqn{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:rgba(201,166,107,.2);color:var(--gold)}
+
+.sqpara{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(201,166,107,.2);color:var(--gold);vertical-align:2px;margin-left:4px}
+.regf{display:grid;gap:6px;margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-b)}
+.regf>div{display:grid;grid-template-columns:86px 1fr;column-gap:8px;align-items:baseline}
+.regf small{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);grid-row:span 2}
+.regf b{font-size:13.5px}
+.regf span{font-size:12.5px;color:var(--mut)}
+.regf .kmtot{display:block;font-size:13px;font-weight:800;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -1988,14 +2018,22 @@ function tarjetaSubalq(){
     const btn = !x.recogido ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('check','s')} ${x.tipo==='furgo'?'Recoger furgoneta':'Recoger'}</button>`
       : !x.devuelto ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('check','s')} ${x.tipo==='furgo'?'Devolver furgoneta':'Devolver'}</button>` : '';
     const fechas = `<div class="meta sqf">🔄 Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>↩️ Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
-    return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
-      ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}
+    return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}${x.tipo==='furgo' && x.para ? ` <span class="sqpara">${x.para==='montaje'?'Montaje':'Desmontaje'}</span>` : ''}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
+      ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}${x.tipo==='furgo' ? registroFurgo(x) : ''}
       ${esAdmin() && !x.devuelto ? `<div class="row2" style="margin:2px 0 6px">${!x.recogido?`<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Cambiar recogida</button>`:'<span></span>'}<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Cambiar devolución</button></div>` : ''}
       <div style="margin:6px 0 10px">${estado}</div>
       ${esAdmin() && !x.devuelto ? `<button class="link" style="padding:0 0 10px;text-align:left" onclick="abrirAsignarSq('${esc(S.num)}','${esc(x.id)}','${x.recogido?'dev':'rec'}')">${ic('user','xs')} ${(x.recogido?x.respDev:x.resp)?'Cambiar quién va':'Asignar quién va'}</button>` : ''}
       <div class="row2">${x.dir?`<a class="btn sec2" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}${btn}${x.recogido&&esAdmin()?`<button class="btn sec2" onclick="deshacerSubalq(${i})">Deshacer</button>`:''}</div></div>`;
   };
   return `<div class="furg sq"><div class="top"><b>${ic('box','s')} Subalquiler</b>${esAdmin()?'<button class="edit" onclick="editarSubalq(-1)">+ Añadir</button>':''}</div>${l.map(fila).join('')}</div>`;
+}
+function registroFurgo(x){
+  const quien = (r, q) => q || String(r||'').split(' · ').pop() || '';
+  const fila = (lbl, cuando, q, km) => cuando ? `<div><small>${lbl}</small><b>${esc(String(cuando))}</b><span>${esc([q ? 'por ' + q : '', km ? Number(km).toLocaleString('es-ES') + ' km' : ''].filter(Boolean).join(' · '))}</span></div>` : '';
+  const a = fila('Recogida', x.recogido, quien(x.resp, x.quienRec), x.kmRec), b = fila('Devolución', x.devuelto, quien(x.respDev, x.quienDev), x.kmDev);
+  if(!a && !b) return '';
+  const tot = x.kmRec && x.kmDev && +x.kmDev >= +x.kmRec ? `<div class="kmtot">${(+x.kmDev - +x.kmRec).toLocaleString('es-ES')} km hechos</div>` : '';
+  return `<div class="regf">${a}${b}${tot}</div>`;
 }
 function editarSubalq(i){
   const x = i>=0 ? subalqs()[i] : Object.assign({ tipo:'mat' }, SQ_PRESET || {});
@@ -2010,6 +2048,7 @@ function editarSubalq(i){
       <label><small>Día devolver</small><input type="date" id="sqFDev" value="${aISO(x.fDev)}"></label><label><small>Hora</small><input type="time" id="sqHDev" value="${esc(x.hDev||'')}" step="300"></label></div></div>
     <div id="sqFur" ${x.tipo==='furgo'?'':'hidden'}>
       <div class="chips" id="sqVeh" style="margin:0 0 12px"><button class="chip ${x.veh!=='coche'?'on':''}" data-v="furgoneta" onclick="document.querySelectorAll('#sqVeh .chip').forEach(c=>c.classList.toggle('on',c===this))">Furgoneta</button><button class="chip ${x.veh==='coche'?'on':''}" data-v="coche" onclick="document.querySelectorAll('#sqVeh .chip').forEach(c=>c.classList.toggle('on',c===this))">Coche</button></div>
+      <div class="fld"><span>¿Para qué parte del bolo?</span><div class="chips" id="sqPara" style="margin:6px 0 0">${[['','Todo el bolo'],['montaje','Montaje'],['desmontaje','Desmontaje']].map(([v,n]) => `<button class="chip ${(x.para||'')===v?'on':''}" data-v="${v}" onclick="document.querySelectorAll('#sqPara .chip').forEach(c=>c.classList.toggle('on',c===this))">${n}</button>`).join('')}</div><div class="meta" style="margin-top:6px">Si la furgoneta del montaje y la del desmontaje son distintas, añade un subalquiler para cada una.</div></div>
       <label class="fld"><span>Nº de reserva</span><input id="sqRes" value="${esc(x.reserva)}" placeholder="Ej. 4F7K2Q" autocomplete="off" autocapitalize="characters"></label>
       <label class="fld"><span>Lugar de devolución</span><input id="sqDirDev" value="${esc(x.dirDev)}" placeholder="Si es el mismo que la recogida, déjalo vacío" autocomplete="off"></label>
       <div class="meta" style="margin:0 0 8px">La matrícula se escribe el día de la recogida.</div></div>
@@ -2066,8 +2105,8 @@ function guardarSubalq(i){
   const fr = deISO(($('#sqFRec')||{}).value), fd = deISO(($('#sqFDev')||{}).value), hr = ($('#sqHRec')||{}).value||'', hd = ($('#sqHDev')||{}).value||'';
   x.fRec = fr; x.fDev = fd; x.hRec = hr; x.hDev = hd;
   if(i < 0 && SQ_PRESET && SQ_PRESET.items) x.items = SQ_PRESET.items; SQ_PRESET = null;
-  if(x.tipo==='furgo'){ leerFurgoSq(x); x.veh = ((document.querySelector('#sqVeh .chip.on')||{}).dataset||{}).v || 'furgoneta'; x.reserva = (($('#sqRes')||{}).value||'').trim().toUpperCase(); x.dirDev = (($('#sqDirDev')||{}).value||'').trim(); }
-  else { delete x.matricula; delete x.marca; delete x.modelo; delete x.veh; delete x.reserva; delete x.dirDev; }
+  if(x.tipo==='furgo'){ leerFurgoSq(x); x.veh = ((document.querySelector('#sqVeh .chip.on')||{}).dataset||{}).v || 'furgoneta'; x.reserva = (($('#sqRes')||{}).value||'').trim().toUpperCase(); x.dirDev = (($('#sqDirDev')||{}).value||'').trim(); x.para = ((document.querySelector('#sqPara .chip.on')||{}).dataset||{}).v || ''; }
+  else { delete x.matricula; delete x.marca; delete x.modelo; delete x.veh; delete x.reserva; delete x.dirDev; delete x.para; }
   if(!x.prov){ toast('Pon el proveedor'); return; }
   recordarProv(x.prov);
   if(i>=0) l[i]=x; else l.push(x);
@@ -2182,6 +2221,7 @@ function abrirTareaSq(num, id, fase){
   const accion = t.hecho ? `<div class="done-banner">${ic('check','s')} ${fase==='rec'?'Recogido':'Devuelto'} · ${esc(t.hecho)}</div>`
     : `${!t.resp ? `<button class="btn" onclick="aceptarTareaSq('${esc(num)}','${esc(id)}','${fase}')">${ic('user','s')} Aceptar: voy yo</button>` : ''}
        ${furgo && fase==='rec' ? `<div class="fld" style="margin-top:10px"><span>Furgoneta</span></div>${camposFurgoSq(t)}` : ''}
+       ${furgo ? `<label class="fld" style="margin-top:6px"><span>Km del cuentakilómetros ${fase==='rec'?'al recogerla':'al devolverla'}</span><input id="sqKm" inputmode="numeric" placeholder="Ej. 45210" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></label>` : ''}
        <label class="btn fotobtn ${t.resp?'':'sec2'}" for="sqFotoIn" style="margin-top:10px">${ic('camera','s')} ${fase==='rec' ? (furgo ? 'Foto (km y gasolina) y confirmar recogida' : 'Foto del material y confirmar recogida') : (furgo ? 'Foto (km y gasolina) y confirmar devolución' : 'Foto y confirmar devolución')}</label>
        <input type="file" id="sqFotoIn" accept="image/*" capture="environment" hidden onchange="confirmarTareaSq(this,'${esc(num)}','${esc(id)}','${fase}')">
        <button class="link" style="padding:10px 0 0" onclick="confirmarTareaSq(null,'${esc(num)}','${esc(id)}','${fase}')">Confirmar sin foto</button>`;
@@ -2189,7 +2229,7 @@ function abrirTareaSq(num, id, fase){
     <div class="meta" style="margin-bottom:10px">Para ${esc(t.evento||num)} · ${esc(num)}</div>
     <div class="hgr2">
       <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b>${esAdmin() && !t.hecho ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="cambiarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">${ic('edit','xs')} Cambiar día y hora</button>` : ''}</div>
-      <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b></div>
+      <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b>${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="editarSubalqDe('${esc(num)}','${esc(id)}')">${ic('edit','xs')} Editar subalquiler</button>` : ''}</div>
     </div>
     <div class="quien"><div style="min-width:0"><small>Quién va</small><b>${t.resp ? esc(respN) + (mia?' (tú)':'') : 'Sin asignar'}</b><div id="invSt"></div></div>${esAdmin() && !t.hecho ? `<button class="edit" onclick="abrirAsignarSq('${esc(num)}','${esc(id)}','${fase}')">${t.resp?'Cambiar':'Asignar'}</button>` : ''}</div>
     ${t.reserva?`<div class="meta" style="margin:10px 0 0">Nº de reserva: <b>${esc(t.reserva)}</b></div>`:''}${t.que?`<div class="sqque" style="margin:10px 0">${esc(t.que)}</div>`:''}
@@ -2204,6 +2244,11 @@ function abrirTareaSq(num, id, fase){
 async function listaSubalqDe(num){
   if(S.num===num && S.bolo) return subalqs().map(x=>Object.assign({}, x));
   const b = await call('ckBolo', num); return (((b||{}).ficha||{}).subalq || []).map(x=>Object.assign({}, x));
+}
+function editarSubalqDe(num, id){
+  cerrarSheet(); const ir = () => { const i = subalqs().findIndex(y => String(y.id) === String(id)); if(i < 0){ toast('Este subalquiler ya no existe'); return; } editarSubalq(i); };
+  if(S.num === num && S.bolo && S.vista === 'det'){ setTimeout(ir, 220); return; }
+  abrir(num); let n = 0; const esperar = () => { if(S.num===num && S.bolo){ ir(); return; } if(++n < 40) setTimeout(esperar, 250); }; setTimeout(esperar, 300);
 }
 function cambiarCuandoSq(num, id, fase){
   if(!esAdmin()) return;
@@ -2243,7 +2288,7 @@ function aceptarTareaSq(num, id, fase){ cerrarSheet(); vib(15); marcarTareaSq(nu
 function soltarTareaSq(num, id, fase){ if(!confirm('¿Dejar libre esta tarea para que la coja otro?')) return; cerrarSheet(); marcarTareaSq(num, id, fase==='rec' ? { resp:'' } : { respDev:'' }, 'Tarea libre'); }
 async function confirmarTareaSq(input, num, id, fase){
   const t = datosTarea(num, id, fase); if(!t) return;
-  const datos = {};
+  const datos = {}, km = (($('#sqKm')||{}).value||'').replace(/\D/g,'');
   if(t.tipo==='furgo' && fase==='rec'){
     const m = normMatricula(($('#sqMat')||{}).value);
     if(!m || m.length < 4){ toast('Pon la matrícula de la furgoneta'); if(input) input.value=''; const e=$('#sqMat'); if(e) e.focus(); return; }
@@ -2256,8 +2301,18 @@ async function confirmarTareaSq(input, num, id, fase){
   cerrarSheet(); vib([15,40,15]);
   if(f){ toast('Subiendo la foto…'); try{ const d = await comprimir(f, 1000, 45000); await enviar('ckFoto', num, 'Subalquiler ' + (t.prov||''), fase==='rec' ? 'recogida subalquiler' : 'devolución subalquiler', d); datos[fase==='rec'?'fotoRec':'fotoDev'] = hora(); }catch(e){ toast('La foto no se pudo subir: '+e.message); } }
   const r = await marcarTareaSq(num, id, datos, fase==='rec' ? (t.tipo==='furgo' ? (t.veh==='coche'?'Coche recogido':'Furgoneta recogida') : 'Recogida confirmada · stock del bolo actualizado') : (t.tipo==='furgo' ? 'Furgoneta devuelta' : 'Devolución confirmada'));
-  if(r && fase==='rec' && t.tipo==='furgo' && S.num===num){ const x = (r||[]).find(y=>String(y.id)===String(id)); if(x) furgoDeSubalq(x); }
+  if(r && t.tipo==='furgo') await guardarExtraSq(num, id, fase==='rec' ? { kmRec: km || undefined, quienRec: yoNombre() } : { kmDev: km || undefined, quienDev: yoNombre() });
+  if(r && fase==='rec' && t.tipo==='furgo' && S.num===num){ const x = (subalqs()||[]).find(y=>String(y.id)===String(id)); if(x) furgoDeSubalq(x); }
   if(r && fase==='rec') setTimeout(confeti, 150);
+}
+/* Guarda datos extra de la furgoneta (km, quién la recogió o devolvió) en la lista del subalquiler */
+async function guardarExtraSq(num, id, extra){
+  try{
+    const l = await listaSubalqDe(num), x = l.find(y => String(y.id) === String(id)); if(!x) return;
+    Object.keys(extra).forEach(k => { if(extra[k] !== undefined && extra[k] !== '') x[k] = extra[k]; });
+    const r = await call('ckSubalq', num, 'lista', l);
+    if(r && S.num === num && S.bolo){ S.bolo.ficha.subalq = r; guardarBoloCache(); render(); }
+  }catch(e){ toast('Los km no se guardaron: ' + e.message); }
 }
 function subalquilarFalta(num){
   const b = (S.stock||[]).find(x=>x.num===num); if(!b) return;
@@ -3246,19 +3301,74 @@ function dockBolo(p){
   const prox = S.modo==='desm' || S.modo==='cargaSitio' || S.modo==='dev' ? (h.hDesmontaje ? 'Desm. ' + h.hDesmontaje : '') : anticipado(S.num) ? 'En el lugar' : h.hCarga ? 'Carga ' + h.hCarga : h.hMontaje ? 'Montaje ' + h.hMontaje : '';
   const lug = destino(p.lugar||'');
   const t = (ico, tit, sub, f, extra) => `<button class="dk" ${extra||''} onclick="${f}"><span class="dki">${ic(ico,'s')}</span><b>${tit}</b><small>${esc(sub||'')}</small></button>`;
-  return `<div class="dock">${t('today','Horario', prox || 'Ver horas', 'verHorarioBolo()')}${t('list','Hoja de ruta','PDF y resumen', `verHojaRuta('${esc(S.num)}')`)}${lug?`<a class="dk" href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener"><span class="dki">${ic('nav','s')}</span><b>Ir al lugar</b><small>${esc(lug.split(',')[0])}</small></a>`:''}${ip?t('alert','Info práctica','Ropa, comida, aparcar','verInfoBolo()'):''}</div>`;
+  return `<div class="dock">${t('today','Horario', prox || 'Ver horas', 'verHorarioBolo()')}${(() => { const sq = subalqs(); if(!sq.length && !esAdmin()) return ''; const pend = sq.filter(x => !x.devuelto); const sig = pend.map(x => !x.recogido ? ['Recoger', x.fRec, x.hRec] : ['Devolver', x.fDev, x.hDev])[0]; return t('box', 'Subalquiler' + (sq.length ? ' · ' + sq.length : ''), sig ? `${sig[0]} ${sig[1] ? fechaCorta(sig[1]) : ''}${sig[2] ? ' ' + sig[2] : ''}` : (sq.length ? 'Todo devuelto' : 'Añadir'), 'verSubalqBolo()'); })()}${t('users','Equipo', resumenEquipoFases(), 'verEquipoFases()')}${t('list','Hoja de ruta','PDF y resumen', `verHojaRuta('${esc(S.num)}')`)}${lug?`<a class="dk" href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener"><span class="dki">${ic('nav','s')}</span><b>Ir al lugar</b><small>${esc(lug.split(',')[0])}</small></a>`:''}${ip?t('alert','Info práctica','Ropa, comida, aparcar','verInfoBolo()'):''}</div>`;
 }
-function verHorarioBolo(){ abrirSheet(`${tarjetaHorario0() || '<h3>Horario del bolo</h3><div class="meta">Aún no hay horas en el presupuesto.</div>'}${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
+function lineaEquipoHorario(){ if(!S.bolo) return ''; const f = ficha(); if(!f.equipoFases && !(f.tecnicos||[]).length) return ''; return `<div class="eqh">${FASES_EQ.map(([k,n,i]) => `<div><small>${ic(i,'xs')} ${n}</small><b>${esc(equipoFase(k).join(', ') || '—')}</b></div>`).join('')}${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="verEquipoFases()">${ic('edit','xs')} Cambiar quién va</button>` : ''}</div>`; }
+function verHorarioBolo(){
+  const hs = hitosBolo(S.bolo && S.bolo.horarioB, (S.presus||[]).find(p=>p.num===S.num)), ln = lineaBolo(hs, hs.find(x=>x.ts > Date.now()));
+  abrirSheet(`${ln ? `<div class="tlbox">${ln}</div>` : ''}${tarjetaHorario0() || '<h3>Horario del bolo</h3><div class="meta">Aún no hay horas en el presupuesto.</div>'}${lineaEquipoHorario()}${esAdmin() && S.bolo ? `<button class="btn" style="margin-top:12px" onclick="editarHorario()">${ic('edit','s')} Cambiar montaje y desmontaje</button>` : ''}${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cerrar</button>`);
+}
+/* ---------- v78 · Equipo por momento del bolo (montaje, evento, desmontaje) ---------- */
+const FASES_EQ = [['montaje','Montaje','wrench'],['evento','Evento','mic'],['desmontaje','Desmontaje','box']];
+function equipoFase(f){ const fi = ficha(), e = (fi.equipoFases||{})[f]; if(Array.isArray(e)) return e; try{ const l = JSON.parse(localStorage.getItem('ck_eqf')||'{}')[S.num]; if(l && Array.isArray(l[f])) return l[f]; }catch(x){} return (fi.tecnicos||[]).slice(); }
+function resumenEquipoFases(){ return FASES_EQ.map(([k,n]) => n[0] + ' ' + equipoFase(k).length).join(' · '); }
+function verEquipoFases(){
+  if(!S.bolo) return;
+  const eq = (S.bolo.equipo||[]).map(t=>t.nombre), adm = esAdmin();
+  const todos = [...new Set(eq.concat(...FASES_EQ.map(([k]) => equipoFase(k))))];
+  abrirSheet(`<h3>${ic('users','s')} Quién va en cada momento</h3><div class="meta" style="margin-bottom:12px">${adm ? 'Toca los nombres para cambiar quién va al montaje, al evento y al desmontaje. Todos los marcados ven el bolo en su app.' : 'Quién va en cada parte del bolo.'}</div>
+    ${FASES_EQ.map(([k,n,i]) => { const sel = new Set(equipoFase(k)); return `<div class="fld eqf" data-f="${k}"><span>${ic(i,'xs')} ${n} <em class="eqn">${sel.size}</em></span>
+      <div class="chips" style="margin:6px 0 0">${adm ? todos.map(t => `<button class="chip tec ${sel.has(t)?'on':''}" data-n="${esc(t)}" onclick="this.classList.toggle('on');contarEqf()">${esc(t)}</button>`).join('') : ([...sel].map(t=>`<span class="chip on">${esc(t)}</span>`).join('') || '<span class="meta">Nadie asignado</span>')}</div>
+      ${adm && k !== 'montaje' ? `<button class="link" style="padding:6px 0 0;text-align:left" onclick="copiarEqf('${k}')">Igual que el montaje</button>` : ''}</div>`; }).join('')}
+    ${adm ? `<div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="eqfBtn" onclick="guardarEquipoFases()">Guardar</button></div>` : `<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`}`);
+}
+function contarEqf(){ document.querySelectorAll('.eqf').forEach(b => { const e = b.querySelector('.eqn'); if(e) e.textContent = b.querySelectorAll('.chip.on').length; }); }
+function copiarEqf(k){ const m = new Set([...document.querySelectorAll('.eqf[data-f="montaje"] .chip.on')].map(b=>b.dataset.n)); document.querySelectorAll(`.eqf[data-f="${k}"] .chip`).forEach(b => b.classList.toggle('on', m.has(b.dataset.n))); contarEqf(); }
+async function guardarEquipoFases(){
+  const ef = {}; FASES_EQ.forEach(([k]) => { ef[k] = [...document.querySelectorAll(`.eqf[data-f="${k}"] .chip.on`)].map(b=>b.dataset.n); });
+  const tec = [...new Set([].concat(ef.montaje, ef.evento, ef.desmontaje))];
+  const num = S.num, prev = { equipoFases: ficha().equipoFases, tecnicos: (ficha().tecnicos||[]).slice() };
+  try{ const l = JSON.parse(localStorage.getItem('ck_eqf')||'{}'); l[num] = ef; localStorage.setItem('ck_eqf', JSON.stringify(l)); }catch(x){}
+  S.bolo.ficha.equipoFases = ef; S.bolo.ficha.tecnicos = tec; cerrarSheet(); render(); guardarBoloCache(); vib(20);
+  try{
+    const r = await enviar('ckGuardarFicha', num, { equipoFases: ef, tecnicos: tec });
+    if(r === null){ toast('Sin cobertura: se guardará al volver la conexión'); return; }
+    const b = await call('ckBolo', num);
+    const ok = b && b.ficha && b.ficha.equipoFases && JSON.stringify(b.ficha.equipoFases) === JSON.stringify(ef);
+    toast(ok ? 'Equipo guardado: ' + FASES_EQ.map(([k,n]) => n + ' ' + ef[k].length).join(' · ') : 'Guardado quién va al bolo. El reparto por momentos se queda en este móvil');
+  }catch(e){ S.bolo.ficha.equipoFases = prev.equipoFases; S.bolo.ficha.tecnicos = prev.tecnicos; render(); toast('No se guardó: '+e.message); }
+}
+function verSubalqBolo(){ const c = tarjetaSubalq(); abrirSheet(`${c || '<h3>Subalquiler</h3><div class="meta">Este bolo no tiene subalquileres.</div>'}<button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cerrar</button>`); }
 function verInfoBolo(){ abrirSheet(`<h3>Info práctica</h3>${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
 /* ---------- v76 · Rediseño: siguiente paso con cuenta atrás, línea del día, semana de logística, iconos, gestos ---------- */
 const EMO_ICO = { '🚚':'truck', '🔧':'wrench', '🎤':'mic', '📦':'box', '📝':'list', '👕':'user', '🍽️':'clock', '🅿️':'pin', '🆘':'alert', '🕘':'clock', '📍':'pin' };
 function icoEmo(e){ const k = EMO_ICO[String(e).trim()]; return k ? ic(k,'s') : e; }
 function fechaHora(f, h){ const d = String(f||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), t = String(h||'').match(/(\d{1,2})[:.h](\d{2})?/); if(!d || !t) return null; return new Date(+d[3], +d[2]-1, +d[1], +t[1], +(t[2]||0)).getTime(); }
-function hitosBolo(h){
+function fechaDeTexto(t){ const m = String(t||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}` : ''; }
+/* Hitos del bolo en orden real: corrige los que pasan de medianoche (fin del evento o desmontaje de madrugada) y usa la fecha del presupuesto si el horario no la tiene */
+function hitosBolo(h, p){
   if(!h) return [];
-  const fm = h.fMontaje || h.fEvento, fd = h.fDesmontaje || fm;
-  return [['Carga', fm, h.hCarga, 'truck'], ['Montaje', fm, h.hMontaje, 'wrench'], ['Evento', h.fEvento || fm, h.hEvento, 'mic'], ['Fin', h.fEvento || fm, h.hFin, 'star'], ['Desmontaje', fd, h.hDesmontaje, 'box']]
-    .map(([n,f,hh,i]) => ({ n, i, hh, ts: fechaHora(f, hh) })).filter(x => x.ts);
+  const fm = h.fMontaje || h.fEvento || fechaDeTexto((p||{}).montaje), fd = h.fDesmontaje || fm, fe = h.fEvento || fm;
+  const DIA = 864e5, l = [];
+  const add = (n, f, hh, i, minTs) => { let ts = fechaHora(f, hh); if(!ts) return; if(minTs && ts < minTs && (minTs - ts) < DIA) ts += DIA; const d = new Date(ts); l.push({ n, i, hh: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'), ts }); };
+  add('Carga', fm, h.hCarga, 'truck');
+  add('Montaje', fm, h.hMontaje, 'wrench', l.length ? l[l.length-1].ts : 0);
+  add('Evento', fe, h.hEvento, 'mic', l.length ? l[l.length-1].ts : 0);
+  add('Fin', fe, h.hFin, 'star', l.length ? l[l.length-1].ts : 0);
+  add('Desmontaje', fd, h.hDesmontaje, 'box', l.length ? l[l.length-1].ts : 0);
+  return l.sort((a, b) => a.ts - b.ts);
+}
+const DSEM = ['dom','lun','mar','mié','jue','vie','sáb'];
+/* Línea del tiempo: puntos repartidos por igual (siempre legibles), día debajo cuando cambia y marca roja de «ahora» entre los dos hitos que toca */
+function lineaBolo(hs, foco, claro){
+  if(!hs || hs.length < 2) return '';
+  const ahora = Date.now(), n = hs.length, pos = i => (i / (n - 1) * 100);
+  let now = -1;
+  if(ahora >= hs[0].ts && ahora <= hs[n-1].ts){ for(let i = 0; i < n - 1; i++){ if(ahora >= hs[i].ts && ahora <= hs[i+1].ts){ now = pos(i) + (ahora - hs[i].ts) / Math.max(1, hs[i+1].ts - hs[i].ts) * (100 / (n - 1)); break; } } }
+  const done = Math.max(0, now >= 0 ? now : (ahora > hs[n-1].ts ? 100 : 0));
+  return `<div class="tl ${claro?'claro':''}" role="list" aria-label="Horario del bolo"><div class="tlb"></div><div class="tlf" style="width:${done}%"></div>${hs.map((x, i) => {
+    const d = new Date(x.ts), dia = i === 0 || diaDe(x.ts) !== diaDe(hs[i-1].ts) ? `${DSEM[d.getDay()]} ${d.getDate()}` : '';
+    return `<span role="listitem" class="tlp ${i===0?'ini':''} ${i===n-1?'fin':''} ${x.ts < ahora ? 'ok' : ''} ${x===foco?'on':''}" style="left:${pos(i)}%"><i></i><small><b>${esc(x.n)}</b>${esc(x.hh)}${dia?`<em>${dia}</em>`:''}</small></span>`; }).join('')}${now >= 0 ? `<span class="tlnow" style="left:${now}%"></span>` : ''}</div>`;
 }
 function cargarHorariosHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5); S.hb = S.hb || {};
@@ -3273,15 +3383,15 @@ function tarjetaSiguiente(){
   const ahora = Date.now(), hoy = diaDe(ahora), man = diaDe(hoy + 36*36e5);
   const l = (S.presus||[]).filter(p => !p.cerrado && (diaTrabajo(p, hoy) || diaTrabajo(p, man)));
   let best = null;
-  l.forEach(p => { hitosBolo((S.hb||{})[p.num]).forEach(x => { if(x.ts > ahora - 30*6e4 && (!best || x.ts < best.x.ts)) best = { p, x }; }); });
+  l.forEach(p => { hitosBolo((S.hb||{})[p.num], p).forEach(x => { if(x.ts > ahora - 30*6e4 && (!best || x.ts < best.x.ts)) best = { p, x }; }); });
   if(!best) return '';
-  const hs = hitosBolo(S.hb[best.p.num]), t0 = hs[0].ts, t1 = hs[hs.length-1].ts, span = Math.max(1, t1 - t0);
-  const pos = v => Math.min(100, Math.max(0, (v - t0) / span * 100));
+  const hs = hitosBolo(S.hb[best.p.num], best.p);
   const lug = best.x.n === 'Carga' ? (cfg().almacen || 'Almacén') : destino(best.p.lugar||'').split(',')[0];
+  const dB = diaDe(best.x.ts), cuando = dB === diaDe(ahora) ? '' : `${DSEM[new Date(best.x.ts).getDay()]} ${new Date(best.x.ts).getDate()} · `;
   return `<button class="sig" onclick="abrir('${esc(best.p.num)}')">
-    <div class="sigt"><span class="sigi">${ic(best.x.i,'s')}</span><span><small>Lo siguiente</small><b>${esc(best.x.n)} · ${esc(best.x.hh)}</b></span><span class="sigc">${cuenta(best.x.ts - ahora)}</span></div>
+    <div class="sigt"><span class="sigi">${ic(best.x.i,'s')}</span><span><small>Lo siguiente</small><b>${esc(best.x.n)} · ${cuando}${esc(best.x.hh)}</b></span><span class="sigc">${cuenta(best.x.ts - ahora)}</span></div>
     <div class="sige">${esc(best.p.evento||best.p.num)}${lug ? ' · ' + esc(lug) : ''}</div>
-    ${hs.length > 1 ? `<div class="tl"><div class="tlb"></div>${hs.map(x => `<span class="tlp ${x.ts < ahora ? 'ok' : ''} ${x===best.x?'on':''}" style="left:${pos(x.ts)}%"><i></i><small>${esc(x.n)}<br>${esc(x.hh)}</small></span>`).join('')}${ahora > t0 && ahora < t1 ? `<span class="tlnow" style="left:${pos(ahora)}%"></span>` : ''}</div>` : ''}
+    ${lineaBolo(hs, best.x)}
   </button>`;
 }
 setInterval(() => { if(S.vista==='lista' && (S.tab||'hoy')==='hoy' && !document.hidden && !$('#sheet').classList.contains('open')) { const el = document.querySelector('.sig'); if(el){ const n = document.createElement('div'); n.innerHTML = tarjetaSiguiente(); if(n.firstElementChild) el.replaceWith(n.firstElementChild); } } }, 60000);
@@ -3294,10 +3404,9 @@ function semanaLogi(l){
   return `<div class="semlog">${dias.map(x => { const dt = new Date(x.d); return `<div class="sld ${x.d===hoy?'hoy':''} ${x.t.length?'con':''}"><div class="sldh"><small>${x.d===hoy?'HOY':nd[dt.getDay()]}</small><b>${dt.getDate()}</b></div>${x.t.map(t => `<button class="sldt ${t.fase}" onclick="abrirTareaSq('${esc(t.num)}','${esc(t.id)}','${t.fase}')"><i>${t.fase==='rec'?'↓':'↑'}</i>${esc(t.prov||'')}${t.hora?' · '+esc(t.hora):''}</button>`).join('') || '<span class="sldv">—</span>'}</div>`; }).join('')}</div>`;
 }
 function enHoraEvento(){
-  const h = S.bolo && S.bolo.horarioB; if(!h || !h.hEvento) return false;
-  const ini = fechaHora(h.fEvento || h.fMontaje, h.hEvento), fin = fechaHora(h.fEvento || h.fMontaje, h.hFin || h.hEvento); if(!ini) return false;
-  const f = (fin && fin > ini) ? fin : ini + 4*36e5, now = Date.now();
-  return now > ini - 30*6e4 && now < f + 30*6e4;
+  const hs = hitosBolo(S.bolo && S.bolo.horarioB, (S.presus||[]).find(p=>p.num===S.num)), ev = hs.find(x=>x.n==='Evento'); if(!ev) return false;
+  const fin = hs.find(x=>x.n==='Fin'), f = fin ? fin.ts : ev.ts + 4*36e5, now = Date.now();
+  return now > ev.ts - 30*6e4 && now < f + 30*6e4;
 }
 /* Gestos: cerrar las hojas arrastrando hacia abajo y tirar para actualizar */
 (function(){
