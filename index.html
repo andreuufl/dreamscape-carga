@@ -3147,7 +3147,7 @@ function dockBolo(p){
   const t = (ico, tit, sub, f, extra) => `<button class="dk" ${extra||''} onclick="${f}"><span class="dki">${ic(ico,'s')}</span><b>${tit}</b><small>${esc(sub||'')}</small></button>`;
   return `<div class="dock">${t('today','Horario', prox || 'Ver horas', 'verHorarioBolo()')}${t('list','Hoja de ruta','PDF y resumen', `verHojaRuta('${esc(S.num)}')`)}${lug?`<a class="dk" href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener"><span class="dki">${ic('nav','s')}</span><b>Ir al lugar</b><small>${esc(lug.split(',')[0])}</small></a>`:''}${ip?t('alert','Info práctica','Ropa, comida, aparcar','verInfoBolo()'):''}</div>`;
 }
-function verHorarioBolo(){ abrirSheet(`<h3>${ic('today')} Horario del bolo</h3>${tarjetaHorario0() || '<div class="meta">Aún no hay horas en el presupuesto.</div>'}${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
+function verHorarioBolo(){ abrirSheet(`${tarjetaHorario0() || '<h3>Horario del bolo</h3><div class="meta">Aún no hay horas en el presupuesto.</div>'}${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
 function verInfoBolo(){ abrirSheet(`<h3>Info práctica</h3>${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
 function tarjetasHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5);
