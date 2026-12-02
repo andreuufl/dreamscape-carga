@@ -1102,7 +1102,7 @@ function resumenAvisosHoy(){
   const pe = (S.pendientes||[]).length;
   const r = (on, ico, txt, f) => on ? `<button class="arow" onclick="${f}">${ic(ico,'s')}<span>${txt}</span>${ic('chev','s')}</button>` : '';
   const h = r(pe, 'home', `Material sin devolver en ${pe} ${pe>1?'bolos':'bolo'}`, "irTab('logi')") + r(sin, 'user', `${sin} ${sin>1?'recogidas':'recogida'} sin asignar`, "irTab('logi')") + r(nst, 'alert', `Falta stock: ${nst} ${nst>1?'equipos':'equipo'} en ${st.length} ${st.length>1?'bolos':'bolo'}`, 'verStock()') + r(fa, 'box', `${fa} ${fa>1?'faltas':'falta'} de material sin resolver`, 'verFaltas()') + r(mv, 'wrench', `${mv} ${mv>1?'mantenimientos vencidos':'mantenimiento vencido'}`, 'verMant()') + r(av, 'wrench', `${av} ${av>1?'equipos fallan':'equipo falla'} a menudo`, 'verAverias()') + r(ncob, 'euro', `Cobros: ${[co.sinFacturar.length?co.sinFacturar.length+' sin facturar':'', co.vencidos.length?co.vencidos.length+' vencidos':''].filter(Boolean).join(' · ')}`, 'verCobros()');
-  return h ? `<div class="furg avisos"><div class="top"><b>${ic('alert','s')} Avisos</b></div>${h}</div>` : '';
+  return tarjetaFactAviso() + (h ? `<div class="furg avisos"><div class="top"><b>${ic('alert','s')} Avisos</b></div>${h}</div>` : '');
 }
 // Hoy: solo las recogidas que te tocan (y, si eres administrador, las sin asignar de los próximos 2 días)
 // v60 · Recogidas y devoluciones que te tocan: aviso grande hoy/mañana y lista informativa de los próximos días
@@ -2136,7 +2136,7 @@ function marcarPresu(num, si){ const p = (S.presus||[]).find(x=>x.num===num); if
 function tarjetaFinalizar(p){
   if(!esAdmin() || !S.bolo || p.archivado) return '';
   const f = ficha();
-  if(boloFinalizado(f)) return S.modo==='dev' ? `<div class="furg"><div class="top"><b>${ic('check','s')} Bolo finalizado</b><button class="edit" onclick="finalizarBolo(false)">Reabrir</button></div><div class="meta">${esc(f.finalizado || f.cerrado || f.vuelta)} · está en «Todos» y en el Drive como «Listo para facturar».</div>${bloqueFacturar(S.num)}</div>` : '';
+  if(boloFinalizado(f)) return S.modo==='dev' ? `<div class="furg"><div class="top"><b>${ic('check','s')} Bolo finalizado</b><button class="edit" onclick="finalizarBolo(false)">Reabrir</button></div><div class="meta">${esc(f.finalizado || f.cerrado || f.vuelta)} · está en «Todos» y en el Drive como «Listo para facturar».</div>${bloqueFacturar(S.num)}${(S.factAv||[]).some(x=>x.num===S.num)?`<button class="btn sec2" style="margin-top:8px" onclick="preguntarFactura('${esc(S.num)}')">${ic('receipt','s')} ¿Factura enviada?</button>`:''}</div>` : '';
   const r = rangoBolo(p), fin = r[1] != null ? r[1] : r[0];
   if(fin == null || fin >= diaDe(Date.now())) return S.modo==='dev' ? `<button class="link" style="margin:0 0 12px" onclick="finalizarBolo(true)">${ic('check','s')} Marcar este bolo como finalizado</button>` : '';
   return `<div class="furg"><div class="top"><b>${ic('check','s')} ¿Ya ha terminado este bolo?</b></div><div class="meta" style="margin-bottom:10px">Al finalizarlo sale de «Próximos», pasa a «Todos» y en el Drive queda como «Listo para facturar».</div><button class="btn" onclick="finalizarBolo(true)">Marcar como finalizado</button></div>`;
@@ -4776,6 +4776,7 @@ function cargarAdmin4(){
   if(!esAdmin()) return;
   call('ckAverias').then(a=>{ S.averias = a || []; refrescarHoy(); }).catch(()=>{});
   call('ckCobros').then(c=>{ S.cobros = c || []; refrescarHoy(); }).catch(()=>{});
+  cargarFactAviso();
   call('ckNoDisp').then(m=>{ S.nodisp = m || {}; }).catch(()=>{});
 }
 function refrescarHoy(){ let n = 0; const t = () => { if(++n > 60 || S.vista!=='lista' || (S.tab||'hoy')!=='hoy') return; if($('#sheet').classList.contains('open')) setTimeout(t, 1000); else render(); }; t(); }
@@ -4873,6 +4874,56 @@ async function facturarBolo(num){
     vib(30); toast(r.yaEstaba ? `Ya estaba en el Drive: ${r.factura}` : `Factura ${r.factura} en el Drive ✓ · ${eur2(r.total)}`);
   }catch(e){ toast(e.red ? 'Sin conexión: no se ha facturado' : 'No se ha facturado: '+e.message); }
   finally{ S.facturando = false; render(); }
+}
+
+/* ---------- v68 · AVISO DE FACTURA: tras el bolo, no para hasta confirmar que la factura está bien en el Drive ---------- */
+async function cargarFactAviso(){
+  if(!esAdmin()) return;
+  try{ S.factAv = await call('ckFacturasAviso') || []; }catch(e){ return; }
+  refrescarHoy();
+  if(S.factAv.length && !S.factAvVisto){ S.factAvVisto = true; setTimeout(()=>{ if(!$('#sheet').classList.contains('open')) preguntarFactura(S.factAv[0].num); }, 1200); }
+}
+function tarjetaFactAviso(){
+  const l = (S.factAv||[]); if(!l.length) return '';
+  return `<div class="furg avisos factav"><div class="top"><b>${ic('receipt','s')} ${l.length>1?l.length+' facturas pendientes':'Factura pendiente'}</b></div>${l.map(x=>`<button class="arow" onclick="preguntarFactura('${esc(x.num)}')">${ic('euro','s')}<span>${esc(x.evento||x.num)}<small style="display:block;opacity:.7;font-weight:600">${x.aviso && x.aviso.mal ? 'Datos incorrectos en el Drive · revisar' : x.aviso && x.aviso.enviada ? 'Enviada · falta comprobar en el Drive' : 'Envía la factura para que se pague el servicio'}</small></span>${ic('chev','s')}</button>`).join('')}</div>`;
+}
+function preguntarFactura(num){
+  const x = (S.factAv||[]).find(y=>y.num===num) || { num, evento:num, aviso:{} };
+  const hoyISO = fechaISO(Date.now());
+  abrirSheet(`<h3>${ic('receipt','s')} ¿Has enviado la factura?</h3>
+    <div class="meta" style="margin-bottom:12px"><b>${esc(x.evento||num)}</b> · ${esc(num)}${x.montaje?' · '+esc(x.montaje):''}<br>El bolo ha terminado: envía la factura para que se pague el servicio.</div>
+    <label class="meta" for="facfecha">Día en que se envió</label>
+    <input id="facfecha" type="date" value="${hoyISO}" max="${hoyISO}" style="width:100%;margin:6px 0 14px">
+    <button class="btn" onclick="facturaEnviada('${esc(num)}')">Sí, enviada · comprobar en el Drive</button>
+    <div class="row2" style="margin-top:10px">${facturaDe(num)?'':`<button class="btn sec2" onclick="cerrarSheet();facturarBolo('${esc(num)}').then(cargarFactAviso)">Facturar ahora</button>`}<button class="btn sec2" onclick="facturaMasTarde('${esc(num)}')">Más tarde</button></div>`);
+}
+async function facturaMasTarde(num){
+  cerrarSheet(); toast('Te lo vuelvo a recordar al abrir la app');
+  try{ await call('ckFacturaAviso', num, 'tarde', ''); }catch(e){}
+}
+async function facturaEnviada(num){
+  const v = ($('#facfecha')||{}).value || fechaISO(Date.now()), p = v.split('-'), fecha = p[2]+'/'+p[1]+'/'+p[0];
+  $('#sheet').innerHTML = `<div class="loading"><div class="spin"></div>Buscando la factura en el Drive…</div>`;
+  let r;
+  try{ await call('ckFacturaAviso', num, 'enviada', fecha); r = await call('ckFacturaVerificar', num); }
+  catch(e){ cerrarSheet(); toast(e.red ? 'Sin conexión: te lo recuerdo luego' : 'Error: '+e.message); return; }
+  if(!r || !r.encontrada){
+    abrirSheet(`<h3>${ic('alert','s')} No está en el Drive</h3><div class="meta" style="margin-bottom:12px">No encuentro ninguna factura del bolo ${esc(num)} en «2026 FACTURACIÓN». Hasta que esté subida y comprobada te lo seguiré recordando.</div>
+      <button class="btn" onclick="cerrarSheet();facturarBolo('${esc(num)}').then(cargarFactAviso)">Pasarla al Drive ahora</button>
+      <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet();cargarFactAviso()">Más tarde</button>`);
+    return;
+  }
+  abrirSheet(`<h3>¿Son correctos estos datos?</h3><div class="meta" style="margin-bottom:10px">Esto es lo que hay en el Drive para el bolo ${esc(num)}:</div>
+    ${r.filas.map(f=>`<div class="furg" style="margin:8px 0"><div class="top"><b>${esc(f.factura)}</b><span class="pill ${/PAGAD/i.test(f.estado)?'ok':'warn'}">${esc(f.estado||'—')}</span></div>
+      <div class="meta">Cliente: <b>${esc(f.cliente||'—')}</b></div><div class="meta">Base: ${esc(f.base||'—')} · IVA: ${esc(f.iva||'—')}</div><div class="meta">Total: <b>${esc(f.total||'—')}</b></div><div class="meta">Emisión ${esc(f.emision||'—')} · vence ${esc(f.vencimiento||'—')} · ${esc(f.hoja)} fila ${f.fila}</div></div>`).join('')}
+    <div class="row2" style="margin-top:12px"><button class="btn okb" onclick="facturaRevisada('${esc(num)}',true)">Sí, todo correcto</button><button class="btn sec2" onclick="facturaRevisada('${esc(num)}',false)">No, hay algo mal</button></div>`);
+}
+async function facturaRevisada(num, ok){
+  cerrarSheet();
+  try{ await call('ckFacturaAviso', num, ok ? 'ok' : 'mal', ''); }catch(e){ toast(e.red ? 'Sin conexión: no se ha guardado' : 'Error: '+e.message); return; }
+  if(ok){ S.factAv = (S.factAv||[]).filter(x=>x.num!==num); vib(30); toast('Factura comprobada ✓ · aviso cancelado'); }
+  else { const x = (S.factAv||[]).find(y=>y.num===num); if(x) x.aviso = Object.assign({}, x.aviso, { mal: hora() }); toast('Corrígela en el Drive: te lo seguiré recordando'); }
+  render();
 }
 
 /* ---------- 3. KITS: un QR marca todo el kit ---------- */
