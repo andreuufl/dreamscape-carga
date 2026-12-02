@@ -945,10 +945,6 @@ body[data-modo] .item.on .chk{background:var(--acc,var(--ok));border-color:var(-
 .hring .rt{fill:none;stroke:rgba(255,255,255,.18);stroke-width:4}
 .hring .rf{fill:none;stroke:var(--acc,var(--gold2));stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s var(--ease-out)}
 .hring text{font-size:10px;font-weight:800;fill:#fff;font-family:inherit}
-body.scrolled[data-modo] #app>header .brand,body.scrolled[data-modo] #app>header .hnum{display:none}
-body.scrolled[data-modo] #app>header .htit{font-size:20px}
-body.scrolled[data-modo] #app>header .hring{width:34px;height:34px}
-#app>header .htit,#app>header .hring{transition:font-size .25s var(--ease-out),width .25s var(--ease-out),height .25s var(--ease-out)}
 .ipe svg{width:18px;height:18px;stroke:var(--gold)}
 .semlog{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:8px;overflow-x:auto;margin:0 -16px 6px;padding:2px 16px 6px;scrollbar-width:none}
 .semlog::-webkit-scrollbar{display:none}
@@ -1576,6 +1572,7 @@ async function vivo(){
   try{
     const [rm, rb] = await Promise.allSettled([leerVivo('ckMaterial', num), leerVivo('ckBolo', num)]);
     if(S.vista!=='det' || S.num!==num || COLA.length) return;
+    if(VUELO > 0 || ESCR_T > t0 || MARCA_T > t0){ VIVO.ult = 0; return; }   // hay una marca propia más nueva que esta lectura: se descarta y se vuelve a leer
     const antes = JSON.stringify([S.items, (S.bolo||{}).ficha, (S.bolo||{}).horarioB]);
     if(rm.status==='fulfilled' && rm.value && Array.isArray(rm.value.items)){ S.items = fusionarItems(num, rm.value.items); S.opciones = rm.value.opciones || S.opciones; }
     const fasePend = Object.keys(PEND).some(c => c.indexOf(num+'|')===0 && Date.now()-PEND[c] < 30000);
@@ -1583,11 +1580,19 @@ async function vivo(){
     if(JSON.stringify([S.items, (S.bolo||{}).ficha, (S.bolo||{}).horarioB]) === antes) return;
     VIVO.cambio = Date.now(); actualizarResumen();
     if($('#sheet').classList.contains('open') || SCAN){ VIVO.sucio = true; return; }
-    const y = window.scrollY; render(); window.scrollTo(0, y);
+    if(Date.now() - TOQUE < 1200 || SW.el){ VIVO.sucio = true; clearTimeout(repintarVivo.t); repintarVivo.t = setTimeout(repintarVivo, 1300); return; }
+    repintarVivo();
   }catch(e){}
   finally{ VIVO.ocupado = false; }
 }
 setInterval(vivo, 1000);
+let TOQUE = 0, MARCA_T = 0;
+['touchstart','pointerdown','wheel'].forEach(ev => document.addEventListener(ev, () => { TOQUE = Date.now(); }, { passive:true, capture:true }));
+function repintarVivo(){
+  if(S.vista!=='det' || $('#sheet').classList.contains('open') || SCAN) return;
+  if(Date.now() - TOQUE < 1200 || SW.el){ clearTimeout(repintarVivo.t); repintarVivo.t = setTimeout(repintarVivo, 600); return; }
+  VIVO.sucio = false; const y = window.scrollY; render0(); if(Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+}
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ VIVO.ult = 0; VIVO.cambio = Date.now(); } });
 function conHorario(txt, h){
   if(!h || !(h.hCarga || h.hMontaje || h.hEvento || h.hDesmontaje)) return txt || '';
@@ -3000,7 +3005,7 @@ async function toggle(fila, soloMarcar, sinUndo){
   const modo = S.modo, k = KM(modo).k, hk = KM(modo).hk;
   const prev = [it[k], it[hk]];
   if(esFase(modo) && !S.bolo){ toast('Espera un momento: cargando el bolo'); return; }
-  it[k] = !it[k]; it[hk] = it[k] ? hora() : '';
+  it[k] = !it[k]; it[hk] = it[k] ? hora() : ''; MARCA_T = Date.now();
   if(esFase(modo)){ faseLocal(modo, it.material, it[hk]); guardarBoloCache(); }
   vib(it[k] ? 15 : [8,40,8]);
   S.ultimo = fila; clearTimeout(toggle.t); toggle.t = setTimeout(()=>{ S.ultimo = null; }, 700);
@@ -3013,7 +3018,7 @@ async function toggle(fila, soloMarcar, sinUndo){
     const r = esFase(modo) ? await enviar('ckFase', S.num, modo, it.material, it[k]) : await enviar('ckMarcar', fila, S.num, it.material, modo, it[k]);
     if(r!=null){ it[hk] = r; if(esFase(modo)){ faseLocal(modo, it.material, r); guardarBoloCache(); } guardarMatCache(); } if(!SCAN) render(); }
   catch(e){ it[k]=prev[0]; it[hk]=prev[1]; if(esFase(modo)){ faseLocal(modo, it.material, prev[0] ? prev[1] : ''); guardarBoloCache(); } actualizarResumen(); render(); toast('No se guardó: '+e.message); }
-  finally{ pendMarca(numP, fila, false); }
+  finally{ MARCA_T = Date.now(); pendMarca(numP, fila, false); }
 }
 async function todo(valor){
   if(valor && !okDia(S.num, 'marcar material')) return;
@@ -3022,14 +3027,14 @@ async function todo(valor){
   const prev = S.items.map(i=>[i[k],i[hk]]);
   if(esFase(modo) && !S.bolo){ toast('Espera un momento: cargando el bolo'); return; }
   const prevF = esFase(modo) ? JSON.stringify((ficha().fases||{})[modo]||{}) : '';
-  S.items.forEach(i=>{ i[k]=valor; i[hk]=valor?hora():''; if(esFase(modo)) faseLocal(modo, i.material, i[hk]); }); vib(30);
+  S.items.forEach(i=>{ i[k]=valor; i[hk]=valor?hora():''; if(esFase(modo)) faseLocal(modo, i.material, i[hk]); }); vib(30); MARCA_T = Date.now();
   if(esFase(modo)) guardarBoloCache();
   actualizarResumen(); render();
   guardarMatCache();
   const numT = S.num; pendMarca(numT, '*', true);
   try{ const r = esFase(modo) ? await enviar('ckFaseTodo', S.num, modo, valor) : await enviar('ckMarcarTodo', S.num, modo, valor); if(r!==null) toast('Guardado en el Drive'); }
   catch(e){ S.items.forEach((i,n)=>{ i[k]=prev[n][0]; i[hk]=prev[n][1]; }); if(esFase(modo) && S.bolo){ S.bolo.ficha.fases[modo] = JSON.parse(prevF); guardarBoloCache(); } actualizarResumen(); render(); toast('No se guardó: '+e.message); }
-  finally{ setTimeout(()=>pendMarca(numT, '*', false), 1500); }
+  finally{ MARCA_T = Date.now(); setTimeout(()=>{ MARCA_T = Date.now(); pendMarca(numT, '*', false); }, 1500); }
 }
 
 /* ---------- INCIDENCIAS ---------- */
@@ -3304,7 +3309,6 @@ function enHoraEvento(){
   document.addEventListener('touchstart', e => { if(S.vista !== 'lista' || window.scrollY > 0 || $('#sheet').classList.contains('open')) { p0 = null; return; } p0 = e.touches[0].clientY; pd = 0; }, { passive:true });
   document.addEventListener('touchmove', e => { if(p0 == null) return; pd = e.touches[0].clientY - p0; if(pd > 10){ if(!ind){ ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = ic('refresh','s'); document.body.appendChild(ind); } const k = Math.min(1, pd/90); ind.style.opacity = k; ind.style.transform = `translate(-50%, ${Math.min(pd, 110)*.6}px) rotate(${k*270}deg)`; ind.classList.toggle('ya', pd > 90); } }, { passive:true });
   document.addEventListener('touchend', () => { if(p0 == null) return; const go = pd > 90; p0 = null; if(ind){ const i = ind; ind = null; if(go){ i.classList.add('girando'); try{ navigator.vibrate && navigator.vibrate(10); }catch(e){} Promise.resolve(cargarLista()).finally(() => setTimeout(() => i.remove(), 300)); } else i.remove(); } }, { passive:true });
-  addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 40), { passive:true });
 })();
 function tarjetasHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5);
