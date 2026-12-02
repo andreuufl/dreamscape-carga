@@ -883,6 +883,42 @@ main.vin{animation:vin .32s var(--ease-out)}
 @keyframes vt-in{from{opacity:0;transform:translateX(var(--vt-i,28px))}}
 html[data-vt="atras"]{--vt-o:18px;--vt-i:-28px}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.kpi,.frow2,.dk{transition:none}.kpi:active,.frow2:active,.dk:active{transform:none}.ring .rf{transition:none}}
+
+/* ===== v75 · Rediseño a fondo: color por paso, barra con indicador, menú en cuadrícula, esqueletos de carga y detalles ===== */
+:root{--c-carga:#e0a43a;--c-ruta:#3b82f6;--c-descSitio:#14b8a6;--c-montaje:#8b5cf6;--c-desm:#f97316;--c-cargaSitio:#ec4899;--c-dev:#22c55e}
+body[data-modo="carga"]{--acc:var(--c-carga)}body[data-modo="ruta"]{--acc:var(--c-ruta)}body[data-modo="descSitio"]{--acc:var(--c-descSitio)}body[data-modo="montaje"]{--acc:var(--c-montaje)}body[data-modo="desm"]{--acc:var(--c-desm)}body[data-modo="cargaSitio"]{--acc:var(--c-cargaSitio)}body[data-modo="dev"]{--acc:var(--c-dev)}
+body[data-modo] #app>header{background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--acc,#c9a66b) 38%,transparent),transparent 60%),color-mix(in srgb,var(--navy) 84%,transparent)}
+.paso{position:relative;transition:transform .16s var(--ease-out),background-color .25s,color .25s}
+.paso.on{background:var(--c-x,var(--gold))!important;color:#fff!important;box-shadow:0 6px 18px color-mix(in srgb,var(--c-x,var(--gold)) 45%,transparent)}
+.paso[data-m="carga"]{--c-x:var(--c-carga)}.paso[data-m="ruta"]{--c-x:var(--c-ruta)}.paso[data-m="descSitio"]{--c-x:var(--c-descSitio)}.paso[data-m="montaje"]{--c-x:var(--c-montaje)}.paso[data-m="desm"]{--c-x:var(--c-desm)}.paso[data-m="cargaSitio"]{--c-x:var(--c-cargaSitio)}.paso[data-m="dev"]{--c-x:var(--c-dev)}
+.paso.ok:not(.on) i{background:var(--c-x,var(--ok))!important;color:#fff}
+body[data-modo] .foot .btn:not(.sec2){background:var(--acc,var(--gold));color:#fff;box-shadow:0 8px 24px color-mix(in srgb,var(--acc,var(--gold)) 40%,transparent)}
+body[data-modo] .chk{border-color:color-mix(in srgb,var(--acc,#c4c9d2) 60%,#c4c9d2)}
+body[data-modo] .item.on .chk{background:var(--acc,var(--ok));border-color:var(--acc,var(--ok))}
+.item.on .chk{animation:chkpop .32s var(--ease-out)}
+@keyframes chkpop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.item{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);box-shadow:var(--glass-hi),var(--gsh);border-radius:18px}
+.tabbar{isolation:isolate}
+.tabbar .tind{position:absolute;z-index:-1;top:6px;bottom:6px;left:8px;width:calc((100% - 16px) / var(--tn,5));transform:translateX(calc(var(--ti,0) * 100%));transition:transform .42s var(--ease-drawer);pointer-events:none}
+.tabbar .tind::before{content:"";position:absolute;inset:0 6px;border-radius:18px;background:color-mix(in srgb,var(--gold) 22%,transparent);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+.tabbar button.on svg{background:none!important}
+.tabbar button.on span:not(.bdg){color:var(--txt);font-weight:800}
+.sheet.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start}
+.sheet.menu>*{grid-column:1/-1}
+.sheet.menu>.mtile{grid-column:auto}
+.mtile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-b);box-shadow:var(--glass-hi);text-align:center;color:inherit;transition:transform .16s var(--ease-out);min-width:0}
+.mtile:active{transform:scale(.95)}
+.mti{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 72% 58%),hsl(calc(var(--h) + 28) 70% 44%));box-shadow:0 6px 16px hsl(var(--h) 60% 40% / .35)}
+.mti svg{width:22px;height:22px;stroke:#fff}
+.mtile b{font-size:12px;line-height:1.2;font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.loading{display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:8px 0;color:transparent;font-size:0}
+.loading .spin{display:none}
+.loading::before,.loading::after{content:"";display:block;height:92px;border-radius:22px;background:linear-gradient(100deg,var(--glass) 30%,color-mix(in srgb,var(--glass2) 70%,#fff 30%) 50%,var(--glass) 70%) 0 0/300% 100%;border:1px solid var(--glass-b);animation:shim 1.3s linear infinite}
+.loading::after{height:64px;opacity:.7}
+@keyframes shim{to{background-position:-200% 0}}
+#app>header.top h1{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.sec{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.tabbar .tind{transition:none}.item.on .chk{animation:none}.loading::before,.loading::after{animation:none}.mtile:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1407,9 +1443,11 @@ function tabbar(){
   const t = S.vista==='furgos' ? 'furgos' : (S.tab||'hoy');
   const n = (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).length + (esAdmin() ? ((S.avisos||{}).mantenimiento||[]).filter(m=>m.dias<0).length : 0);
   const nl = esAdmin() ? misRecogidas().filter(x=>!x.hecho && !x.resp).length : 0;
+  const ids = esAdmin() ? ['hoy','bolos','logi','equipo','mas'] : ['hoy','bolos','mas'], ti = Math.max(0, ids.indexOf(t)), prev = tabbar.ti == null ? ti : tabbar.ti; tabbar.ti = ti;
+  const ind = `<span class="tind" aria-hidden="true"></span>`;
   const b = (id, ico, txt, f) => `<button class="${t===id?'on':''}" onclick="${f}">${ic(ico)}<span>${txt}</span>${id==='hoy'&&n?`<span class="bdg">${n}</span>`:''}${id==='logi'&&nl?`<span class="bdg">${nl}</span>`:''}</button>`;
-  if(!esAdmin()) return `<nav class="tabbar" style="grid-template-columns:repeat(3,1fr)">${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
-  return `<nav class="tabbar t5">${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('logi','truck','Logística',"irTab('logi')")}${b('equipo','users','Equipo',"irTab('equipo')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
+  if(!esAdmin()) return `<nav class="tabbar" data-to="${ti}" style="grid-template-columns:repeat(3,1fr);--tn:3;--ti:${prev}">${ind}${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
+  return `<nav class="tabbar t5" data-to="${ti}" style="--tn:5;--ti:${prev}">${ind}${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('logi','truck','Logística',"irTab('logi')")}${b('equipo','users','Equipo',"irTab('equipo')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
 }
 function irTab(t){
   vib(8);
@@ -1594,7 +1632,7 @@ function stepper(tot){
   let ult = -1; pasos.forEach(([m],i)=>{ if(ok[m] || avance[m] || S.modo===m) ult = i; });
   pasos.forEach(([m],i)=>{ if(i < ult) ok[m] = true; });
   const iv = pasos.findIndex(x=>x[0]==='desm');
-  return `<div class="pasos2" id="pasos2">${pasos.map(([m,n,t],i)=>`${i===0?'<span class="pgrp">Ida</span>':''}${i===iv?'<span class="pgrp v">Vuelta</span>':''}<button class="paso ${S.modo===m?'on':''} ${ok[m]?'ok':''}" onclick="irA('${m}')">${ok[m]?'<i>✓</i>':`<i>${n}</i>`}${t}</button>`).join('')}</div>`;
+  return `<div class="pasos2" id="pasos2">${pasos.map(([m,n,t],i)=>`${i===0?'<span class="pgrp">Ida</span>':''}${i===iv?'<span class="pgrp v">Vuelta</span>':''}<button class="paso ${S.modo===m?'on':''} ${ok[m]?'ok':''}" data-m="${m}" onclick="irA('${m}')">${ok[m]?'<i>✓</i>':`<i>${n}</i>`}${t}</button>`).join('')}</div>`;
 }
 function irA(m, faltan){
   if(faltan && !confirm(`Faltan ${faltan} artículos sin marcar como ${KM().comos}. ¿Seguir igualmente?`)) return;
@@ -3058,7 +3096,9 @@ async function arrancar(){
    ========================================================= */
 function abrirMenu(){
   const u = (S.yo||{}).usuario || {};
-  const it = (ico, t, f, sub) => `<button class="mitem" onclick="cerrarSheet();${f}"><span class="ic">${ic(ico)}</span><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
+  const hue = t => { let h = 0; for(const c of String(t)) h = (h*31 + c.charCodeAt(0)) % 360; return h; };
+  const it = (ico, t, f, sub) => `<button class="mtile" style="--h:${hue(t)}" onclick="cerrarSheet();${f}" title="${esc(sub||'')}"><span class="mti">${ic(ico)}</span><b>${t}</b></button>`;
+  setTimeout(() => { const sh = $('#sheet'); if(sh) sh.classList.add('menu'); }, 0);
   const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático';
   abrirSheet(`<h3>${esc(u.nombre||'Menú')}</h3><div class="meta">${u.rol==='admin'?'Administrador':'Técnico'}</div>
     <div class="mgrp">Contacto de Dreamscape Events</div>${contactoEmpresa()}
@@ -5352,13 +5392,13 @@ function render(){
   }
   render0();
 }
-function render0(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render0(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
   document.addEventListener('focusin', e => { const t = e.target; if(t && t.closest && t.closest('.sheet') && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) setTimeout(() => { try{ t.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(x){} }, 320); });
 })();
-function abrirSheet(h){ const u = $('#undo'); if(u) u.classList.remove('show'); $('#sheet').innerHTML = h; try{ ponerMicros($('#sheet')); }catch(e){} $('#sbg').style.display='block'; requestAnimationFrame(()=>$('#sheet').classList.add('open')); }
+function abrirSheet(h){ $('#sheet').classList.remove('menu'); const u = $('#undo'); if(u) u.classList.remove('show'); $('#sheet').innerHTML = h; try{ ponerMicros($('#sheet')); }catch(e){} $('#sbg').style.display='block'; requestAnimationFrame(()=>$('#sheet').classList.add('open')); }
 window.addEventListener('popstate', ()=>{ if(S.vista==='hruta' && S.hrDesde==='det' && S.num){ abrir(S.num); return; } if(S.vista!=='lista' && S.vista!=='login'){ S.vista = S.vista==='hist' && S.num ? 'det' : 'lista'; render(); } });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(COLA.length) vaciarCola(); if(S.pend || !KEY || SCAN || !['lista','det'].includes(S.vista) || $('#sheet').classList.contains('open')) return; S.vista==='det' ? abrir(S.num,true) : cargarLista(); } });
 setInterval(() => {
