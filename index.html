@@ -843,6 +843,46 @@ main.vin{animation:vin .32s var(--ease-out)}
 :root[data-theme="sala"]{--glass:rgba(18,4,4,.9);--glass2:rgba(27,6,6,.94);--glass-b:rgba(255,80,60,.14);--glass-hi:inset 0 0 0 transparent;--gsh:0 0 0 transparent}
 :root[data-theme="sala"],:root[data-theme="sala"] body{background:#000}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.furg,.sheet,.tabbar{background:var(--card)}}
+
+/* ===== v73 · Rediseño: Hoy con indicadores, filas compactas, anillo, accesos del bolo y transiciones ===== */
+.kpis2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:2px 0 12px}
+.kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 12px 11px;border-radius:18px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);box-shadow:var(--glass-hi),var(--gsh);text-align:left;transition:transform .16s var(--ease-out)}
+.kpi b{font-size:24px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;font-weight:650;color:var(--mut);line-height:1.2}
+.kpi.warn b{color:var(--warn)}
+.kpi:active{transform:scale(.97)}
+.rows{padding:4px 12px}
+.frow2{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left;color:inherit;transition:transform .16s var(--ease-out)}
+.rows .frow2:first-child{border-top:0}
+.frow2:active{transform:scale(.985)}
+.fdate{flex:none;width:46px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(201,166,107,.28),rgba(201,166,107,.08));border:1px solid rgba(201,166,107,.35)}
+.fdate small{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--gold)}
+.fdate b{font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.ftx{flex:1;min-width:0;display:flex;flex-direction:column}
+.ftx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.ftx small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpc{flex:none;font-size:12px;font-weight:750;color:var(--mut);font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:99px;background:var(--track)}
+.hoy{position:relative}
+.hoy .ring{position:absolute;top:14px;right:14px;width:54px;height:54px;z-index:1}
+.ring .rt{fill:none;stroke:rgba(255,255,255,.16);stroke-width:4.5}
+.ring .rf{fill:none;stroke:var(--gold2);stroke-width:4.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .8s var(--ease-out)}
+.ring text{font-size:11px;font-weight:800;fill:#fff;font-family:inherit}
+.hoy .hev{padding-right:64px}
+.dock{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 12px;padding:2px 16px 4px;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dk{scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:18px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-b);box-shadow:var(--glass-hi),var(--gsh);text-align:left;color:inherit;text-decoration:none;transition:transform .16s var(--ease-out);min-width:0}
+.dk:active{transform:scale(.97)}
+.dki{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(201,166,107,.18);color:var(--gold);margin-bottom:6px}
+.dk b{font-size:14.5px}
+.dk small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabbar{view-transition-name:tabbar}
+::view-transition-group(tabbar){animation:none}
+::view-transition-old(root){animation:vt-out .2s var(--ease-out) both}
+::view-transition-new(root){animation:vt-in .34s var(--ease-out) both}
+@keyframes vt-out{to{opacity:0;transform:translateX(var(--vt-o,-18px))}}
+@keyframes vt-in{from{opacity:0;transform:translateX(var(--vt-i,28px))}}
+html[data-vt="atras"]{--vt-o:18px;--vt-i:-28px}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.kpi,.frow2,.dk{transition:none}.kpi:active,.frow2:active,.dk:active{transform:none}.ring .rf{transition:none}}
 </style>
 </head>
 <body>
@@ -1052,8 +1092,8 @@ function vistaHoy(){
   if(!heroes && prox.length){ hero = heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
   const cargando = !S.presus.length && !S.listo;
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${semana()}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${hero}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
-    ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div>${resto.slice(0,3).map(tarjetaBolo).join('')}${resto.length>3?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
+    ${kpisHoy()}${semana()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
+    ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div><div class="furg lcard rows">${resto.slice(0,5).map(filaBolo).join('')}</div>${resto.length>5?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
     ${!hero && !resto.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}`;
   return `<header class="top">${BRAND}
     <div class="hrow"><div style="flex:1;min-width:0"><h1>${esc(saludo)}${nombre?', '+esc(nombre):''}<span class="sync" id="dot"></span></h1><div class="sub">${esc(fecha)}</div></div>
@@ -1541,7 +1581,7 @@ function vistaDet(){
       <button class="ref" onclick="abrir(S.num,true)" aria-label="Actualizar">${ic('refresh')}</button></div>
     <h1 class="htit">${esc(p.evento||p.num)}<span class="sync" id="dot"></span></h1>
     ${tot && !soloT ? stepper(tot) : ''}
-  </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaFinalizar(p)}${tarjetaAnticipado()}${tarjetaHorario()}${tarjetaInfoPractica()}${body}</main>${foot}`;
+  </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaFinalizar(p)}${tarjetaAnticipado()}${dockBolo(p)}${body}</main>${foot}`;
 }
 function centrarPaso(){ try{ const h = document.querySelector('#app > header'); document.documentElement.style.setProperty('--hdr', (h ? h.offsetHeight : 0)+'px'); }catch(e){} try{ const c = $('#pasos2'), o = c && c.querySelector('.paso.on'); if(o) c.scrollLeft = o.offsetLeft - (c.clientWidth - o.offsetWidth)/2; }catch(e){} }
 function stepper(tot){
@@ -3073,13 +3113,42 @@ function heroBolo(p, lbl, cls){
   const paso = pasoBolo(p);
   const pt = portada(p.num);
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
- return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(p.evento)}</div>
+ return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}>${anilloBolo(p)}<div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(p.evento)}</div>
     ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
     ${(p.tecnicos||[]).length?`<div class="htec">${ic('users','xs')} ${esc(p.tecnicos.join(', '))}</div>`:''}
     ${offHoy().includes(p.num)?`<div class="offok">${ic('check','xs')} Listo para trabajar sin cobertura</div>`:''}
     <div class="hbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
 }
+/* ---------- v73 · Rediseño: indicadores de Hoy, filas compactas, anillo de progreso y accesos del bolo ---------- */
+function kpisHoy(){
+  if(!S.listo) return '';
+  const hoy0 = diaDe(Date.now()), sem = diaDe(hoy0 + 7*864e5);
+  const nb = (S.presus||[]).filter(p => !p.cerrado && proxTrabajo(p, hoy0) != null && proxTrabajo(p, hoy0) < sem).length;
+  const nr = misRecogidas().filter(t => !t.hecho).length, nf = (S.factAv||[]).length;
+  const k = (n, t, f, warn) => `<button class="kpi ${warn&&n?'warn':''}" onclick="${f}"><b>${n}</b><span>${t}</span></button>`;
+  return `<div class="kpis2">${k(nb, nb===1?'bolo esta semana':'bolos esta semana', "irTab('bolos')")}${k(nr, nr===1?'recogida pendiente':'recogidas pendientes', esAdmin()?"irTab('logi')":"irTab('hoy')")}${esAdmin()?k(nf, nf===1?'factura pendiente':'facturas pendientes', nf?`preguntarFactura('${esc((S.factAv[0]||{}).num||'')}')`:'verCobros()', true):''}</div>`;
+}
+function filaBolo(p){
+  const m = String(p.montaje||'').match(/(\d{1,2})\/(\d{1,2})/), mes = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  const dia = String(p.montaje||'').match(/^(\w{3})/);
+  return `<button class="frow2" onclick="abrir('${esc(p.num)}')"><span class="fdate"><small>${m?mes[(+m[2]-1)%12]:''}</small><b>${m?+m[1]:'–'}</b></span><span class="ftx"><b>${esc(p.evento||p.num)}</b><small>${esc([dia?dia[1]:'', p.lugar?destino(p.lugar).split(',')[0]:''].filter(Boolean).join(' · '))}</small></span>${p.total?`<span class="fpc">${p.cargados}/${p.total}</span>`:''}${ic('chev','s')}</button>`;
+}
+function anilloBolo(p){
+  if(!p.total) return '';
+  const v = Math.round(((p.cargados||0) + (p.devueltos||0)) / (2*p.total) * 100), C = 2*Math.PI*20;
+  return `<svg class="ring" viewBox="0 0 48 48" aria-label="${v}% hecho"><circle cx="24" cy="24" r="20" class="rt"/><circle cx="24" cy="24" r="20" class="rf" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-v/100)).toFixed(1)}"/><text x="24" y="28" text-anchor="middle">${v}%</text></svg>`;
+}
+function dockBolo(p){
+  if(!S.bolo) return tarjetaHorario() + tarjetaInfoPractica();
+  const h = S.bolo.horarioB || {}, ip = tarjetaInfoPractica();
+  const prox = S.modo==='desm' || S.modo==='cargaSitio' || S.modo==='dev' ? (h.hDesmontaje ? 'Desm. ' + h.hDesmontaje : '') : anticipado(S.num) ? 'En el lugar' : h.hCarga ? 'Carga ' + h.hCarga : h.hMontaje ? 'Montaje ' + h.hMontaje : '';
+  const lug = destino(p.lugar||'');
+  const t = (ico, tit, sub, f, extra) => `<button class="dk" ${extra||''} onclick="${f}"><span class="dki">${ic(ico,'s')}</span><b>${tit}</b><small>${esc(sub||'')}</small></button>`;
+  return `<div class="dock">${t('today','Horario', prox || 'Ver horas', 'verHorarioBolo()')}${t('list','Hoja de ruta','PDF y resumen', `verHojaRuta('${esc(S.num)}')`)}${lug?`<a class="dk" href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener"><span class="dki">${ic('nav','s')}</span><b>Ir al lugar</b><small>${esc(lug.split(',')[0])}</small></a>`:''}${ip?t('alert','Info práctica','Ropa, comida, aparcar','verInfoBolo()'):''}</div>`;
+}
+function verHorarioBolo(){ abrirSheet(`<h3>${ic('today')} Horario del bolo</h3>${tarjetaHorario0() || '<div class="meta">Aún no hay horas en el presupuesto.</div>'}${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
+function verInfoBolo(){ abrirSheet(`<h3>Info práctica</h3>${tarjetaInfoPractica()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`); }
 function tarjetasHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5);
   const l = (S.presus||[]).filter(p => !p.cerrado && (diaTrabajo(p, hoy) || diaTrabajo(p, man))).sort((a,b)=>proxTrabajo(a, hoy)-proxTrabajo(b, hoy));
@@ -4946,6 +5015,7 @@ async function facturarBolo(num){
 /* ---------- v68 · AVISO DE FACTURA: tras el bolo, no para hasta confirmar que la factura está bien en el Drive ---------- */
 async function cargarFactAviso(){
   if(!esAdmin()) return;
+  if(!S.syncEm){ S.syncEm = 1; call('ckSyncEmitidas').then(r => { const n = ((r||{}).nuevas||[]).length; if(n){ toast(n + (n>1?' facturas nuevas pasadas':' factura nueva pasada') + ' al Drive'); cargarFactAviso(); } }).catch(()=>{}); }
   try{ S.factAv = await call('ckFacturasAviso') || []; }catch(e){ return; }
   refrescarHoy();
   if(S.factAv.length && !S.factAvVisto){ S.factAvVisto = true; setTimeout(()=>{ if(!$('#sheet').classList.contains('open')) preguntarFactura(S.factAv[0].num); }, 1200); }
@@ -4980,14 +5050,15 @@ async function facturaEnviada(num){
       <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet();cargarFactAviso()">Más tarde</button>`);
     return;
   }
-  abrirSheet(`<h3>¿Son correctos estos datos?</h3><div class="meta" style="margin-bottom:10px">Esto es lo que hay en el Drive para el bolo ${esc(num)}:</div>
+  abrirSheet(`<h3>${r.posible ? '¿Es alguna de estas?' : '¿Son correctos estos datos?'}</h3><div class="meta" style="margin-bottom:10px">${r.posible ? 'No hay ninguna factura enlazada al bolo ' + esc(num) + '. Estas son del mismo cliente; al confirmar, se enlaza en el Drive:' : 'Esto es lo que hay en el Drive para el bolo ' + esc(num) + ':'}</div>
     ${r.filas.map(f=>`<div class="furg" style="margin:8px 0"><div class="top"><b>${esc(f.factura)}</b><span class="pill ${/PAGAD/i.test(f.estado)?'ok':'warn'}">${esc(f.estado||'—')}</span></div>
-      <div class="meta">Cliente: <b>${esc(f.cliente||'—')}</b></div><div class="meta">Base: ${esc(f.base||'—')} · IVA: ${esc(f.iva||'—')}</div><div class="meta">Total: <b>${esc(f.total||'—')}</b></div><div class="meta">Emisión ${esc(f.emision||'—')} · vence ${esc(f.vencimiento||'—')} · ${esc(f.hoja)} fila ${f.fila}</div></div>`).join('')}
-    <div class="row2" style="margin-top:12px"><button class="btn okb" onclick="facturaRevisada('${esc(num)}',true)">Sí, todo correcto</button><button class="btn sec2" onclick="facturaRevisada('${esc(num)}',false)">No, hay algo mal</button></div>`);
+      <div class="meta">Cliente: <b>${esc(f.cliente||'—')}</b></div><div class="meta">Base: ${esc(f.base||'—')} · IVA: ${esc(f.iva||'—')}</div><div class="meta">Total: <b>${esc(f.total||'—')}</b></div><div class="meta">Emisión ${esc(f.emision||'—')} · vence ${esc(f.vencimiento||'—')} · ${esc(f.hoja)} fila ${f.fila}</div>${f.posible?`<div class="meta" style="font-weight:700;color:var(--warn);margin-top:6px">Mismo cliente y fechas, pero sin nº de presupuesto en el Drive</div><button class="btn okb" style="margin-top:8px" data-hoja="${esc(f.hoja)}" data-fila="${f.fila}" data-factura="${esc(f.factura)}" onclick="facturaRevisada('${esc(num)}',true,this.dataset)">Es esta y está bien</button>`:''}</div>`).join('')}
+    ${r.posible ? `<button class="btn sec2" style="margin-top:12px" onclick="facturaRevisada('${esc(num)}',false)">Ninguna es / hay algo mal</button>` : `<div class="row2" style="margin-top:12px"><button class="btn okb" onclick="facturaRevisada('${esc(num)}',true)">Sí, todo correcto</button><button class="btn sec2" onclick="facturaRevisada('${esc(num)}',false)">No, hay algo mal</button></div>`}`);
 }
-async function facturaRevisada(num, ok){
+async function facturaRevisada(num, ok, ds){
   cerrarSheet();
-  try{ await call('ckFacturaAviso', num, ok ? 'ok' : 'mal', ''); }catch(e){ toast(e.red ? 'Sin conexión: no se ha guardado' : 'Error: '+e.message); return; }
+  const dato = ok && ds && ds.hoja ? JSON.stringify({ hoja: ds.hoja, fila: ds.fila, factura: ds.factura || '' }) : '';
+  try{ await call('ckFacturaAviso', num, ok ? 'ok' : 'mal', dato); }catch(e){ toast(e.red ? 'Sin conexión: no se ha guardado' : 'Error: '+e.message); return; }
   if(ok){ S.factAv = (S.factAv||[]).filter(x=>x.num!==num); vib(30); toast('Factura comprobada ✓ · aviso cancelado'); }
   else { const x = (S.factAv||[]).find(y=>y.num===num); if(x) x.aviso = Object.assign({}, x.aviso, { mal: hora() }); toast('Corrígela en el Drive: te lo seguiré recordando'); }
   render();
@@ -5268,7 +5339,20 @@ function dictar(id, b){
   try{ rec.start(); }catch(e){ VOZ.rec = null; b.classList.remove('on'); b.querySelector('span').textContent = 'Dictar'; toast('Usa el micrófono del teclado para dictar'); }
 }
 /* ---------- RENDER ---------- */
-function render(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); if(render.vk && render.vk !== vk){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render(){
+  const vk2 = S.vista + '|' + (S.num||'');
+  const cambia = render.vk2 && render.vk2 !== vk2 && !(S.vista==='det' && render.vk2.split('|')[0]==='det' && render.vk2.split('|')[1]===(S.num||''));
+  const prev = render.vk2; render.vk2 = vk2;
+  if(cambia && document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && !document.hidden){
+    const atras = S.vista==='lista' || (prev && prev.split('|')[0]==='det' && S.vista!=='det' && S.vista!=='hruta');
+    document.documentElement.dataset.vt = atras ? 'atras' : 'adelante';
+    render.enVT = true;
+    try{ const t = document.startViewTransition(() => { render0(); }); t.finished.finally(() => { render.enVT = false; delete document.documentElement.dataset.vt; }); return; }
+    catch(e){ render.enVT = false; }
+  }
+  render0();
+}
+function render0(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
