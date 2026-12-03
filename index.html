@@ -1000,6 +1000,25 @@ body[data-modo] .item.on .chk{background:var(--acc,var(--ok));border-color:var(-
 .regf b{font-size:13.5px}
 .regf span{font-size:12.5px;color:var(--mut)}
 .regf .kmtot{display:block;font-size:13px;font-weight:800;color:var(--gold)}
+
+/* ===== v79 · Modo sol, estado de guardado y consejos ===== */
+.sync.pill{width:auto;height:auto;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1.3;vertical-align:4px;font-family:inherit;box-shadow:none;cursor:default}
+.sync.pill.okp{background:rgba(52,209,127,.18);color:#34d17f}
+.sync.pill.gp{background:rgba(201,166,107,.2);color:var(--gold2,#d9b77e)}
+.sync.pill.kop{background:rgba(245,165,36,.2);color:#f5a524;cursor:pointer}
+.tipg{display:flex;gap:10px;align-items:flex-start;padding:12px;margin:0 0 12px;border-radius:16px;background:rgba(201,166,107,.12);border:1px solid rgba(201,166,107,.35);font-size:13.5px;line-height:1.35}
+.tipg svg{flex:none;margin-top:2px;color:var(--gold)}
+.tipg span{flex:1}
+.tipg button{flex:none;font-weight:800;padding:6px 12px;border-radius:99px;background:var(--gold);color:#16243a}
+html[data-sol]{--bg:#ffffff;--card:#ffffff;--card2:#f2f2f2;--txt:#000000;--mut:#262626;--line:#111111;--glass:#ffffff;--glass2:#ffffff;--glass-b:#111111;--glass-hi:none;--gsh:0 2px 0 #000;--blur:none}
+html[data-sol] body{background:#fff!important;color:#000;font-weight:500}
+html[data-sol] body::before,html[data-sol] body::after{display:none!important}
+html[data-sol] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+html[data-sol] .furg,html[data-sol] .card,html[data-sol] .item,html[data-sol] .dk,html[data-sol] .sld,html[data-sol] .mtile,html[data-sol] .tabbar,html[data-sol] .sheet{background:#fff!important;border:2px solid #000!important;box-shadow:none!important;color:#000}
+html[data-sol] .meta,html[data-sol] small{color:#1a1a1a!important}
+html[data-sol] .item.on{background:#dff7e8!important}
+html[data-sol] .btn:not(.sec2){background:#000!important;color:#fff!important}
+html[data-sol] .btn.sec2{background:#fff!important;color:#000!important;border:2px solid #000!important}
 </style>
 </head>
 <body>
@@ -1060,8 +1079,8 @@ const ICO = {
 };
 const ic = (n, c) => `<svg class="i ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]||''}</svg>`;
 let TEMA = 'auto'; try{ TEMA = localStorage.getItem('ck_tema') || 'auto'; }catch(e){}
-function aplicarTema(){ const r = document.documentElement; if(TEMA==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA); }
-function cambiarTema(){ TEMA = TEMA==='auto' ? 'dark' : TEMA==='dark' ? 'light' : TEMA==='light' ? 'sala' : 'auto'; try{ localStorage.setItem('ck_tema', TEMA); }catch(e){} aplicarTema(); abrirMenu(); }
+function aplicarTema(){ const r = document.documentElement; if(TEMA==='sol') r.setAttribute('data-sol', '1'); else r.removeAttribute('data-sol'); if(TEMA==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA==='sol' ? 'light' : TEMA); const m = document.querySelector('meta[name="theme-color"]'); if(m && TEMA==='sol') m.setAttribute('content', '#ffffff'); }
+function cambiarTema(){ TEMA = TEMA==='auto' ? 'dark' : TEMA==='dark' ? 'light' : TEMA==='light' ? 'sol' : TEMA==='sol' ? 'sala' : 'auto'; try{ localStorage.setItem('ck_tema', TEMA); }catch(e){} aplicarTema(); abrirMenu(); }
 const EMPRESA = { tel:'+34613089894', telTxt:'613 08 98 94', mail:'info@dreamscapeevents.es' };
 function contactoEmpresa(){ return `<div class="empresa"><a href="tel:${EMPRESA.tel}">${ic('phone')}Llamar</a><a href="https://wa.me/${EMPRESA.tel.replace('+','')}" target="_blank" rel="noopener">${ic('msg')}WhatsApp</a><a href="mailto:${EMPRESA.mail}">${ic('mail')}Correo</a></div><div class="meta" style="text-align:center">${EMPRESA.telTxt} · ${EMPRESA.mail}</div>`; }
 const BRAND = `<div class="brand" aria-label="Dreamscape Events & Productions"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>`;
@@ -1120,7 +1139,7 @@ function aplicarMarcas(num, bolo, t0, reenviar){
 }
 function call(fn, ...args){ return enSerie(fn, () => _call(fn, ...args)); }
 async function _call(fn, ...args){
-  S.pend++; dot(); const t0 = Date.now();
+  S.pend++; const esc0 = ESCRIBE.includes(fn); if(esc0){ S.wpend = (S.wpend||0) + 1; S.werr = ''; } dot(); const t0 = Date.now(); let okW = false;
   try{
     const u = API + '?k=' + encodeURIComponent(KEY) + '&a=' + fn + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now();
     let j;
@@ -1130,22 +1149,31 @@ async function _call(fn, ...args){
     if(fn==='ckBolo') aplicarMarcas(args[0], j.r, t0, true);
     if(LECT.includes(fn)) cacheSet(fn+JSON.stringify(args), j.r);
     if(S.offline){ S.offline = false; pintarRed(); }
-    return j.r;
-  }finally{ S.pend--; dot(); }
+    okW = true; return j.r;
+  }catch(e){ if(esc0 && !e.red) S.werr = 'No se guardó'; throw e; }
+  finally{ S.pend--; if(esc0){ S.wpend--; if(okW) S.wokT = Date.now(); } dot(); }
 }
 function callPost(fn, ...args){ return enSerie(fn, () => _callPost(fn, ...args)); }
 async function _callPost(fn, ...args){
-  S.pend++; dot();
+  S.pend++; S.wpend = (S.wpend||0) + 1; S.werr = ''; dot(); let okW = false;
   try{
     let j;
     try{ const r = await fetch(API, { method:'POST', body: JSON.stringify({ k:KEY, a:fn, p:args }), credentials:'omit' }); j = await r.json(); }
     catch(e){ const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
-    return j.r;
+    okW = true; return j.r;
   }
-  finally{ S.pend--; dot(); }
+  catch(e){ if(!e.red) S.werr = 'No se guardó'; throw e; }
+  finally{ S.pend--; S.wpend--; if(okW) S.wokT = Date.now(); dot(); }
 }
-function dot(){ const d = $('#dot'); if(d) d.className = 'sync' + (S.pend ? ' busy' : ''); }
+function dot(){
+  const d = $('#dot'); if(!d) return;
+  const t = (typeof COLA !== 'undefined' && COLA.length) ? `${COLA.length} sin enviar` : S.werr ? S.werr : S.wpend > 0 ? 'Guardando…' : (Date.now() - (S.wokT||0) < 2600 ? 'Guardado' : '');
+  d.className = 'sync' + (S.pend ? ' busy' : '') + (t ? ' pill ' + (t === 'Guardado' ? 'okp' : t === 'Guardando…' ? 'gp' : 'kop') : '');
+  d.textContent = t; d.title = t || 'Todo guardado';
+  d.onclick = (typeof COLA !== 'undefined' && COLA.length) ? verCola : S.werr ? () => { S.werr = ''; dot(); } : null;
+  clearTimeout(dot.t); if(t === 'Guardado') dot.t = setTimeout(dot, 2700);
+}
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2200); }
 
 /* ---------- LISTA ---------- */
@@ -1194,7 +1222,7 @@ function vistaLista(){
   return `<header class="top">${BRAND}
     <div class="hrow"><h1>Bolos<span class="sync" id="dot"></span></h1><button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div>
     <input class="search" type="search" placeholder="Buscar nº, cliente o lugar" value="${esc(S.q)}" oninput="S.q=this.value;redibujarLista()">
-    <div class="seg"><button class="${S.filtro==='prox'?'on':''}" onclick="S.filtro='prox';render()">Próximos</button><button class="${S.filtro==='todos'?'on':''}" onclick="S.filtro='todos';render()">Todos</button></div>
+    <div class="seg"><button class="${S.filtro==='prox'?'on':''}" onclick="S.filtro='prox';render()">Próximos</button><button class="${S.filtro==='todos'?'on':''}" onclick="S.filtro='todos';render()">Todos</button><button onclick="verCalendario()">${ic('today','xs')} Mes</button></div>
   </header><main id="lista">${tarjetasPendientes()}${body}</main>`;
 }
 function redibujarLista(){ const m=document.createElement('div'); m.innerHTML=vistaLista(); $('#lista').innerHTML=m.querySelector('#lista').innerHTML; }
@@ -1568,6 +1596,7 @@ async function abrir(num, refresco){
   if(rm.status==='fulfilled'){ if(!COLA.length){ S.items=fusionarItems(num, rm.value.items); S.opciones=rm.value.opciones; } actualizarResumen(); if(!auto) cargarFotosMat(); } else if(!S.items.length) toast('Error: '+rm.reason.message);
   if(rb.status==='fulfilled' && !(viejo && S.bolo)){
     S.bolo = rb.value; S.furgos = rb.value.furgonetas || [];
+    if(!auto) setTimeout(() => { if(S.num===num && S.bolo) syncCalendario(num, S.bolo.horarioB || {}); }, 1500);
     const f = S.bolo.ficha||{};
     if(nuevo && !S.tocado && S.num===num) S.modo = modoInicial(p);
   }
@@ -1686,6 +1715,7 @@ function vistaDet(){
     ${S.modo==='dev' && f.cerrado?`<div class="cerrado"><b>✅ Listo para facturar</b><div class="meta">${f.firma ? 'Firmado y todo devuelto' : 'Bolo finalizado'} · ${esc(f.cerrado)}</div><div class="row2" style="margin-top:10px">${esAdmin()?(facturaDe(S.num)?`<button class="btn sec2" onclick="verFactura()">${ic('receipt','s')} ${esc(facturaDe(S.num))}</button>`:`<button class="btn" onclick="facturarBolo()">${ic('receipt','s')} Facturar</button>`):''}<button class="btn sec2" onclick="pedirValoracion()">${ic('star','s')} Valoración</button></div></div>`:''}
     ${S.modo==='dev' && esAdmin() && (f.pedirFirma || f.recogida) ? (f.recogida ? `<div class="done-banner">${ic('sign','s')} Recogida firmada por ${esc(f.recogida.nombre)} · ${esc(f.recogida.hora)}</div>` : `<button class="salida firma" onclick="abrirFirma('recogida')">${ic('sign')} Firma de recogida del cliente</button>`) : ''}
     ${S.modo==='dev' ? tarjetaChecklistVuelta() : ''}
+    ${consejoGestos()}
     ${herr}
     ${listaPend}
     ${ok.length?`<div class="sec">${KM().donde} <span class="cnt">${ok.length}</span></div>${lst(ok)}`:''}
@@ -1708,7 +1738,7 @@ function vistaDet(){
       <div class="sub hnum">${esc(p.num)}${p.montaje?'<br>'+esc(p.montaje):''}</div>
       <button class="ref urg" onclick="abrirUrgente()" aria-label="Problema urgente">${ic('alert')}</button><button class="ref" onclick="abrirMas()" aria-label="Más opciones del bolo">${ic('more')}</button>
       <button class="ref" onclick="abrir(S.num,true)" aria-label="Actualizar">${ic('refresh')}</button></div>
-    <div class="htrow"><h1 class="htit">${esc(p.evento||p.num)}<span class="sync" id="dot"></span></h1>${tot && !soloT ? anilloPaso(hechos, tot) : ''}</div>
+    <div class="htrow"><h1 class="htit">${esc(p.evento||p.num)}<span class="sync" id="dot"></span></h1>${tot && !soloT ? anilloPaso(pctBoloDet(tot), 100) : ''}</div>
     ${tot && !soloT ? stepper(tot) : ''}
   </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaFinalizar(p)}${tarjetaAnticipado()}${dockBolo(p)}${body}</main>${foot}`;
 }
@@ -3131,7 +3161,7 @@ function cacheGet(k){ try{ const v = localStorage.getItem('ck_c_'+k); return v ?
 function cacheSet(k, v){ try{ localStorage.setItem('ck_c_'+k, JSON.stringify(v)); }catch(e){ limpiarCache(); } }
 function limpiarCache(){ try{ Object.keys(localStorage).filter(k=>k.indexOf('ck_c_ckMaterial')===0||k.indexOf('ck_c_ckBolo')===0).slice(0,-6).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 let COLA = []; try{ COLA = JSON.parse(localStorage.getItem('ck_cola')||'[]'); }catch(e){}
-function guardarCola(){ try{ localStorage.setItem('ck_cola', JSON.stringify(COLA)); }catch(e){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } pintarRed(); }
+function guardarCola(){ try{ localStorage.setItem('ck_cola', JSON.stringify(COLA)); }catch(e){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } pintarRed(); dot(); }
 async function enviar(fn, ...args){
   const post = ['ckSalida','ckFirma','ckFoto','ckGasto','ckFirmaRecogida','ckExtra','ckUrgente','ckExtraCliente','ckGuardarLugar','ckValoracionInterna'].includes(fn);
   if(COLA.length){ COLA.push({fn, args, post}); guardarCola(); vaciarCola(); return null; }
@@ -3215,7 +3245,7 @@ function abrirMenu(){
   const hue = t => { let h = 0; for(const c of String(t)) h = (h*31 + c.charCodeAt(0)) % 360; return h; };
   const it = (ico, t, f, sub) => `<button class="mtile" style="--h:${hue(t)}" onclick="cerrarSheet();${f}" title="${esc(sub||'')}"><span class="mti">${ic(ico)}</span><b>${t}</b></button>`;
   setTimeout(() => { const sh = $('#sheet'); if(sh) sh.classList.add('menu'); }, 0);
-  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático';
+  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sol' ? 'Sol (máximo contraste, para exteriores)' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático';
   abrirSheet(`<h3>${esc(u.nombre||'Menú')}</h3><div class="meta">${u.rol==='admin'?'Administrador':'Técnico'}</div>
     <div class="mgrp">Contacto de Dreamscape Events</div>${contactoEmpresa()}
     ${esAdmin() ? `<div class="mgrp">Material</div>
@@ -3290,9 +3320,32 @@ function filaBolo(p){
   const dia = String(p.montaje||'').match(/^(\w{3})/);
   return `<button class="frow2" onclick="abrir('${esc(p.num)}')"><span class="fdate"><small>${m?mes[(+m[2]-1)%12]:''}</small><b>${m?+m[1]:'–'}</b></span><span class="ftx"><b>${esc(p.evento||p.num)}</b><small>${esc([dia?dia[1]:'', p.lugar?destino(p.lugar).split(',')[0]:''].filter(Boolean).join(' · '))}</small></span>${p.total?`<span class="fpc">${p.cargados}/${p.total}</span>`:''}${ic('chev','s')}</button>`;
 }
+/* v79 · % de todo el bolo: cada paso (carga, ruta, descarga, montaje, desmontaje, recoger, almacén) cuenta igual; si un paso posterior ya ha empezado, los anteriores cuentan como hechos */
+function pctPasos(d){
+  const keys = ['carga','ruta','descSitio','montaje','desm','cargaSitio','dev'], v = {};
+  keys.forEach(k => { v[k] = Math.max(0, Math.min(1, d[k] || 0)); });
+  let ult = -1; keys.forEach((k,i) => { if(v[k] > 0) ult = i; });
+  keys.forEach((k,i) => { if(i < ult) v[k] = 1; });
+  return Math.round(keys.reduce((a,k) => a + v[k], 0) / keys.length * 100);
+}
+function datosPasosFicha(f, tot, cargados, devueltos){
+  const fs = (f && f.fases) || {}, cnt = m => Object.keys(fs[m]||{}).filter(x => (fs[m]||{})[x]).length;
+  return { carga: tot ? cargados/tot : 0, ruta: f && f.salida ? 1 : (f && f.llegada ? 1 : 0), descSitio: tot ? cnt('descSitio')/tot : 0,
+    montaje: f && (f.finMontaje || f.firma) ? 1 : (f && f.inicioMontaje ? .5 : 0), desm: f && f.finDesmontaje ? 1 : (f && f.inicioDesmontaje ? .5 : 0),
+    cargaSitio: tot ? cnt('cargaSitio')/tot : 0, dev: tot ? devueltos/tot : 0 };
+}
+function pctBoloLista(p){
+  if(p.cerrado || (p.total && p.devueltos === p.total)) return 100;
+  const b = cacheGet('ckBolo'+JSON.stringify([p.num])), f = (b && b.ficha) || ((S.num===p.num && S.bolo) ? S.bolo.ficha : null);
+  return pctPasos(datosPasosFicha(f || {}, p.total||0, p.cargados||0, p.devueltos||0));
+}
+function pctBoloDet(tot){
+  const n = k => (S.items||[]).filter(i=>i[k]).length;
+  return pctPasos(datosPasosFicha(ficha(), tot, n('cargado'), n('devuelto')));
+}
 function anilloBolo(p){
   if(!p.total) return '';
-  const v = Math.round(((p.cargados||0) + (p.devueltos||0)) / (2*p.total) * 100), C = 2*Math.PI*20;
+  const v = pctBoloLista(p), C = 2*Math.PI*20;
   return `<svg class="ring" viewBox="0 0 48 48" aria-label="${v}% hecho"><circle cx="24" cy="24" r="20" class="rt"/><circle cx="24" cy="24" r="20" class="rf" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-v/100)).toFixed(1)}"/><text x="24" y="28" text-anchor="middle">${v}%</text></svg>`;
 }
 function dockBolo(p){
@@ -3370,11 +3423,35 @@ function lineaBolo(hs, foco, claro){
     const d = new Date(x.ts), dia = i === 0 || diaDe(x.ts) !== diaDe(hs[i-1].ts) ? `${DSEM[d.getDay()]} ${d.getDate()}` : '';
     return `<span role="listitem" class="tlp ${i===0?'ini':''} ${i===n-1?'fin':''} ${x.ts < ahora ? 'ok' : ''} ${x===foco?'on':''}" style="left:${pos(i)}%"><i></i><small><b>${esc(x.n)}</b>${esc(x.hh)}${dia?`<em>${dia}</em>`:''}</small></span>`; }).join('')}${now >= 0 ? `<span class="tlnow" style="left:${now}%"></span>` : ''}</div>`;
 }
+/* v79 · Si el evento del bolo se cambió en el Calendar después que el horario del Drive, se pasan las horas nuevas al Drive y a la app */
+function actHorarioTs(a){ const m = String(a||'').match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(\d{1,2}):(\d{2})/); if(!m) return 0; const y = m[3] ? +m[3] : new Date().getFullYear(); let t = new Date(y, +m[2]-1, +m[1], +m[4], +m[5]).getTime(); if(!m[3] && t > Date.now() + 864e5) t = new Date(y-1, +m[2]-1, +m[1], +m[4], +m[5]).getTime(); return t; }
+function fhTxt(ts){ const d = new Date(ts), p = n => String(n).padStart(2,'0'); return [`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`, `${p(d.getHours())}:${p(d.getMinutes())}`]; }
+async function syncCalendario(num, h){
+  if(!esAdmin() || !num || !h) return null;
+  syncCalendario.v = syncCalendario.v || {}; if(Date.now() - (syncCalendario.v[num]||0) < 4*6e4) return null; syncCalendario.v[num] = Date.now();
+  let c; try{ c = await call('ckCalHorario', num); }catch(e){ return null; }
+  if(!c || !c.ini || !c.fin || c.fin <= c.ini) return null;
+  if(c.act <= actHorarioTs(h.act) + 6e4) return null;
+  const [fi, hi] = fhTxt(c.ini), [ff, hf] = fhTxt(c.fin), patch = {};
+  if(fi !== (h.fMontaje||'')) patch.fMontaje = fi;
+  if(hi !== String(h.hMontaje||'').padStart(5,'0')) patch.hMontaje = hi;
+  if(ff !== (h.fDesmontaje||h.fMontaje||'')) patch.fDesmontaje = ff;
+  if(hf !== String(h.hDesmontaje||'').padStart(5,'0')) patch.hDesmontaje = hf;
+  if(!Object.keys(patch).length) return null;
+  try{
+    const r = await enviar('ckGuardarHorario', num, patch);
+    const nuevo = r || Object.assign({}, h, patch);
+    if(S.hb && S.hb[num]) S.hb[num] = nuevo;
+    if(S.num === num && S.bolo){ S.bolo.horarioB = nuevo; guardarBoloCache(); }
+    toast('Horario actualizado desde el Calendario'); render();
+    return nuevo;
+  }catch(e){ return null; }
+}
 function cargarHorariosHoy(){
   const hoy = diaDe(Date.now()), man = diaDe(hoy + 36*36e5); S.hb = S.hb || {};
   (S.presus||[]).filter(p => !p.cerrado && (diaTrabajo(p, hoy) || diaTrabajo(p, man))).slice(0,3).forEach(p => {
     if(S.hb[p.num] !== undefined) return; S.hb[p.num] = null;
-    call('ckBolo', p.num).then(b => { S.hb[p.num] = (b||{}).horarioB || {}; refrescarHoy(); }).catch(() => { delete S.hb[p.num]; });
+    call('ckBolo', p.num).then(b => { S.hb[p.num] = (b||{}).horarioB || {}; refrescarHoy(); syncCalendario(p.num, S.hb[p.num]); }).catch(() => { delete S.hb[p.num]; });
   });
 }
 function cuenta(ms){ const m = Math.max(0, Math.round(ms/6e4)), h = Math.floor(m/60), d = Math.floor(h/24); return d >= 1 ? (d===1 ? 'mañana' : 'en ' + d + ' días') : h ? `en ${h} h ${String(m%60).padStart(2,'0')} min` : m ? `en ${m} min` : 'ahora'; }
@@ -3395,7 +3472,7 @@ function tarjetaSiguiente(){
   </button>`;
 }
 setInterval(() => { if(S.vista==='lista' && (S.tab||'hoy')==='hoy' && !document.hidden && !$('#sheet').classList.contains('open')) { const el = document.querySelector('.sig'); if(el){ const n = document.createElement('div'); n.innerHTML = tarjetaSiguiente(); if(n.firstElementChild) el.replaceWith(n.firstElementChild); } } }, 60000);
-function anilloPaso(h, t){ const v = t ? Math.round(h/t*100) : 0, C = 2*Math.PI*17; return `<svg class="hring" viewBox="0 0 40 40" aria-label="${v}% del paso"><circle cx="20" cy="20" r="17" class="rt"/><circle cx="20" cy="20" r="17" class="rf" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-v/100)).toFixed(1)}"/><text x="20" y="24" text-anchor="middle">${v}%</text></svg>`; }
+function anilloPaso(h, t){ const v = t ? Math.round(h/t*100) : 0, C = 2*Math.PI*17; return `<svg class="hring" viewBox="0 0 40 40" aria-label="${v}% del bolo hecho"><circle cx="20" cy="20" r="17" class="rt"/><circle cx="20" cy="20" r="17" class="rf" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${(C*(1-v/100)).toFixed(1)}"/><text x="20" y="24" text-anchor="middle">${v}%</text></svg>`; }
 function semanaLogi(l){
   const hoy = diaDe(Date.now()), dias = [];
   for(let i = 0; i < 7; i++){ const d = diaDe(hoy + i*864e5 + 36e5); dias.push({ d, t: l.filter(x => tsTarea(x) === d) }); }
@@ -4485,6 +4562,7 @@ function coincide(i){ if(!S.qm) return true; const q = UP(S.qm); return UP(i.mat
 
 /* ---------- 3. DESHACER ---------- */
 let UNDO = null;
+function consejoGestos(){ try{ if(localStorage.getItem('ck_tipgest')) return ''; }catch(e){ return ''; } return `<div class="tipg">${ic('info','s')}<span><b>Truco:</b> desliza un material a la <b>derecha</b> para marcarlo y a la <b>izquierda</b> para avisar de una incidencia. Si te equivocas, pulsa «Deshacer».</span><button onclick="try{localStorage.setItem('ck_tipgest','1')}catch(e){};this.parentElement.remove()" aria-label="Entendido">OK</button></div>`; }
 function mostrarDeshacer(fila, marcado){
   const it = S.items.find(i=>i.fila===fila); if(!it) return;
   let el = $('#undo'); if(!el){ el = document.createElement('div'); el.id = 'undo'; el.className = 'undo'; document.body.appendChild(el); }
