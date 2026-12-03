@@ -2087,7 +2087,7 @@ function tarjetaSubalq(){
     const fechas = `<div class="meta sqf">${ic('refresh','xs')} Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>${ic('back','xs')} Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
     return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}${x.tipo==='furgo' && x.para ? ` <span class="sqpara">${x.para==='montaje'?'Montaje':'Desmontaje'}</span>` : ''}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
       ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}${x.tipo==='furgo' ? registroFurgo(x) : ''}
-      ${esAdmin() && !x.devuelto ? `<div class="row2" style="margin:2px 0 6px">${!x.recogido?`<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Cambiar recogida</button>`:'<span></span>'}<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Cambiar devolución</button></div>` : ''}
+      ${esAdmin() ? `<div class="row2" style="margin:2px 0 6px"><button class="link" style="padding:4px 0;text-align:left" onclick="modificarSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Modificar recogida</button><button class="link" style="padding:4px 0;text-align:left" onclick="modificarSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Modificar devolución</button></div>` : ''}
       <div style="margin:6px 0 10px">${estado}</div>
       ${esAdmin() && !x.devuelto ? `<button class="link" style="padding:0 0 10px;text-align:left" onclick="abrirAsignarSq('${esc(S.num)}','${esc(x.id)}','${x.recogido?'dev':'rec'}')">${ic('user','xs')} ${(x.recogido?x.respDev:x.resp)?'Cambiar quién va':'Asignar quién va'}</button>` : ''}
       <div class="row2">${x.dir?`<a class="btn sec2" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}${btn}${x.recogido&&esAdmin()?`<button class="btn sec2" onclick="deshacerSubalq(${i})">Deshacer</button>`:''}</div></div>`;
@@ -2295,7 +2295,7 @@ function abrirTareaSq(num, id, fase){
   abrirSheet(`<h3>${ic(fase==='rec'?'box':'refresh')} ${esc(tareaTitulo(t))}</h3>
     <div class="meta" style="margin-bottom:10px">Para ${esc(t.evento||num)} · ${esc(num)}</div>
     <div class="hgr2">
-      <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b>${esAdmin() && !t.hecho ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="cambiarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">${ic('edit','xs')} Cambiar día y hora</button>` : ''}</div>
+      <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b>${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="modificarSq('${esc(num)}','${esc(id)}','${fase}')">${ic('edit','xs')} ${t.hecho ? 'Modificar' : 'Cambiar día y hora'}</button>` : ''}</div>
       <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b>${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="editarSubalqDe('${esc(num)}','${esc(id)}')">${ic('edit','xs')} Editar subalquiler</button>` : ''}</div>
     </div>
     <div class="quien"><div style="min-width:0"><small>Quién va</small><b>${t.resp ? esc(respN) + (mia?' (tú)':'') : 'Sin asignar'}</b><div id="invSt"></div></div>${esAdmin() && !t.hecho ? `<button class="edit" onclick="abrirAsignarSq('${esc(num)}','${esc(id)}','${fase}')">${t.resp?'Cambiar':'Asignar'}</button>` : ''}</div>
@@ -2341,6 +2341,53 @@ async function guardarCuandoSq(num, id, fase){
     cerrarSheet(); vib(20); toast((fase==='rec'?'Recogida':'Devolución')+': '+fechaCorta(f)+(h?' · '+h:''));
     await cargarRecogidas(); render();
   }catch(e){ if(b){ b.disabled = false; b.textContent = 'Guardar'; } toast(e.red ? 'Necesitas conexión' : 'No se guardó: '+e.message); }
+}
+/* v82 · Modificar una recogida o devolución, también si ya está hecha (día y hora, quién, km y matrícula) */
+async function modificarSq(num, id, fase){
+  if(!esAdmin()) return;
+  const t = datosTarea(num, id, fase) || {};
+  if(!t.hecho){ cambiarCuandoSq(num, id, fase); return; }
+  let x = null; try{ x = (await listaSubalqDe(num)).find(y => String(y.id) === String(id)); }catch(e){}
+  if(!x){ toast('No se pudo cargar este subalquiler'); return; }
+  const rec = fase === 'rec', furgo = x.tipo === 'furgo';
+  const hecho = String(rec ? x.recogido : x.devuelto || '');
+  const m = hecho.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\D*(\d{1,2}:\d{2})?/);
+  const yy = new Date().getFullYear(), z = n => String(n).padStart(2,'0');
+  const dISO = m ? `${m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : yy}-${z(m[2])}-${z(m[1])}` : '';
+  const hReal = m && m[4] ? z(m[4].split(':')[0]) + ':' + m[4].split(':')[1] : '';
+  const quien = (rec ? (x.quienRec || String(x.resp||'').split(' · ').pop()) : (x.quienDev || String(x.respDev||'').split(' · ').pop())) || '';
+  const equipo = (S.acc ? equipoAsig() : []).map(p => p && p.nombre).filter(Boolean);
+  abrirSheet(`<h3>${ic(rec?'box':'refresh')} ${rec ? (furgo ? 'Modificar la recogida de la furgoneta' : 'Modificar la recogida') : (furgo ? 'Modificar la devolución de la furgoneta' : 'Modificar la devolución')}</h3>
+    <div class="meta" style="margin-bottom:12px">${esc(x.prov||'Proveedor')} · ${esc((S.presus.find(p=>p.num===num)||{}).evento || num)}. Ya está marcada como ${rec?'recogida':'devuelta'}: aquí corriges lo que se apuntó.</div>
+    <div class="hgrid"><label><small>Día ${rec?'en que se recogió':'en que se devolvió'}</small><input type="date" id="mqF" value="${dISO}"></label><label><small>Hora</small><input type="time" id="mqH" value="${esc(hReal)}" step="300"></label></div>
+    <label class="fld" style="margin-top:10px"><span>Quién ${rec?'la recogió':'la devolvió'}</span><input id="mqQ" list="mqQL" value="${esc(quien)}" placeholder="Nombre" autocomplete="off"><datalist id="mqQL">${equipo.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+    ${furgo ? `<label class="fld"><span>Km del cuentakilómetros ${rec?'al recogerla':'al devolverla'}</span><input id="mqKm" inputmode="numeric" value="${esc(rec ? (x.kmRec||'') : (x.kmDev||''))}" placeholder="Ej. 45210" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></label>` : ''}
+    ${furgo && rec ? camposFurgoSq(x) : ''}
+    <div class="row2" style="margin-top:14px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="mqBtn" onclick="guardarModificarSq('${esc(num)}','${esc(id)}','${fase}')">Guardar</button></div>
+    <button class="link" style="padding:12px 0 0" onclick="cerrarSheet();cambiarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">${ic('today','xs')} Cambiar el día y la hora previstos</button>`);
+  if(!S.acc) call('ckUsuarios').then(a => { S.acc = a; const dl = $('#mqQL'); if(dl) dl.innerHTML = equipoAsig().map(p => p && p.nombre).filter(Boolean).map(n=>`<option value="${esc(n)}">`).join(''); }).catch(()=>{});
+}
+async function guardarModificarSq(num, id, fase){
+  const rec = fase === 'rec', f = ($('#mqF')||{}).value || '', h = ($('#mqH')||{}).value || '';
+  if(!f){ toast('Elige el día'); return; }
+  const b = $('#mqBtn'); if(b){ b.disabled = true; b.textContent = 'Guardando…'; }
+  try{
+    const l = await listaSubalqDe(num), x = l.find(y => String(y.id) === String(id));
+    if(!x) throw new Error('Este subalquiler ya no existe');
+    const [Y, M, D] = f.split('-'), cuando = `${D}/${M}${h ? ' ' + h : ''}`;
+    const q = (($('#mqQ')||{}).value || '').trim(), km = (($('#mqKm')||{}).value || '').replace(/\D/g,'');
+    if(rec){ x.recogido = cuando; if(q) x.quienRec = q; if(km) x.kmRec = km; else delete x.kmRec; }
+    else { x.devuelto = cuando; if(q) x.quienDev = q; if(km) x.kmDev = km; else delete x.kmDev; }
+    if(rec && x.tipo === 'furgo' && $('#sqMat')){
+      const mt = normMatricula(($('#sqMat')||{}).value);
+      if(mt){ x.matricula = mt; x.marca = (($('#sqMarca')||{}).value||'').trim(); x.modelo = (($('#sqModelo')||{}).value||'').trim(); }
+    }
+    if(x.kmRec && x.kmDev && +x.kmDev < +x.kmRec && !confirm('Los km de la devolución son menos que los de la recogida. ¿Guardar igualmente?')){ if(b){ b.disabled = false; b.textContent = 'Guardar'; } return; }
+    const r = await call('ckSubalq', num, 'lista', l);
+    if(r && S.num === num && S.bolo){ S.bolo.ficha.subalq = r; guardarBoloCache(); }
+    cerrarSheet(); vib(20); toast((rec ? 'Recogida' : 'Devolución') + ' modificada · ' + cuando);
+    await cargarRecogidas(); render();
+  }catch(e){ if(b){ b.disabled = false; b.textContent = 'Guardar'; } toast(e.red ? 'Necesitas conexión' : 'No se guardó: ' + e.message); }
 }
 async function marcarTareaSq(num, id, datos, msg){
   try{
