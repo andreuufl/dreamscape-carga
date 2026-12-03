@@ -1019,6 +1019,29 @@ html[data-sol] .meta,html[data-sol] small{color:#1a1a1a!important}
 html[data-sol] .item.on{background:#dff7e8!important}
 html[data-sol] .btn:not(.sec2){background:#000!important;color:#fff!important}
 html[data-sol] .btn.sec2{background:#fff!important;color:#000!important;border:2px solid #000!important}
+
+/* ===== v80 · Repaso visual: un solo %, accesos en 2 filas, iconos, claros y Hoy ===== */
+.prog2{border-radius:var(--r);padding:12px 14px 14px;margin-bottom:12px;background:var(--glass,var(--card));border:1px solid var(--glass-b,var(--line));box-shadow:var(--glass-hi,var(--sh))}
+.prog2 .p2t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prog2 .big{font-size:24px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.prog2 .big span{font-size:15px;color:var(--mut);font-weight:650;letter-spacing:0}
+.prog2 .pm{font-size:13px;color:var(--mut)}
+.p2b{height:8px;border-radius:8px;background:rgba(127,127,127,.18);margin-top:10px;overflow:hidden}
+.p2b i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .5s var(--ease-out)}
+.prog2.ok .p2b i{background:var(--ok)}
+.dock{grid-auto-flow:row!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-columns:auto!important;overflow:visible!important;margin:0 0 12px!important;padding:0!important}
+.dock .dk{min-width:0}
+.dock .dk b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .dk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sqf svg,.ctag svg,.inc svg,.hnotas svg,.link svg{vertical-align:-2px}
+:root[data-theme="light"]{--gold2:#8a6a2f}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--gold2:#8a6a2f}}
+:root[data-theme="light"] .sig,:root[data-theme="light"] .tlbox,:root[data-theme="light"] .hoy{--gold2:#e0c48f}
+@media (prefers-color-scheme:light){:root:not([data-theme]) .sig,:root:not([data-theme]) .tlbox,:root:not([data-theme]) .hoy{--gold2:#e0c48f}}
+:root[data-theme="light"] .dk,:root[data-theme="light"] .furg,:root[data-theme="light"] .sld{box-shadow:0 1px 2px rgba(15,26,43,.06)}
+.hoy .hev{font-size:24px!important;line-height:1.15;letter-spacing:-.02em;font-weight:800}
+.hoy .lbl{font-size:12.5px}
+@media (prefers-reduced-motion:reduce){.p2b i{transition:none}}
 </style>
 </head>
 <body>
@@ -1525,9 +1548,11 @@ async function marcarAnticipado(num, on){
   try{ const r = await enviar('ckAnticipado', num, !!on); if(r !== null && f){ f.anticipado = r; guardarBoloCache(); render(); } toast(on ? 'Entrega anticipada: el bolo se activa el día del montaje' : 'Entrega anticipada quitada'); }
   catch(e){ if(f){ f.anticipado = prev; render(); } toast('No se guardó: '+e.message); }
 }
-function tarjetaAnticipado(){
+function tarjetaAnticipado(pos){
   if(!S.bolo || !S.num) return '';
   const a = anticipado(S.num), antes = antesDelBolo(S.num);
+  if(a && pos === 'abajo') return '';
+  if(!a && pos !== 'abajo') return '';
   if(a) return `<div class="furg antic"><div class="top"><b>${ic('box','s')} Material ya en el lugar</b>${esAdmin()?`<button class="edit" onclick="if(confirm('¿Quitar la entrega anticipada?'))marcarAnticipado('${esc(S.num)}', false)">Quitar</button>`:''}</div>
     <div class="meta">Entregado por adelantado el ${esc(a.f||a.h||'')}${a.por?' por '+esc(a.por):''}. ${antes ? 'Es solo informativo: el bolo se activa el día del montaje.' : 'Hoy se va directo al lugar a montar, sin pasar por el almacén.'}</div></div>`;
   if(antes && (S.modo==='carga' || S.modo==='descSitio' || S.modo==='ruta')) return `<button class="furg antic off" onclick="if(confirm('¿Has llevado el material al lugar antes del bolo?\\n\\nSe marca como entrega anticipada: es solo informativo y el bolo no se activa hasta el día del montaje. Ese día iréis directos al lugar.'))marcarAnticipado('${esc(S.num)}', true)"><div class="top"><b>${ic('box','s')} ¿Llevas el material antes del bolo?</b>${ic('chev','s')}</div><div class="meta">Márcalo como entrega anticipada: queda apuntado, pero el bolo no se activa hasta su día.</div></button>`;
@@ -1701,14 +1726,12 @@ function vistaDet(){
     body = `
     ${S.actualizando?`<div class="upd"><div class="spin"></div>Actualizando…</div>`:''}
     ${S.modo==='carga' ? tarjetaFichaje(false,'montaje','entrada') : S.modo==='dev' ? tarjetaFichaje(false,'desmontaje','salida') : ''}
-    <div class="prog"><div class="ring"><svg viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="27"/><circle class="fgc" cx="32" cy="32" r="27" stroke-dasharray="${CIR}" stroke-dashoffset="${CIR*(1-pct)}"/></svg><b>${Math.round(pct*100)}%</b></div>
-      <div><div class="big">${vh}<span> / ${vt}</span></div><div class="pm">${soloMio()?'de lo tuyo · ':''}${KM().pm}${nInc?` · <span class="inc">${nInc} con incidencia</span>`:''}</div></div></div>
+    <div class="prog2 ${vh===vt&&vt?'ok':''}"><div class="p2t"><div class="big">${vh}<span> de ${vt}</span></div><div class="pm">${soloMio()?'de lo tuyo · ':''}${KM().pm}${nInc?` · <span class="inc">${nInc} con incidencia</span>`:''}</div></div><div class="p2b" role="progressbar" aria-valuenow="${Math.round(pct*100)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de este paso"><i style="width:${Math.round(pct*100)}%"></i></div></div>
     ${hechos===tot && S.modo!=='dev' ? `<button class="next" onclick="irA('${sigPaso()}')">${ic('check')}<span>${KM().todo}<small>Siguiente paso: ${nombrePaso(sigPaso())}</small></span>${ic('chev')}</button>` : ''}
     ${hechos===tot && S.modo==='dev' && !f.vuelta ? `<div class="next dev">${ic('check')}<span>Todo devuelto al almacén<small>Pulsa «Terminar bolo»: te llega un único correo con el resumen</small></span></div>` : ''}
     ${segMio(k)}
     ${tarjetaConfirmar()}
     ${tarjetaUrgencias()}
-    ${S.modo==='carga' && hechos<tot ? tarjetaPlan('montaje') : ''}
     ${S.modo==='descSitio' ? tarjetaLugar(p) : ''}
     ${S.modo==='dev' ? tarjetaAlmacen() : ''}
     ${S.modo==='dev' && f.vuelta?`<div class="done-banner dev" style="font-weight:600">Bolo terminado ${esc(f.vuelta)}</div>`:''}
@@ -1720,6 +1743,8 @@ function vistaDet(){
     ${listaPend}
     ${ok.length?`<div class="sec">${KM().donde} <span class="cnt">${ok.length}</span></div>${lst(ok)}`:''}
     ${pend.length ? `<button class="link" onclick="todo(true)">${ic('checkall','s')} Marcar todo como ${KM().como}</button>` : `<button class="link" onclick="todo(false)">Desmarcar todo</button>`}
+    ${S.modo==='carga' && hechos<tot ? tarjetaPlan('montaje') : ''}
+    ${tarjetaAnticipado('abajo')}
     ${esFase() ? '' : bloqueExtras()}
     ${S.modo==='carga' ? tarjetaQuien() : ''}
     ${S.modo==='carga' ? tarjetaRevFurgo('salida') : S.modo==='dev' ? tarjetaRevFurgo('vuelta') : ''}
@@ -2047,7 +2072,7 @@ function tarjetaSubalq(){
     const furgo = x.tipo==='furgo' ? `${x.reserva?`<div class="meta" style="margin-top:6px">Reserva <b>${esc(x.reserva)}</b></div>`:''}${x.dir?`<div class="meta">📍 Recogida: ${esc(x.dir)}</div>`:''}${x.dirDev&&x.dirDev!==x.dir?`<div class="meta">↩️ Devolución: ${esc(x.dirDev)}</div>`:''}` + (x.matricula ? `<div style="margin:8px 0 2px"><span class="plate sm">${esc(x.matricula)}</span> <span class="meta">${esc([x.marca,x.modelo].filter(Boolean).join(' '))}</span></div>` : '<div class="meta" style="margin-top:6px">La matrícula se escribe el día de la recogida.</div>') : '';
     const btn = !x.recogido ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('check','s')} ${x.tipo==='furgo'?'Recoger furgoneta':'Recoger'}</button>`
       : !x.devuelto ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('check','s')} ${x.tipo==='furgo'?'Devolver furgoneta':'Devolver'}</button>` : '';
-    const fechas = `<div class="meta sqf">🔄 Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>↩️ Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
+    const fechas = `<div class="meta sqf">${ic('refresh','xs')} Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>${ic('back','xs')} Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
     return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}${x.tipo==='furgo' && x.para ? ` <span class="sqpara">${x.para==='montaje'?'Montaje':'Desmontaje'}</span>` : ''}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
       ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}${x.tipo==='furgo' ? registroFurgo(x) : ''}
       ${esAdmin() && !x.devuelto ? `<div class="row2" style="margin:2px 0 6px">${!x.recogido?`<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Cambiar recogida</button>`:'<span></span>'}<button class="link" style="padding:4px 0;text-align:left" onclick="cambiarCuandoSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Cambiar devolución</button></div>` : ''}
@@ -2617,8 +2642,8 @@ function txtCuenta(i){
   const c = cuentaDe(i); if(c.ida == null && c.vuelta == null) return '';
   const def = numDe(i.cant), ida = c.ida != null ? c.ida : def, falta = c.vuelta != null ? ida - c.vuelta : 0, dif = ida - def;
   const cambio = c.ida != null && dif !== 0 ? `<span class="ctag mod">✎ Albarán ${esc(i.cant)} → llevamos ${ida} (${dif>0?'+':''}${dif})${c.por?' · '+esc(String(c.por).split(' ')[0]):''}</span>` : '';
-  const vu = c.vuelta != null ? `<span class="${falta>0?'inc':'ctag'}">🔢 Devueltas ${c.vuelta} de ${ida}${falta>0?' · faltan '+falta:''}</span>` : '';
-  return [cambio, vu].filter(Boolean).join(' · ') || (c.ida != null ? `<span class="ctag">🔢 Llevadas ${ida}</span>` : '');
+  const vu = c.vuelta != null ? `<span class="${falta>0?'inc':'ctag'}">${ic('list','xs')} Devueltas ${c.vuelta} de ${ida}${falta>0?' · faltan '+falta:''}</span>` : '';
+  return [cambio, vu].filter(Boolean).join(' · ') || (c.ida != null ? `<span class="ctag">${ic('list','xs')} Llevadas ${ida}</span>` : '');
 }
 function abrirCuenta(fila){
   const it = itemsCuenta().find(i=>i.fila===fila); if(!it || !S.bolo || !S.bolo.ficha){ toast('Espera a que cargue el bolo'); return; }
@@ -2693,7 +2718,7 @@ function abrirUrgente(){
     <div class="chips">${tipos.map(t=>`<button class="chip ut" onclick="document.querySelectorAll('.chip.ut').forEach(b=>b.classList.remove('on'));this.classList.add('on');URG.tipo=this.textContent">${t}</button>`).join('')}</div>
     <div class="micwrap"><textarea id="urgTxt" rows="3" placeholder="Qué pasa (ej. el altavoz 2 no enciende)"></textarea>${micBtn('urgTxt')}</div>
     <div id="urgPrev"></div>
-    <label class="btn sec2 fotobtn" for="urgFoto" style="margin:0 0 10px">📷 Añadir foto</label><input type="file" id="urgFoto" accept="image/*" capture="environment" hidden onchange="fotoUrgente(this)">
+    <label class="btn sec2 fotobtn" for="urgFoto" style="margin:0 0 10px">${ic('camera','s')} Añadir foto</label><input type="file" id="urgFoto" accept="image/*" capture="environment" hidden onchange="fotoUrgente(this)">
     <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="urgBtn" style="background:var(--bad)" onclick="enviarUrgente()">Avisar ya</button></div>
     ${(ficha().urgencias||[]).length?`<button class="link" onclick="cerrarSheet();verUrgencias()">Ver avisos de este bolo (${ficha().urgencias.length})</button>`:''}`);
 }
@@ -2718,7 +2743,7 @@ function tarjetaUrgencias(){
 }
 function verUrgencias(){
   const l = (ficha().urgencias||[]).slice().reverse();
-  abrirSheet(`<h3>🚨 Avisos del bolo</h3>${l.length? l.map(x=>`<div class="furg" style="margin:8px 0;${x.ok?'opacity:.6':''}"><div class="top"><b>${esc(x.tipo)}</b><span class="pill ${x.ok?'ok':'warn'}">${x.ok?'Resuelto':'Abierto'}</span></div><div class="meta">${esc(x.por)} · ${esc(x.h)}${x.geo?` · <a href="https://maps.google.com/?q=${x.geo.lat},${x.geo.lon}" target="_blank" rel="noopener">📍 mapa</a>`:''}${x.foto?' · 📷 foto en el correo':''}</div>${x.texto?`<div style="margin-top:6px">${esc(x.texto)}</div>`:''}${esAdmin() && !String(x.id).startsWith('tmp')?`<button class="link" style="padding:6px 0 0;text-align:left" onclick="resolverUrgencia('${esc(x.id)}',${!x.ok})">${x.ok?'Reabrir':'✓ Marcar como resuelto'}</button>`:''}</div>`).join('') : '<div class="meta">No hay avisos.</div>'}
+  abrirSheet(`<h3>${ic('alert','s')} Avisos del bolo</h3>${l.length? l.map(x=>`<div class="furg" style="margin:8px 0;${x.ok?'opacity:.6':''}"><div class="top"><b>${esc(x.tipo)}</b><span class="pill ${x.ok?'ok':'warn'}">${x.ok?'Resuelto':'Abierto'}</span></div><div class="meta">${esc(x.por)} · ${esc(x.h)}${x.geo?` · <a href="https://maps.google.com/?q=${x.geo.lat},${x.geo.lon}" target="_blank" rel="noopener">📍 mapa</a>`:''}${x.foto?' · 📷 foto en el correo':''}</div>${x.texto?`<div style="margin-top:6px">${esc(x.texto)}</div>`:''}${esAdmin() && !String(x.id).startsWith('tmp')?`<button class="link" style="padding:6px 0 0;text-align:left" onclick="resolverUrgencia('${esc(x.id)}',${!x.ok})">${x.ok?'Reabrir':'✓ Marcar como resuelto'}</button>`:''}</div>`).join('') : '<div class="meta">No hay avisos.</div>'}
     <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cerrar</button>`);
 }
 async function resolverUrgencia(id, valor){
@@ -3128,15 +3153,15 @@ function abrirInc(fila){
   const it = S.items.find(i=>i.fila===fila); if(!it) return;
   incFila=fila; incSel=it.incidencia||'';
   $('#sheet').innerHTML = `<h3>${esc(it.material)}</h3><div class="meta">Cantidad: ${esc(cantEf(it))}${cantCambiada(it)?' (albarán '+esc(it.cant)+')':''}</div>
-    <button class="link" style="padding:6px 0 4px;text-align:left" onclick="abrirCuenta(${it.fila})">🔢 Contar unidades llevadas y devueltas${txtCuenta(it)?' · '+txtCuenta(it).replace(/<[^>]+>/g,''):''}</button>
+    <button class="link" style="padding:6px 0 4px;text-align:left" onclick="abrirCuenta(${it.fila})">${ic('list','xs')} Contar unidades llevadas y devueltas${txtCuenta(it)?' · '+txtCuenta(it).replace(/<[^>]+>/g,''):''}</button>
     <div class="chips">${S.opciones.map(o=>`<button class="chip ${o===incSel?'on':''}" onclick="selInc(this,'${esc(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join('')}</div>
     <div class="micwrap"><textarea id="nota" placeholder="Nota (qué ha pasado, cuántas unidades…)">${esc(it.nota)}</textarea>${micBtn('nota')}</div>
     <div id="incFotos"></div>
-    <label class="btn sec2 fotobtn" for="incFoto" style="margin:0 0 10px">📷 Añadir foto</label><input type="file" id="incFoto" accept="image/*" capture="environment" hidden onchange="fotoIncidencia(this)">
+    <label class="btn sec2 fotobtn" for="incFoto" style="margin:0 0 10px">${ic('camera','s')} Añadir foto</label><input type="file" id="incFoto" accept="image/*" capture="environment" hidden onchange="fotoIncidencia(this)">
     <div class="row2"><button class="btn sec2" onclick="guardarInc(true)">Quitar</button><button class="btn" onclick="guardarInc(false)">Guardar</button></div>
     <button class="link" onclick="cerrarSheet();verHistorial('${esc(it.material).replace(/'/g,"\\'")}','${esc(it.codigo||'')}')">Ver historial de este equipo</button>
     ${esAdmin()?`<div class="zbox"><label class="fld" style="margin:0;flex:1"><span>Zona del almacén</span><input id="zIn" list="zList" autocomplete="off" placeholder="Ej. Estante A, Jaula de cables" value="${esc(zonaDe(it.material))}"></label><datalist id="zList">${zonasLista().map(z=>`<option value="${esc(z)}">`).join('')}</datalist><button class="btn sec2" onclick="guardarZona(this.dataset.n)" data-n="${esc(it.material)}">Guardar</button></div>`:''}
-    ${esAdmin()?`<button class="link" style="padding-top:0" onclick="verFotoMat(this.dataset.n)" data-n="${esc(it.material)}">🖼 ${fotoMat(it.material)?'Ver o cambiar la foto del material':'Añadir foto del material (para reconocerlo)'}</button>`:''}`;
+    ${esAdmin()?`<button class="link" style="padding-top:0" onclick="verFotoMat(this.dataset.n)" data-n="${esc(it.material)}">${ic('camera','xs')} ${fotoMat(it.material)?'Ver o cambiar la foto del material':'Añadir foto del material (para reconocerlo)'}</button>`:''}`;
   $('#sbg').style.display='block'; requestAnimationFrame(()=>$('#sheet').classList.add('open'));
   cargarFotos().then(()=>pintarFotosInc(it.material));
 }
@@ -3596,7 +3621,7 @@ function abrirGasto(){
     ${hs?`<div class="meta" id="gHint" style="margin:-4px 0 10px">De la llegada al fin de montaje: ${hs} h</div>`:''}
     <div class="fld"><span>Nota</span><div class="micwrap"><input id="gNota" autocomplete="off" placeholder="Opcional">${micBtn('gNota')}</div></div>
     <div id="gFotoBox"></div>
-    <label class="btn sec2 fotobtn" for="gFoto">📷 Foto del ticket</label><input type="file" id="gFoto" accept="image/*" capture="environment" hidden onchange="fotoTicket(this)">
+    <label class="btn sec2 fotobtn" for="gFoto">${ic('camera','s')} Foto del ticket</label><input type="file" id="gFoto" accept="image/*" capture="environment" hidden onchange="fotoTicket(this)">
     <div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="gBtn" onclick="guardarGasto()">Guardar</button></div>`);
   tipoGasto();
 }
@@ -4445,7 +4470,7 @@ async function cargarFotosMat(){
 function verFotoMat(nombre){
   const f = fotoMat(nombre);
   abrirSheet(`<h3>${esc(nombre)}</h3>${f?`<img src="${f}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:'<div class="meta" style="margin:12px 0">Sin foto todavía.</div>'}
-    ${esAdmin()?`<label class="btn sec2 fotobtn" for="fmatIn">📷 ${f?'Cambiar foto':'Añadir foto'}</label><input type="file" id="fmatIn" accept="image/*" capture="environment" hidden data-n="${esc(nombre)}" onchange="subirFotoMat(this)">${f?`<button class="link" onclick="quitarFotoMat(this.dataset.n)" data-n="${esc(nombre)}">Quitar foto</button>`:''}`:''}
+    ${esAdmin()?`<label class="btn sec2 fotobtn" for="fmatIn">${ic('camera','s')} ${f?'Cambiar foto':'Añadir foto'}</label><input type="file" id="fmatIn" accept="image/*" capture="environment" hidden data-n="${esc(nombre)}" onchange="subirFotoMat(this)">${f?`<button class="link" onclick="quitarFotoMat(this.dataset.n)" data-n="${esc(nombre)}">Quitar foto</button>`:''}`:''}
     <button class="btn" style="margin-top:10px" onclick="cerrarSheet()">Cerrar</button>`);
 }
 async function subirFotoMat(inp){
@@ -4661,7 +4686,7 @@ function abrirPortada(){
   const f = portada(S.num);
   abrirSheet(`<h3>${ic('camera')} Foto de portada</h3><div class="meta">Sale en la tarjeta del bolo y en su cabecera, para reconocerlo de un vistazo. Puede ser el lugar o un montaje anterior.</div>
     ${f?`<img src="${f}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:''}
-    <label class="btn fotobtn" for="porIn" style="margin-top:12px">📷 ${f?'Cambiar portada':'Elegir foto'}</label><input type="file" id="porIn" accept="image/*" hidden onchange="subirPortada(this)">
+    <label class="btn fotobtn" for="porIn" style="margin-top:12px">${ic('camera','s')} ${f?'Cambiar portada':'Elegir foto'}</label><input type="file" id="porIn" accept="image/*" hidden onchange="subirPortada(this)">
     ${f?`<button class="link" onclick="quitarPortada()">Quitar portada</button>`:''}`);
 }
 async function subirPortada(inp){
@@ -5580,7 +5605,7 @@ function tarjetaHorario0(){
   if(!l.length && !h.notas && !esAdmin()) return '';
   return `<div class="furg hcard"><div class="top"><b>${ic('today','s')} Horario del bolo</b>${esAdmin() ? `<button class="edit" onclick="editarHorario()">Cambiar</button>` : ''}</div>
     ${l.length ? `<div class="hgr">${l.map(([e,t,v])=>`<div class="hit"><span class="ipe" aria-hidden="true">${icoEmo(e)}</span><span><small>${t}</small>${v}</span></div>`).join('')}</div>` : `<div class="meta">Aún sin horario. ${esAdmin() ? 'Pulsa «Cambiar» o rellénalo en la pestaña Horarios del Drive.' : ''}</div>`}
-    ${h.notas ? `<div class="hnotas">📝 ${esc(h.notas)}</div>` : ''}</div>`;
+    ${h.notas ? `<div class="hnotas">${ic('list','xs')} ${esc(h.notas)}</div>` : ''}</div>`;
 }
 const aISO = f => { const m = String(f||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const deISO = v => { const m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
