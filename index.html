@@ -1042,6 +1042,18 @@ html[data-sol] .btn.sec2{background:#fff!important;color:#000!important;border:2
 .hoy .hev{font-size:24px!important;line-height:1.15;letter-spacing:-.02em;font-weight:800}
 .hoy .lbl{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){.p2b i{transition:none}}
+
+/* v81 · Revisión visual en móvil */
+header.top .hrow h1{font-size:clamp(22px,6.6vw,30px)!important}
+.rbanner.hoy{background:#b45309!important;color:#fff}
+:root[data-theme="light"] .rbanner.hoy{background:#9a4a06!important}
+.cbtns .cb.go{background:var(--gold);color:#16243a;border-color:var(--gold);font-weight:750}
+.sldt{min-width:0;overflow-wrap:anywhere;overflow:hidden}
+.mti{background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 26%,transparent),color-mix(in srgb,var(--gold) 9%,transparent))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent)!important;color:var(--gold)}
+.mti svg{stroke:var(--gold)!important}
+:root[data-theme="light"] .mti{color:var(--gold2)}:root[data-theme="light"] .mti svg{stroke:var(--gold2)!important}
+.hrcard .top a.edit{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:12px;font-weight:700;text-decoration:none}
+body.tabs main{padding-bottom:calc(env(safe-area-inset-bottom) + 132px)!important}
 </style>
 </head>
 <body>
@@ -1411,7 +1423,7 @@ function vistaHojaRuta(){
     <div class="hrhero"><div class="lbl">Hoja de ruta · ${esc(p.num)}</div><h2>${esc(p.evento||'')}</h2><div class="hrdate">${esc(h.fMontaje ? fechaCorta(h.fMontaje) : (p.montaje||''))}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       ${desdeLista && !p.archivado ? `<button class="btn hrgo noprint" onclick="abrir('${esc(p.num)}')">${esc(pasoBolo(p))} ${ic('chev','s')}</button>` : ''}</div>
     ${tl.length ? `<div class="furg hrcard"><div class="top"><b>${ic('today','s')} Horario</b></div><div class="hrtl">${tl.map(x=>`<div class="hrt"><b>${esc(x[1])}</b><span>${x[0]}${x[2]?`<small>${esc(x[2])}</small>`:''}</span></div>`).join('')}</div>${h.notas?`<div class="meta" style="margin-top:8px">${esc(h.notas)}</div>`:''}</div>` : ''}
-    <div class="furg hrcard"><div class="top"><b>${ic('pin','s')} Lugar</b>${dir||p.lugar?`<a class="edit noprint" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Ir</a>`:''}</div>
+    <div class="furg hrcard"><div class="top"><b>${ic('pin','s')} Lugar</b>${dir||p.lugar?`<a class="edit noprint" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','xs')} Cómo llegar</a>`:''}</div>
       ${fila('Dirección', esc(dir || p.lugar || '—'))}${fila('Acceso', esc(f.acceso||''))}${fila('Aparcar', esc(f.aparcar||''))}
       ${f.contacto||f.telefono ? fila('Contacto', esc(f.contacto||''), f.telefono ? `<a href="tel:${esc(tel(f.telefono))}">${esc(f.telefono)}</a>` : '') : ''}${fila('Emergencias', esc(f.emergencia||''))}</div>
     <div class="furg hrcard"><div class="top"><b>${ic('truck','s')} Furgoneta y equipo</b></div>
@@ -3281,10 +3293,10 @@ function abrirMenu(){
     ${it('camera','Fotos del material','verSesionFotos()','Haz las fotos que faltan en un momento')}
     ${it('alert','Averías por equipo','verAverias()','Qué equipos fallan más a menudo')}
     <div class="mgrp">Gestión</div>
-    ${it('today','Panel del día','verPanel()','Quién ha salido, llegado o va con retraso')}
+    ${it('nav','Panel del día','verPanel()','Quién ha salido, llegado o va con retraso')}
     ${it('box','Ocupación del material','verOcupacion()','Qué días está ocupado cada equipo')}
     ${it('grid','Modo almacén (tablet)','verAlmacen()','Pantalla grande para el Bluespace')}
-    ${it('chart','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
+    ${it('today','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
     ${it('euro','Cobros','verCobros()','Qué falta por facturar y por cobrar')}
     ${it('chart','Resumen del mes','verResumen()','Bolos, facturación, horas, gastos e incidencias')}
     ${it('users','Accesos del equipo','verAccesos()','Códigos y permisos del equipo')}
@@ -5091,7 +5103,8 @@ async function pintarWidget(p){
     const min = await minutosRuta(al, c.g);
     let f = S.bolo && S.num===p.num ? ficha() : ((cacheGet('ckBolo'+JSON.stringify([p.num]))||{}).ficha || {});
     const HF = horasFicha(f), h = HF.montaje != null ? HF.montaje : horaDe(f.horario);
-    if(anticipado(p.num)) salida = `<div class="wsal">${ic('box','s')} Material ya en el lugar<small>No hace falta pasar por el almacén: id directos a montar${h!=null?' a las '+hhmm(h):''}</small></div>`;
+    if(p.total && p.cargados >= p.total) salida = '';
+    else if(anticipado(p.num)) salida = `<div class="wsal">${ic('box','s')} Material ya en el lugar<small>No hace falta pasar por el almacén: id directos a montar${h!=null?' a las '+hhmm(h):''}</small></div>`;
     else if(min != null && min > MAX_RUTA) salida = avisoRuta(p, min, c.g);
     else if(min != null){
       const margen = Math.round(min*0.25) + 15;
