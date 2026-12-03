@@ -1444,8 +1444,23 @@ function btnHojaRuta(){ return S.num ? `<button class="card panelbtn hrbtn" oncl
 
 // ---------- Revisión de la furgoneta (salida y vuelta) ----------
 const GAS = ['Reserva','1/4','1/2','3/4','Lleno'];
+/* v83 · Si vais en coche, no hay revisión de furgoneta */
+function vaEnCoche(){
+  const f = ficha(); if(f.transporte==='coche') return true; if(f.transporte==='furgo') return false;
+  const v = subalqs().filter(x=>x.tipo==='furgo'); if(v.length) return v.every(x=>x.veh==='coche');
+  const it = vehEnAlbaran(); return !!(it && /\bcoche\b/i.test(it.material||'') && !/furgo/i.test(it.material||''));
+}
+async function elegirTransporte(t){
+  if(!S.bolo) return; const num = S.num, prev = S.bolo.ficha.transporte; S.bolo.ficha.transporte = t; guardarBoloCache(); render(); vib(10);
+  try{ await enviar('ckGuardarFicha', num, { transporte: t }); toast(t==='coche' ? 'Vais en coche: sin revisión de furgoneta' : 'Vais en furgoneta'); }
+  catch(e){ if(S.bolo && S.num===num){ S.bolo.ficha.transporte = prev; render(); } toast('No se guardó: '+e.message); }
+}
+function tarjetaTransporte(){
+  if(!S.bolo) return ''; const c = vaEnCoche();
+  return `<div class="furg"><div class="top"><b>${ic('truck','s')} ¿Cómo vais?</b></div><div class="chips" style="margin:8px 0 0"><button class="chip ${!c?'on':''}" onclick="elegirTransporte('furgo')">Furgoneta</button><button class="chip ${c?'on':''}" onclick="elegirTransporte('coche')">Coche</button></div>${c?'<div class="meta" style="margin-top:8px">En coche no hace falta la revisión de la furgoneta.</div>':''}</div>`;
+}
 function tarjetaRevFurgo(fase){
-  if(!S.bolo) return '';
+  if(!S.bolo || vaEnCoche()) return '';
   const fu = furgoActual(), rev = ficha().revFurgo || {}, r = rev[fase], s = rev.salida;
   const tit = fase==='salida' ? 'Revisión de la furgoneta al salir' : 'Revisión de la furgoneta al volver';
   if(r){ const kmRec = fase==='vuelta' && s && s.km && r.km ? (+r.km - +s.km) : null;
@@ -1759,7 +1774,7 @@ function vistaDet(){
     ${tarjetaAnticipado('abajo')}
     ${esFase() ? '' : bloqueExtras()}
     ${S.modo==='carga' ? tarjetaQuien() : ''}
-    ${S.modo==='carga' ? tarjetaRevFurgo('salida') : S.modo==='dev' ? tarjetaRevFurgo('vuelta') : ''}
+    ${S.modo==='carga' ? tarjetaTransporte() + tarjetaRevFurgo('salida') : S.modo==='dev' ? tarjetaRevFurgo('vuelta') : ''}
     ${plegado((S.modo==='carga' ? '' : tarjetaQuien()) + tarjetaNotas() + tarjetaMismoDia() + (S.modo==='dev' || S.modo==='cargaSitio' ? tarjetaFaltan() : '') + (S.modo==='dev' ? tarjetaValoracion() + tarjetaEstadoLugar('lugar-salida') + tarjetaRentabilidad() : ''))}
     ${!esAdmin() ? `<a class="link" href="tel:${EMPRESA.tel}">${ic('phone','s')} ¿Algún problema? Llama a Dreamscape · ${EMPRESA.telTxt}</a>` : ''}`;
   }
@@ -2972,6 +2987,7 @@ function distM(a, b){ const R = 6371000, t = x => x*Math.PI/180, dLa = t(b.lat-a
 function hoyISO(){ const d = new Date(), z = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
 function esHoy(txt, ts){ const d = new Date(); if(ts){ const x = new Date(ts); if(x.toDateString() === d.toDateString()) return true; } const m = String(txt||'').match(/(\d{1,2})\/(\d{1,2})/); return !!m && +m[1]===d.getDate() && +m[2]===d.getMonth()+1; }
 async function vigilarFichaje(){
+  if(!FICHAJE_EVENTOS) return;
   try{
     if(document.hidden || !S.yo || $('#sheet').classList.contains('open') || !navigator.geolocation) return;
     if(navigator.permissions){ const st = await navigator.permissions.query({ name:'geolocation' }).catch(()=>null); if(st && st.state !== 'granted') return; }
@@ -4925,7 +4941,9 @@ function misFichajes(fase){ const l = ((ficha().fichajes)||{})[yoNombre()] || []
 function fichaAbierta(){ const l = misFichajes(); return l.length && !l[l.length-1].s ? l[l.length-1] : null; }
 function faseFichaje(){ const a = fichaAbierta(); if(a) return a.f||'montaje'; return S.modo==='desm' || S.modo==='cargaSitio' || ficha().finMontaje ? 'desmontaje' : 'montaje'; }
 function durTxt(ms){ const m = Math.max(0, Math.round(ms/60000)); return m < 60 ? m+' min' : Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'; }
+var FICHAJE_EVENTOS = false; // v83 · sin fichaje en los eventos
 function tarjetaFichaje(oscuro, fase, rol){
+  if(!FICHAJE_EVENTOS) return '';
   if(!S.bolo) return '';
   fase = fase || faseFichaje();
   if(rol){
