@@ -1772,7 +1772,7 @@ function vistaDet(){
     ${pend.length ? `<button class="link" onclick="todo(true)">${ic('checkall','s')} Marcar todo como ${KM().como}</button>` : `<button class="link" onclick="todo(false)">Desmarcar todo</button>`}
     ${S.modo==='carga' && hechos<tot ? tarjetaPlan('montaje') : ''}
     ${tarjetaAnticipado('abajo')}
-    ${esFase() ? '' : bloqueExtras()}
+    ${esFase() ? '' : tarjetaSugerencias() + bloqueExtras()}
     ${S.modo==='carga' ? tarjetaQuien() : ''}
     ${S.modo==='carga' ? tarjetaTransporte() + tarjetaRevFurgo('salida') : S.modo==='dev' ? tarjetaRevFurgo('vuelta') : ''}
     ${plegado((S.modo==='carga' ? '' : tarjetaQuien()) + tarjetaNotas() + tarjetaMismoDia() + (S.modo==='dev' || S.modo==='cargaSitio' ? tarjetaFaltan() : '') + (S.modo==='dev' ? tarjetaValoracion() + tarjetaEstadoLugar('lugar-salida') + tarjetaRentabilidad() : ''))}
@@ -1982,11 +1982,17 @@ async function confirmar(tipo, valor, nota){
     if(r!==null && valor!==null) toast(tipo==='leido' ? (valor?'Marcado como leído':'Desmarcado') : (valor?'¡Confirmado! Dreamscape ya lo sabe':'Aviso enviado a Dreamscape')); }
   catch(e){ if(MARCAS[num]){ delete MARCAS[num][clave]; guardarMarcas(); } f.conf = JSON.parse(prev); render(); toast('No se guardó: '+e.message); }
 }
+// v85 · Avisa si esa persona ya va a otro bolo el mismo día
+function otroBoloDe(nombre, pq){
+  if(!pq || !pq.num) return ''; let d0 = []; try{ d0 = diasTrabajo(pq); }catch(e){ return ''; } if(!d0.length) return '';
+  const o = (S.presus||[]).find(p => p.num!==pq.num && !p.cerrado && !p.archivado && (fichaDe(p.num).tecnicos||[]).includes(nombre) && (()=>{ try{ return diasTrabajo(p).some(d => d0.includes(d)); }catch(e){ return false; } })());
+  return o ? (o.evento || o.num) : '';
+}
 function abrirQuien(){
   if(!S.bolo){ toast('Cargando…'); return; }
   const eq = S.bolo.equipo || [], sel = new Set(ficha().tecnicos || []), pq = S.presus.find(x=>x.num===S.num) || {};
   abrirSheet(`<h3>${ic('users')} ¿Quién va a este bolo?</h3><div class="meta" style="margin-bottom:4px">Toca para añadir o quitar. Solo las personas marcadas verán este bolo en su app.</div>
-    <div class="chips">${eq.length ? eq.map(t=>`<button class="chip tec qv ${sel.has(t.nombre)?'on':''}" data-n="${esc(t.nombre)}" onclick="this.classList.toggle('on')">${esc(t.nombre)}${pq.ts && noDispDe(t.nombre, pq.ts)?' <span class="ndtag">no puede</span>':''}</button>`).join('') : '<span class="meta">Aún no hay nadie en el equipo.</span>'}</div>
+    <div class="chips">${eq.length ? eq.map(t=>`<button class="chip tec qv ${sel.has(t.nombre)?'on':''}" data-n="${esc(t.nombre)}" onclick="this.classList.toggle('on')">${esc(t.nombre)}${pq.ts && noDispDe(t.nombre, pq.ts)?' <span class="ndtag">no puede</span>':''}${otroBoloDe(t.nombre, pq)?' <span class="ndtag">en '+esc(otroBoloDe(t.nombre, pq))+'</span>':''}</button>`).join('') : '<span class="meta">Aún no hay nadie en el equipo.</span>'}</div>
     <button class="link" onclick="cerrarSheet();verAccesos().then(nuevaPersona)">${ic('plus','s')} Crear una persona nueva</button>
     <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" onclick="guardarQuien()">Guardar</button></div>`);
 }
@@ -4198,6 +4204,42 @@ function filaExtra(x){
     <div class="info"><div class="mat">${esc(x.nombre)}</div><div class="meta">${[x.fuera?`<span class="inc">${ic('alert','xs')} Fuera de albarán</span>`:'', x.hecho?esc(x.hecho):'', x.tipo==='extra'&&x.origen&&!x.fuera?esc(x.origen):''].filter(Boolean).join(' · ')}</div></div>
     ${x.tipo==='extra'&&esAdmin()?`<button class="more" onclick='event.stopPropagation();quitarExtra(${JSON.stringify(x.nombre).replace(/'/g,"&#39;")})' aria-label="Quitar">${ic('x','s')}</button>`:''}</div>`;
 }
+/* v85 · ¿No os falta nada? Accesorios que suelen olvidarse según el material del bolo */
+const SUGERENCIAS = [
+  { si:/altavoz|subwoofer|\bsub\b|monitor/i, falta:/xlr|cable de se[ñn]al/i, nombre:'Cables XLR de señal', cant: n => n },
+  { si:/altavoz|subwoofer|\bsub\b|monitor|mesa|cabeza|foco|par\b|wash|proyector|pantalla/i, falta:/alimentaci[oó]n|schuko|powercon/i, nombre:'Cables de alimentación', cant: n => n },
+  { si:/altavoz(?!.*tr[ií]pode)/i, falta:/tr[ií]pode|soporte/i, nombre:'Trípodes de altavoz', cant: n => n },
+  { si:/micr[oó]fono.*inal|inal[aá]mbric/i, falta:/pila|bater/i, nombre:'Pilas AA de repuesto', cant: () => 8 },
+  { si:/micr[oó]fono/i, falta:/pie de micro|pie micro|soporte micro/i, nombre:'Pie de micrófono', cant: n => n },
+  { si:/cabeza|foco|par\b|wash|beam|barra led|luz|ilumin/i, falta:/dmx/i, nombre:'Cables DMX', cant: n => n },
+  { si:/cabeza|wash|beam/i, falta:/controlador|consola de luz|mesa de luz|dmx.*control/i, nombre:'Controlador DMX', cant: () => 1 },
+  { si:/pantalla|proyector|tv|monitor de v[ií]deo/i, falta:/hdmi/i, nombre:'Cable HDMI largo + adaptador USB-C', cant: () => 1 },
+  { si:/truss|estructura|tarima|escenario|tr[ií]pode/i, falta:/eslinga|brida|herramient/i, nombre:'Eslingas, bridas y herramienta', cant: () => 1 },
+  { si:/./, falta:/cinta|gaffer|americana/i, nombre:'Cinta americana / gaffer', cant: () => 2 },
+  { si:/./, falta:/regleta|alargo|alargador|prolongador/i, nombre:'Alargos y regletas', cant: () => 3 }
+];
+function sugerenciasCarga(){
+  if(!S.bolo) return [];
+  const { extra, siempre } = listaExtra();
+  const nombres = (S.items||[]).map(i => i.material||'').concat(extra.map(x=>x.nombre||''), siempre.map(x=>x.nombre||x||''));
+  const todo = nombres.join(' | ');
+  let quitadas = []; try{ quitadas = JSON.parse(localStorage.getItem('ck_sug_'+S.num)||'[]'); }catch(e){}
+  const out = [];
+  SUGERENCIAS.forEach(r => {
+    const n = (S.items||[]).filter(i => r.si.test(i.material||'')).reduce((a,i)=>a+(+i.cant||1),0);
+    if(!n || r.falta.test(todo) || quitadas.includes(r.nombre)) return;
+    out.push({ nombre: r.nombre, cant: Math.max(1, Math.min(r.cant(n), 12)) });
+  });
+  return out;
+}
+function tarjetaSugerencias(){
+  if(S.modo!=='carga' || !S.bolo || !(S.items||[]).length) return '';
+  const l = sugerenciasCarga(); if(!l.length) return '';
+  return `<div class="furg"><div class="top"><b>${ic('box','s')} ¿No os falta nada?</b></div><div class="meta" style="margin-bottom:6px">Accesorios que suelen hacer falta con este material y no están en la lista.</div>
+    ${l.map(x=>`<div class="hrow2" style="padding:6px 0;display:flex;align-items:center;gap:8px"><span style="flex:1"><b>${esc(x.nombre)}</b> <span class="meta">· ${x.cant}</span></span><button class="pill ok" style="border:0;cursor:pointer" data-n="${esc(x.nombre)}" data-c="${x.cant}" onclick="sugAnadir(this.dataset.n,this.dataset.c)">Añadir</button><button class="pill" style="border:0;cursor:pointer" data-n="${esc(x.nombre)}" onclick="sugQuitar(this.dataset.n)">Ya va</button></div>`).join('')}</div>`;
+}
+function sugAnadir(nombre, cant){ S.pendFuera = { nombre, marcar:false }; anadirFuera(cant); }
+function sugQuitar(nombre){ try{ const k='ck_sug_'+S.num, l = JSON.parse(localStorage.getItem(k)||'[]'); l.push(nombre); localStorage.setItem(k, JSON.stringify(l)); }catch(e){} render(); }
 function bloqueExtras(){
   if(!S.bolo) return '';
   const { extra, siempre } = listaExtra();
