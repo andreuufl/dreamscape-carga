@@ -720,6 +720,12 @@ header.top .hrow h1{font-weight:700;letter-spacing:-.03em}
 .arow svg:last-child{color:var(--mut)}
 .tabbar.t5{grid-template-columns:repeat(5,1fr)}
 .tabbar.t5 button svg{width:42px}
+/* v86 · Reserva de la furgoneta */
+.resf{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--glass2,rgba(255,255,255,.03))}
+.resf.pend{border-color:rgba(230,160,60,.45)}
+.resh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.resh b{flex:1;min-width:60%}
+.resdl{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0 0 10px}.resdl div{min-width:0}.resdl dt{font-size:12px;opacity:.65;margin:0}.resdl dd{margin:2px 0 0;font-weight:600;word-break:break-word}
+.resn{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;font-size:15px}
 /* ===== v52 · Hoja de ruta, revisión de furgoneta, ocupación, modo almacén ===== */
 .pchip.ok{background:var(--okbg);color:var(--ok);box-shadow:none}.pchip.pend{background:var(--warnbg);color:var(--warn);box-shadow:none}.pchip.sinc{opacity:.65}
 .pchip em{font-style:normal;font-weight:700;margin-left:2px}
@@ -1457,8 +1463,29 @@ async function elegirTransporte(t){
 }
 function tarjetaTransporte(){
   if(!S.bolo) return ''; const c = vaEnCoche();
-  return `<div class="furg"><div class="top"><b>${ic('truck','s')} ¿Cómo vais?</b></div><div class="chips" style="margin:8px 0 0"><button class="chip ${!c?'on':''}" onclick="elegirTransporte('furgo')">Furgoneta</button><button class="chip ${c?'on':''}" onclick="elegirTransporte('coche')">Coche</button></div>${c?'<div class="meta" style="margin-top:8px">En coche no hace falta la revisión de la furgoneta.</div>':''}</div>`;
+  return `<div class="furg"><div class="top"><b>${ic('truck','s')} ¿Cómo vais?</b></div><div class="chips" style="margin:8px 0 0"><button class="chip ${!c?'on':''}" onclick="elegirTransporte('furgo')">Furgoneta</button><button class="chip ${c?'on':''}" onclick="elegirTransporte('coche')">Coche</button></div>${c?'<div class="meta" style="margin-top:8px">En coche no hace falta la revisión de la furgoneta.</div>':reservaFurgoHTML()}</div>`;
 }
+/* v86 · Datos de la reserva de la furgoneta de alquiler (empresa, nº de reserva, recogida) para comprobar rápido si está hecha */
+function reservaFurgoHTML(){
+  const v = subalqs().filter(x=>x.tipo==='furgo' && x.veh!=='coche'), it = vehEnAlbaran();
+  if(!v.length){
+    if(!it) return '';
+    return `<div class="resf pend"><div class="resh">${ic('alert','s')} <b>Furgoneta sin reservar</b></div><div class="meta">El albarán lleva «${esc(it.material)}» y aún no hay ninguna reserva apuntada.</div>${esAdmin()?`<button class="btn" style="margin-top:10px" onclick="SQ_PRESET={tipo:'furgo',veh:'furgoneta'};editarSubalq(-1)">${ic('plus','s')} Apuntar la reserva</button>`:''}</div>`;
+  }
+  return v.map(x=>{
+    const res = String(x.reserva||'').trim(), q = encodeURIComponent([res, x.prov].filter(Boolean).join(' OR ') || 'reserva furgoneta');
+    const est = x.devuelto ? `<span class="sqok">Devuelta</span>` : x.recogido ? `<span class="sqmid">Recogida</span>` : res ? `<span class="sqok">Reservada</span>` : `<span class="sqpend">Falta nº de reserva</span>`;
+    return `<div class="resf ${res?'ok':'pend'}"><div class="resh">${ic('truck','s')} <b>Reserva de la furgoneta${x.para?` · ${x.para==='montaje'?'montaje':'desmontaje'}`:''}</b>${est}</div>
+      <dl class="resdl"><div><dt>Empresa</dt><dd>${esc(x.prov||'—')}</dd></div>
+      <div><dt>Nº de reserva</dt><dd>${res?`<b class="resn">${esc(res)}</b>`:'—'}</dd></div>
+      <div><dt>Recogida</dt><dd>${x.fRec?esc(fechaCorta(x.fRec)):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.dir?`<br><span class="meta">${esc(x.dir)}</span>`:''}</dd></div>
+      <div><dt>Devolución</dt><dd>${x.fDev?esc(fechaCorta(x.fDev)):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.dirDev&&x.dirDev!==x.dir?`<br><span class="meta">${esc(x.dirDev)}</span>`:''}</dd></div>
+      ${x.matricula?`<div><dt>Matrícula</dt><dd><span class="plate sm">${esc(x.matricula)}</span></dd></div>`:''}</dl>
+      <div class="row2">${res?`<button class="btn sec2" onclick="copiarReserva('${esc(res)}')">${ic('clip','s')} Copiar nº</button>`:''}<a class="btn sec2" href="https://mail.google.com/mail/u/0/#search/${q}" target="_blank" rel="noopener">${ic('search','s')} Buscar en el correo</a></div>
+      ${esAdmin()?`<button class="link" style="padding:8px 0 0;text-align:left" onclick="editarSubalq(${subalqs().indexOf(x)})">${ic('edit','xs')} Editar la reserva</button>`:''}</div>`;
+  }).join('');
+}
+function copiarReserva(n){ try{ navigator.clipboard.writeText(n).then(()=>toast('Nº de reserva copiado: '+n),()=>toast(n)); }catch(e){ toast(n); } vib(10); }
 function tarjetaRevFurgo(fase){
   if(!S.bolo || vaEnCoche()) return '';
   const fu = furgoActual(), rev = ficha().revFurgo || {}, r = rev[fase], s = rev.salida;
