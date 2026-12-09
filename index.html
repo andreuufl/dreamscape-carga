@@ -2021,6 +2021,7 @@ function abrirQuien(){
   abrirSheet(`<h3>${ic('users')} ¿Quién va a este bolo?</h3><div class="meta" style="margin-bottom:4px">Toca para añadir o quitar. Solo las personas marcadas verán este bolo en su app.</div>
     <div class="chips">${eq.length ? eq.map(t=>`<button class="chip tec qv ${sel.has(t.nombre)?'on':''}" data-n="${esc(t.nombre)}" onclick="this.classList.toggle('on')">${esc(t.nombre)}${pq.ts && noDispDe(t.nombre, pq.ts)?' <span class="ndtag">no puede</span>':''}${otroBoloDe(t.nombre, pq)?' <span class="ndtag">en '+esc(otroBoloDe(t.nombre, pq))+'</span>':''}</button>`).join('') : '<span class="meta">Aún no hay nadie en el equipo.</span>'}</div>
     <button class="link" onclick="cerrarSheet();verAccesos().then(nuevaPersona)">${ic('plus','s')} Crear una persona nueva</button>
+    <button class="link" onclick="avisarEquipoWa()">${ic('msg','s')} Avisar al equipo por WhatsApp</button>
     <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" onclick="guardarQuien()">Guardar</button></div>`);
 }
 async function quitarDelBolo(n){
@@ -5119,8 +5120,10 @@ function vistaTecnico(p){
       <div class="tds">${s.length ? s.map(x=>`<span>${hm(x.em)}–${x.s ? hm(x.sm||x.em) : 'ahora'}</span>`).join('') : `<span class="meta">${t > hoy ? 'Pendiente' : t === hoy ? 'Sin fichar aún' : 'Sin fichar'}</span>`}</div>
       <b class="tdh">${h ? fmtH(h) : '—'}</b></div>`;
   }).join('');
-  const cab = `<div class="furg tecinfo"><div class="top"><b>${ic('sliders','s')} Solo técnico audiovisual</b>${esAdmin()?`<button class="edit" onclick="abrirDias()">Días</button>`:''}</div>
-    <div class="meta">${esc(rangoTxt(p))}${H.montaje != null ? ' · entrada '+hhmm(H.montaje) : ''}${H.evento != null ? ' · evento '+hhmm(H.evento) : ''}</div>
+  const hbT = (S.bolo && S.bolo.horarioB) || {};
+  const cab = `<div class="furg tecinfo"><div class="top"><b>${ic('sliders','s')} Solo técnico audiovisual</b>${esAdmin()?`<span><button class="edit" onclick="editarTituloBolo()">Nombre</button> <button class="edit" onclick="editarHorarioTec()">Horario</button> <button class="edit" onclick="abrirDias()">Días</button></span>`:''}</div>
+    <div class="meta">${esc(rangoTxt(p))}${hbT.hMontaje ? ' · entrada '+esc(hbT.hMontaje) : (H.montaje != null ? ' · entrada '+hhmm(H.montaje) : '')}${hbT.hDesmontaje ? ' · salida '+esc(hbT.hDesmontaje) : ''}${H.evento != null ? ' · evento '+hhmm(H.evento) : ''}</div>
+    ${esAdmin() ? `<button class="link" style="padding:8px 0 0" onclick="avisarEquipoWa()">${ic('msg','s')} Avisar al equipo por WhatsApp</button>` : ''}
     ${dias.length < 2 && esAdmin() ? `<button class="link" style="padding:8px 0 0" onclick="abrirDias()">¿Dura varios días? Pon las fechas ›</button>` : ''}</div>`;
   const resumen = `<div class="furg"><div class="top"><b>${ic('today','s')} Horas por día</b><span class="meta">Total ${fmtH(hTot)} · ${trab} ${trab===1?'día':'días'}</span></div>${filas}</div>`;
   const mat = esAdmin() ? `<button class="link" onclick="ponerTipoBolo('no')">Este bolo sí lleva material › ver la carga</button>` : '';
@@ -5129,6 +5132,53 @@ function vistaTecnico(p){
 }
 setInterval(()=>{ const e = $('#tecReloj'); if(e) e.textContent = fmtH(+e.dataset.base + (Date.now() - +e.dataset.em)/36e5); }, 20000);
 
+/* v87 · Bolos solo de técnico: cambiar entrada/salida y nombre (Drive, Calendar y app) · avisar al equipo por WhatsApp */
+function editarHorarioTec(){
+  if(!esAdmin() || !S.bolo) return;
+  const h = S.bolo.horarioB || {};
+  abrirSheet(`<h3>🕒 Entrada y salida</h3><div class="meta" style="margin-bottom:12px">Se guarda al momento en el Drive, en el Google Calendar y en la app.</div>
+    <div class="fld"><span>Entrada</span><div class="hgrid"><label><small>Día</small><input type="date" id="ht_fi" value="${aISO(h.fMontaje)}"></label><label><small>Hora</small><input type="time" id="ht_hi" value="${esc(h.hMontaje||'')}" step="300"></label></div></div>
+    <div class="fld"><span>Salida</span><div class="hgrid"><label><small>Día</small><input type="date" id="ht_ff" value="${aISO(h.fDesmontaje||h.fMontaje)}"></label><label><small>Hora</small><input type="time" id="ht_hf" value="${esc(h.hDesmontaje||'')}" step="300"></label></div></div>
+    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" onclick="guardarHorarioTec()">Guardar</button></div>`);
+}
+async function guardarHorarioTec(){
+  const h0 = Object.assign({}, (S.bolo||{}).horarioB || {}), patch = {};
+  const fi = deISO(($('#ht_fi')||{}).value), ff = deISO(($('#ht_ff')||{}).value) || fi, hi = ($('#ht_hi')||{}).value || '', hf = ($('#ht_hf')||{}).value || '';
+  if(fi && fi !== (h0.fMontaje||'')) patch.fMontaje = fi;
+  if(ff && ff !== (h0.fDesmontaje||'')) patch.fDesmontaje = ff;
+  if(hi !== (h0.hMontaje||'')) patch.hMontaje = hi;
+  if(hf !== (h0.hDesmontaje||'')) patch.hDesmontaje = hf;
+  cerrarSheet(); if(!Object.keys(patch).length || !S.bolo) return;
+  const num = S.num; S.bolo.horarioB = Object.assign({}, h0, patch); guardarBoloCache(); render();
+  try{ const r = await enviar('ckGuardarHorario', num, patch); if(r && S.num===num && S.bolo){ S.bolo.horarioB = r; guardarBoloCache(); render(); } toast('Horario guardado en el Drive, el Calendar y la app'); }
+  catch(e){ if(S.num===num && S.bolo){ S.bolo.horarioB = h0; render(); } toast('No se guardó: '+e.message); }
+}
+function editarTituloBolo(){
+  if(!esAdmin() || !S.bolo) return;
+  const f = ficha(), p = S.presus.find(x=>x.num===S.num) || {};
+  abrirSheet(`<h3>✏️ Nombre del bolo</h3><div class="meta" style="margin-bottom:12px">Es el título del Google Calendar (casilla K16 del Drive). Se cambia en los tres sitios.</div>
+    <label class="fld"><span>Nombre</span><input id="tt_t" value="${esc(f.titulo||p.evento||'')}" placeholder="Ej. PCC - DELOITTE"></label>
+    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" onclick="guardarTituloBolo()">Guardar</button></div>`);
+}
+async function guardarTituloBolo(){
+  const t = (($('#tt_t')||{}).value || '').trim(); cerrarSheet(); if(!t || !S.bolo) return;
+  const num = S.num, f = ficha(), antes = f.titulo; if(t === antes) return; f.titulo = t;
+  const pp = S.presus.find(x=>x.num===num); if(pp){ pp.evento = t; pp.titulo = t; cacheSet('ckPresupuestos[]', S.presus); }
+  guardarBoloCache(); render();
+  try{ await enviar('ckGuardarFicha', num, { titulo: t }); toast('Nombre cambiado en el Drive, el Calendar y la app'); }
+  catch(e){ f.titulo = antes; if(pp){ pp.evento = antes || pp.evento; } render(); toast('No se guardó: '+e.message); }
+}
+function avisarEquipoWa(){
+  if(!S.bolo){ toast('Cargando…'); return; }
+  const f = ficha(), eq = S.bolo.equipo || [], p = S.presus.find(x=>x.num===S.num) || {}, h = S.bolo.horarioB || {};
+  const tecs = (f.tecnicos||[]).filter(n => !/dreamscape/i.test(n));
+  const cuando = [h.fMontaje ? String(fechaCorta(h.fMontaje)).replace(/<[^>]+>/g,'') : '', h.hMontaje ? 'a las ' + h.hMontaje : ''].filter(Boolean).join(' ');
+  const url = location.origin + location.pathname;
+  const msg = n => `Hola ${String(n).split(' ')[0]} 👋 Te esperamos en el bolo *${f.titulo || p.evento || S.num}*${cuando ? ' el ' + cuando : ''}${p.lugar ? ' en ' + p.lugar : ''}.\nTienes todo el detalle (horario, ubicación y material) en la app: ${url}\n\nConfírmame en la app que vienes, ¡gracias! — Dreamscape Events`;
+  abrirSheet(`<h3>📲 Avisar al equipo por WhatsApp</h3><div class="meta" style="margin-bottom:10px">Se abre WhatsApp con el mensaje ya escrito: solo tienes que darle a enviar. Hazlo desde el móvil de la empresa para que salga de ese número. Sin coste.</div>
+    ${tecs.length ? tecs.map(n => { const e = eq.find(x=>x.nombre===n) || {}; return e.telefono ? `<a class="btn wa" style="margin-bottom:8px" target="_blank" rel="noopener" href="https://wa.me/${telIntl(e.telefono)}?text=${encodeURIComponent(msg(n))}">WhatsApp a ${esc(n)}</a>` : `<div class="meta" style="margin-bottom:8px">${esc(n)}: sin teléfono (añádelo en Equipo)</div>`; }).join('') : '<div class="meta">Aún no hay nadie asignado a este bolo.</div>'}
+    <button class="btn sec2" onclick="cerrarSheet()">Cerrar</button>`);
+}
 async function ficharTec(que){
   if(!S.bolo) return;
   if(!okDia(S.num, 'fichar')) return;
