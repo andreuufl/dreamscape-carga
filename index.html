@@ -1228,6 +1228,7 @@ async function cargarLista(){
   ocultarSplash();
   cargarAvisos(); cargarRecogidas().then(()=>setTimeout(avisarRecogidas, 600));
   avisarRecordatorios();
+  setTimeout(precargarBolos, 4000);
   cargarPortadas(); revisarPush(); revisarLogros(); if(navigator.onLine !== false) setTimeout(()=>prepararOffline(false), 2500);
 }
 function filtrados(){
@@ -2570,7 +2571,7 @@ function vistaMontaje(p, tot){
   const firma = !f.pedirFirma && !f.firma ? '' : f.firma
     ? `<div class="done-banner">${ic('sign','s')} Albarán firmado por ${esc(f.firma)} · ${esc(f.firmaHora||'')}</div><button class="link" onclick="abrirFirma('entrega')">Firmar otra vez</button>`
     : `<button class="salida firma" onclick="abrirFirma('entrega')">${ic('sign')} Firma del cliente y albarán</button>`;
-  const body = `${tarjetaUrgencias()}${anticipado(S.num) && !f.llegada ? tarjetaPlan('montaje') : ''}${anticipado(S.num) ? tarjetaFichaje(false,'montaje','entrada') : ''}${hito('llegada','He llegado al montaje',ic('pin'))}${tarjetaLugar(p)}${tarjetaChecklist()}${tarjetaFotosMontaje()}${hito('finMontaje','Montaje terminado',ic('sliders'))}${firma}${tarjetaFichaje(false,'montaje','salida')}${plegado(tarjetaExtrasCli() + tarjetaEstadoLugar('lugar-llegada') + (esAdmin()?tarjetaGastos():'') + tarjetaRentabilidad() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, gastos, notas y ficha')}`;
+  const body = `${tarjetaUrgencias()}${anticipado(S.num) && !f.llegada ? tarjetaPlan('montaje') : ''}${anticipado(S.num) ? tarjetaFichaje(false,'montaje','entrada') : ''}${hito('llegada','He llegado al montaje',ic('pin'))}${tarjetaLugar(p)}${tarjetaChecklist()}${tarjetaFotosMontaje()}${hito('finMontaje','Montaje terminado',ic('sliders'))}${firma}${tarjetaFichaje(false,'montaje','salida')}${plegado(tarjetaExtrasCli() + tarjetaEstadoLugar('lugar-llegada') + tarjetaGastos() + tarjetaRentabilidad() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, gastos, notas y ficha')}`;
   const foot = `<div class="foot"><button class="btn" onclick="irA('desm')">Siguiente: desmontaje ${ic('chev','s')}</button></div>`;
   return { body, foot };
 }
@@ -3713,17 +3714,19 @@ function duracion(a, b){
   const x = p(a), y = p(b); return x && y && y > x ? Math.round((y-x)/36e5*4)/4 : 0;
 }
 function tarjetaGastos(){
-  const g = S.gastos || [];
+  const g = (S.gastos || []).filter(x => esAdmin() || !/hora/i.test(x.tipo||''));
+  if(!esAdmin()) return `<div class="furg"><div class="top"><b>${ic('euro','s')} Tickets y gastos</b><button class="edit" onclick="abrirGasto()">+ Añadir</button></div>
+    ${g.length ? g.map(x => `<div class="grow"><div style="flex:1;min-width:0"><b>${esc(x.tipo)}</b><div class="meta">${esc(x.fecha)}${x.nota?' · '+esc(String(x.nota).replace(/ ?· ?App: .*/,'')):''}</div></div><div class="gimp"><b>${esc(x.importe||'')}${typeof x.importe==='number'?' €':''}</b></div></div>`).join('') : '<div class="meta">¿Has pagado gasolina, parking, peajes o comida? Hazle una foto al ticket y apúntalo aquí.</div>'}</div>`;
   const fila = x => `<div class="grow"><div style="flex:1;min-width:0"><b>${esc(x.tipo)}${x.persona?' · '+esc(x.persona):''}</b><div class="meta">${esc(x.fecha)}${x.nota?' · '+esc(String(x.nota).replace(/ ?· ?App: .*/,'')):''}</div></div><div class="gimp">${/hora/i.test(x.tipo)?esc(x.cantidad)+' h':''}<b>${esc(x.importe||'')}${typeof x.importe==='number'?' €':''}</b></div></div>`;
   return `<div class="furg"><div class="top"><b>${ic('euro','s')} Gastos y horas</b><button class="edit" onclick="abrirGasto()">+ Añadir</button></div>
     ${g.length ? g.map(fila).join('') : '<div class="meta">Gasoil, peajes, parking, dietas y horas del equipo. Con foto del ticket.</div>'}</div>`;
 }
-let GF = null;
+let GF = null, GFfile = null;
 function abrirGasto(){
-  const tipos = (S.yo||{}).tiposGasto || ['Horas','Gasolina','Dietas','Parking / peajes','Material','Otro'];
+  const tipos = ((S.yo||{}).tiposGasto || ['Horas','Gasolina','Dietas','Parking / peajes','Material','Otro']).filter(t => esAdmin() || !/hora/i.test(t));
   const f = ficha(), tecs = (f.tecnicos&&f.tecnicos.length ? f.tecnicos : ((S.bolo||{}).equipo||[]).map(x=>x.nombre));
   const hs = duracion(f.llegada, f.finMontaje);
-  GF = null;
+  GF = null; GFfile = null;
   abrirSheet(`<h3>💶 Nuevo gasto</h3>
     <div class="fld"><span>Tipo</span><div class="chips" style="margin:6px 0 0">${tipos.map((t,i)=>`<button class="chip gt ${i===0?'on':''}" data-t="${esc(t)}" onclick="document.querySelectorAll('.gt').forEach(b=>b.classList.remove('on'));this.classList.add('on');tipoGasto()">${esc(t)}</button>`).join('')}</div></div>
     <div id="gPer" class="fld"><span>Persona</span><div class="chips" style="margin:6px 0 0">${tecs.map((t,i)=>`<button class="chip gp ${i===0?'on':''}" data-n="${esc(t)}" onclick="document.querySelectorAll('.gp').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${esc(t)}</button>`).join('')}</div></div>
@@ -3741,7 +3744,7 @@ function tipoGasto(){
   const hint = $('#gHint'); if(hint) hint.hidden = !h;
   if(!h && $('#gCant').value && hint) $('#gCant').value = '';
 }
-async function fotoTicket(inp){ const f = inp.files&&inp.files[0]; if(!f) return; try{ GF = await comprimir(f); $('#gFotoBox').innerHTML = `<img src="${GF}" class="prev" style="margin-bottom:8px">`; }catch(e){ toast(e.message); } }
+async function fotoTicket(inp){ const f = inp.files&&inp.files[0]; if(!f) return; GFfile = f; try{ GF = await comprimir(f); $('#gFotoBox').innerHTML = `<img src="${GF}" class="prev" style="margin-bottom:8px">`; }catch(e){ toast(e.message); } }
 async function guardarGasto(){
   const tipo = document.querySelector('.gt.on').dataset.t, h = /hora/i.test(tipo);
   const g = { tipo, persona: h ? ((document.querySelector('.gp.on')||{}).dataset||{}).n || '' : '', cantidad: ($('#gCant').value||'').replace(',','.'), nota: ($('#gNota').value||'').trim(), foto: GF||'' };
@@ -3749,6 +3752,7 @@ async function guardarGasto(){
   $('#gBtn').disabled = true;
   try{
     const r = await enviar('ckGasto', S.num, g);
+    if(GFfile) subirDrive(GFfile, 'Ticket ' + tipo + ' ' + g.cantidad + (h ? ' h' : ' €'));
     S.gastos = S.gastos || [];
     S.gastos.push(r || { fecha: hora().slice(0,5), tipo, persona:g.persona, cantidad:g.cantidad, importe: h ? '' : parseFloat(g.cantidad), nota:g.nota });
     cacheSet('ckGastos'+JSON.stringify([S.num]), S.gastos);
@@ -3958,6 +3962,7 @@ function abrirMas(){
     ${esAdmin()? it('qr','Hoja de QR del bolo','cerrarSheet();verQrBolo()','Para imprimir y llevar en la carga'):''}
     ${esAdmin()? it('book','Enviar informe al cliente','enviarInforme()','Fotos del montaje, horarios y equipo'):''}
     ${esAdmin()? it('mail','Recordatorio al cliente','cerrarSheet();recordatorioCliente()','Correo 2 días antes: llegada, accesos y contacto'):''}
+    ${esAdmin()? it('star','Pedir valoración al cliente','cerrarSheet();pedirValoracion()','Por WhatsApp · si da 4-5 ★ le sale la reseña de Google'):''}
     ${esAdmin()? it('receipt','Informe final en PDF','cerrarSheet();abrirInformePdf()','Horarios, material, extras firmados y fotos'):''}
     ${!esAdmin() ? '' : `${it('plus','Añadir material','abrirExtra()','Escaneando el QR o desde el inventario')}
     ${it('info','Ficha del bolo','cerrarSheet();abrirFicha()','Contacto, horarios, acceso y técnicos')}
@@ -4421,13 +4426,13 @@ function tarjetaFotosMontaje(){
   if(S.fotos === null){ cargarFotos().then(()=>{ if(S.modo==='montaje') render(); }); }
   return `<div class="furg"><div class="top"><b>${ic('camera','s')} Fotos del montaje</b><span class="meta">${l.length}</span></div>
     ${l.length?`<div class="fgrid">${l.map(f=>`<img src="${f.img}" alt="Foto del montaje">`).join('')}</div>`:'<div class="meta" style="margin-bottom:10px">Para el dossier del cliente, tu web y redes.</div>'}
-    <label class="btn sec2 fotobtn" for="fmIn">＋ Añadir fotos</label><input type="file" id="fmIn" accept="image/*" multiple hidden onchange="fotosMontaje(this)"></div>`;
+    <label class="btn sec2 fotobtn" for="fmIn">＋ Añadir fotos</label><input type="file" id="fmIn" accept="image/*" multiple hidden onchange="fotosMontaje(this)">${esAdmin()?`<button class="link" style="padding:8px 0 0" onclick="abrirCarpetaBolo()">${ic('camera','s')} Ver en el Drive en buena calidad</button>`:''}</div>`;
 }
 async function fotosMontaje(inp){
   const fs = [...(inp.files||[])].slice(0,9); if(!fs.length) return;
   S.fotos = S.fotos || [];
   for(const f of fs){
-    try{ const d = await comprimir(f, 900, 45000); S.fotos.push({ fecha: hora(), material:'Montaje', tipo:'montaje', img:d }); render(); await enviar('ckFoto', S.num, 'Montaje', 'montaje', d); }
+    try{ const d = await comprimir(f, 900, 45000); S.fotos.push({ fecha: hora(), material:'Montaje', tipo:'montaje', img:d }); render(); await enviar('ckFoto', S.num, 'Montaje', 'montaje', d); subirDrive(f, 'Montaje'); }
     catch(e){ toast(e.message); }
   }
   toast(fs.length>1 ? fs.length+' fotos guardadas' : 'Foto guardada');
@@ -5134,6 +5139,34 @@ function vistaTecnico(p){
 }
 setInterval(()=>{ const e = $('#tecReloj'); if(e) e.textContent = fmtH(+e.dataset.base + (Date.now() - +e.dataset.em)/36e5); }, 20000);
 
+/* v89 · Precarga de los bolos de hoy y los próximos 3 días: se abren al instante */
+async function precargarBolos(){
+  if(precargarBolos.t && Date.now() - precargarBolos.t < 20*60000) return;
+  if(navigator.connection && navigator.connection.saveData) return;
+  precargarBolos.t = Date.now();
+  const hoy = diaDe(Date.now()), fin = hoy + 3*864e5;
+  const l = misBolos().filter(p => { try{ const [i, j] = rangoBolo(p); return i != null && j >= hoy && i <= fin; }catch(e){ return false; } }).slice(0, 6);
+  for(const p of l){
+    if(S.num === p.num) continue;
+    try{ await Promise.allSettled([call('ckBolo', p.num), call('ckMaterial', p.num), call('ckGastos', p.num)]); }catch(e){}
+  }
+}
+/* v89 · Fotos del montaje y tickets también al Drive, en buena calidad (carpeta del bolo) */
+let DRV = Promise.resolve();
+function subirDrive(file, tipo, num){
+  num = num || S.num; if(!file || !num) return DRV;
+  DRV = DRV.then(async () => {
+    try{ const d = await comprimir(file, 2000, 1400000); const r = await callPost('ckFotoDrive', num, tipo, d); if(r && r.url) (S.carpetas = S.carpetas || {})[num] = r.url; }
+    catch(e){ toast(e.red ? 'Sin conexión: la foto en buena calidad no se subió al Drive' : 'Drive: ' + e.message); }
+  });
+  return DRV;
+}
+async function abrirCarpetaBolo(){
+  const num = S.num; let u = (S.carpetas||{})[num];
+  const w = window.open('', '_blank');
+  try{ if(!u){ const r = await call('ckCarpetaBolo', num); u = r.url; (S.carpetas = S.carpetas || {})[num] = u; } if(w) w.location = u; else location.href = u; }
+  catch(e){ if(w) w.close(); toast('No se pudo abrir: ' + e.message); }
+}
 /* v88 · Recordatorio al cliente (solo se envía al pulsar) y revisión diaria */
 async function recordatorioCliente(){
   if(!S.num) return; const num = S.num;
