@@ -3391,6 +3391,7 @@ function abrirMenu(){
     ${it('alert','Averías por equipo','verAverias()','Qué equipos fallan más a menudo')}
     <div class="mgrp">Gestión</div>
     ${it('nav','Panel del día','verPanel()','Quién ha salido, llegado o va con retraso')}
+    ${it('alert','Revisión del día','verRevision()','Lo que no cuadra entre el Drive, el Calendar y la app')}
     ${it('box','Ocupación del material','verOcupacion()','Qué días está ocupado cada equipo')}
     ${it('grid','Modo almacén (tablet)','verAlmacen()','Pantalla grande para el Bluespace')}
     ${it('today','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
@@ -3956,6 +3957,7 @@ function abrirMas(){
     ${esAdmin()? it('clip','Copiar de otro bolo','abrirCopiar()','Material y equipo de un bolo anterior'):''}
     ${esAdmin()? it('qr','Hoja de QR del bolo','cerrarSheet();verQrBolo()','Para imprimir y llevar en la carga'):''}
     ${esAdmin()? it('book','Enviar informe al cliente','enviarInforme()','Fotos del montaje, horarios y equipo'):''}
+    ${esAdmin()? it('mail','Recordatorio al cliente','cerrarSheet();recordatorioCliente()','Correo 2 días antes: llegada, accesos y contacto'):''}
     ${esAdmin()? it('receipt','Informe final en PDF','cerrarSheet();abrirInformePdf()','Horarios, material, extras firmados y fotos'):''}
     ${!esAdmin() ? '' : `${it('plus','Añadir material','abrirExtra()','Escaneando el QR o desde el inventario')}
     ${it('info','Ficha del bolo','cerrarSheet();abrirFicha()','Contacto, horarios, acceso y técnicos')}
@@ -5132,6 +5134,30 @@ function vistaTecnico(p){
 }
 setInterval(()=>{ const e = $('#tecReloj'); if(e) e.textContent = fmtH(+e.dataset.base + (Date.now() - +e.dataset.em)/36e5); }, 20000);
 
+/* v88 · Recordatorio al cliente (solo se envía al pulsar) y revisión diaria */
+async function recordatorioCliente(){
+  if(!S.num) return; const num = S.num;
+  abrirSheet(`<h3>✉️ Recordatorio al cliente</h3><div class="loading"><div class="spin"></div>Preparando el correo…</div>`);
+  let r; try{ r = await call('ckRecordatorioCliente', num, false); }catch(e){ abrirSheet(`<h3>✉️ Recordatorio al cliente</h3><div class="meta" style="margin-bottom:10px">${esc(e.message)}</div><button class="btn sec2" onclick="cerrarSheet()">Cerrar</button>`); return; }
+  abrirSheet(`<h3>✉️ Recordatorio al cliente</h3><div class="meta" style="margin-bottom:8px">Sale del correo de Dreamscape solo cuando pulses «Enviar».${r.enviado ? ' Ya se envió: ' + esc(r.enviado) + '.' : ''}</div>
+    <label class="fld"><span>Para</span><input id="rc_para" type="email" value="${esc(r.para||'')}" placeholder="correo del cliente"></label>
+    <div class="fld"><span>${esc(r.asunto||'')}</span><div style="background:#fff;color:#1b2a41;border-radius:12px;padding:10px 12px;max-height:42vh;overflow:auto;font-size:13px">${r.html||''}</div></div>
+    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="rcBtn" onclick="enviarRecordatorioCliente('${esc(num)}')">Enviar</button></div>`);
+}
+async function enviarRecordatorioCliente(num){
+  const para = (($('#rc_para')||{}).value || '').trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)){ toast('Pon un correo válido'); return; }
+  const b = $('#rcBtn'); if(b){ b.disabled = true; b.textContent = 'Enviando…'; }
+  try{ await call('ckRecordatorioCliente', num, true, para); cerrarSheet(); toast('Recordatorio enviado a ' + para); }
+  catch(e){ if(b){ b.disabled = false; b.textContent = 'Enviar'; } toast(e.red ? 'Sin conexión: no se ha enviado' : 'No se envió: ' + e.message); }
+}
+async function verRevision(){
+  abrirSheet(`<h3>🔎 Revisión del día</h3><div class="loading"><div class="spin"></div>Cargando…</div>`);
+  let r; try{ r = await call('ckRevision'); }catch(e){ toast('Error: ' + e.message); cerrarSheet(); return; }
+  const l = (r && r.bolos) || [];
+  abrirSheet(`<h3>🔎 Revisión del día</h3><div class="meta" style="margin-bottom:10px">Cada mañana se comprueba que el Drive, el Calendar y la app digan lo mismo en los bolos de las próximas 3 semanas (fechas, horas, técnicos, furgoneta y material).${r && r.t ? ' Última revisión: ' + esc(r.t) + '.' : ''}</div>
+    ${l.length ? l.map(b => `<button class="card alerta" onclick="cerrarSheet();abrir('${esc(b.num)}')"><b>${ic('alert','s')} ${esc(b.titulo)} · ${esc(b.fecha)}</b><div class="meta">${(b.problemas||[]).map(esc).join('<br>')}</div></button>`).join('') : '<div class="meta" style="margin-bottom:10px">✅ Todo cuadra.</div>'}
+    <button class="btn sec2" onclick="cerrarSheet()">Cerrar</button>`);
+}
 /* v87 · Bolos solo de técnico: cambiar entrada/salida y nombre (Drive, Calendar y app) · avisar al equipo por WhatsApp */
 function editarHorarioTec(){
   if(!esAdmin() || !S.bolo) return;
