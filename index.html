@@ -607,7 +607,7 @@ details.pldet[open]>summary::after{content:" ▴"}
 @keyframes micp{50%{opacity:.55}}
 /* ---------- AJUSTE MÓVIL (iPhone / Safari): nada se sale de la pantalla ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%}html{overflow-x:hidden}body{overflow-x:clip}
 .row2>*,.hgrid>*,.hgrid label,.fld,.grow>*{min-width:0}
 input,select,textarea{max-width:100%}
 .fld input,.hgrid input,.inp{min-width:0}
