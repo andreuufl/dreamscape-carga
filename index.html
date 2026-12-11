@@ -1499,8 +1499,9 @@ function tarjetaRevFurgo(fase){
 }
 let REV = null;
 function abrirRevFurgo(fase){
-  const fu = furgoActual(), r = (ficha().revFurgo||{})[fase] || {};
+  const fu = furgoActual(); let r = (ficha().revFurgo||{})[fase] || {};
   REV = { fase, gas: r.gas || '', golpes: !!r.golpes, fotos: [] };
+  if(!r.km){ const sq = (typeof subalqs==='function' ? subalqs() : []).find(x => x.tipo==='furgo' && (fase==='salida' ? x.kmRec : x.kmDev)); if(sq) r = Object.assign({}, r, { km: fase==='salida' ? sq.kmRec : sq.kmDev }); }
   abrirSheet(`<h3>${ic('truck')} ${fase==='salida'?'Furgoneta · salida':'Furgoneta · vuelta'}</h3><div class="meta" style="margin-bottom:12px">${fu ? esc([fu.matricula, fu.marca, fu.modelo].filter(Boolean).join(' · ')) : 'Furgoneta sin asignar'}</div>
     <label class="fld"><span>Kilómetros del cuadro</span><input id="rvKm" inputmode="numeric" autocomplete="off" placeholder="Ej. 128450" value="${esc(r.km||'')}"></label>
     <div class="fld"><span>Gasolina</span><div class="chips" id="rvGas" style="margin:6px 0 0">${GAS.map(g=>`<button class="chip ${REV.gas===g?'on':''}" onclick="REV.gas='${g}';document.querySelectorAll('#rvGas .chip').forEach(c=>c.classList.toggle('on',c===this))">${g}</button>`).join('')}</div></div>
@@ -2324,6 +2325,34 @@ async function guardarAsignacion(quitar){
   }catch(e){ listo(); toast(e.red?'Necesitas conexión':'Error: '+e.message); }
 }
 function abrirTarea(i){ const t = (S.recogidas||[])[i]; if(t) abrirTareaSq(t.num, t.id, t.fase); }
+/* v91 · La recogida/devolución de la furgoneta rellena sola la revisión de la furgoneta (salida/vuelta) */
+let SQREV = null;
+function sqRevPrev(num, fase){
+  const b = (S.num===num && S.bolo) ? S.bolo : null;
+  return ((b && b.ficha && b.ficha.revFurgo) || {})[fase==='rec' ? 'salida' : 'vuelta'] || {};
+}
+function camposRevSq(num, fase){
+  const r = sqRevPrev(num, fase); SQREV = { gas: r.gas || '', golpes: !!r.golpes };
+  return `<div class="fld"><span>Gasolina</span><div class="chips" id="sqGas" style="margin:6px 0 0">${GAS.map(g=>`<button class="chip ${SQREV.gas===g?'on':''}" onclick="SQREV.gas='${g}';document.querySelectorAll('#sqGas .chip').forEach(c=>c.classList.toggle('on',c===this))">${g}</button>`).join('')}</div></div>
+    <div class="fld"><span>¿Golpes o daños?</span><div class="chips" id="sqGol" style="margin:6px 0 0"><button class="chip ${!SQREV.golpes?'on':''}" onclick="SQREV.golpes=false;document.querySelectorAll('#sqGol .chip').forEach(c=>c.classList.toggle('on',c===this))">No</button><button class="chip ${SQREV.golpes?'on':''}" onclick="SQREV.golpes=true;document.querySelectorAll('#sqGol .chip').forEach(c=>c.classList.toggle('on',c===this))">Sí, hay golpes</button></div></div>
+    <label class="fld"><span>Notas (opcional)</span><input id="sqNotas" autocomplete="off" placeholder="Ej. rayón en la puerta lateral" value="${esc(r.notas||'')}"></label>
+    <div class="meta" style="margin:2px 2px 4px">${ic('check','xs')} Se guarda también como <b>revisión de la furgoneta ${fase==='rec'?'al salir':'al volver'}</b>: no tendrás que hacerla otra vez.</div>`;
+}
+async function revDesdeTareaSq(num, fase, km, datos, rv, nFotos){
+  if(!km){ toast('Sin km no se ha rellenado la revisión de la furgoneta'); return; }
+  const fr = fase==='rec' ? 'salida' : 'vuelta';
+  const prev = sqRevPrev(num, fase);
+  const mat = datos.matricula || ((S.num===num && typeof furgoActual==='function' && furgoActual()) || {}).matricula || '';
+  const d = { km, gas: rv.gas, golpes: rv.golpes, notas: rv.notas, fotos: Math.max(nFotos, Number(prev.fotos)||0), matricula: mat };
+  try{
+    const r = await enviar('ckRevFurgo', num, fr, d);
+    if(S.num===num && S.bolo){
+      if(r) S.bolo.ficha.revFurgo = r;
+      else { const x = Object.assign({}, S.bolo.ficha.revFurgo||{}); x[fr] = Object.assign({ h:hora(), por:yoNombre() }, d); S.bolo.ficha.revFurgo = x; }
+      guardarBoloCache(); render();
+    }
+  }catch(e){ toast('La revisión de la furgoneta no se guardó: ' + e.message); }
+}
 function datosTarea(num, id, fase){
   const t = (S.recogidas||[]).find(x=>x.num===num && String(x.id)===String(id) && x.fase===fase);
   const x = (S.num===num && S.bolo) ? (subalqs().find(y=>String(y.id)===String(id)) || null) : null;
@@ -2338,7 +2367,7 @@ function abrirTareaSq(num, id, fase){
   const accion = t.hecho ? `<div class="done-banner">${ic('check','s')} ${fase==='rec'?'Recogido':'Devuelto'} · ${esc(t.hecho)}</div>`
     : `${!t.resp ? `<button class="btn" onclick="aceptarTareaSq('${esc(num)}','${esc(id)}','${fase}')">${ic('user','s')} Aceptar: voy yo</button>` : ''}
        ${furgo && fase==='rec' ? `<div class="fld" style="margin-top:10px"><span>Furgoneta</span></div>${camposFurgoSq(t)}` : ''}
-       ${furgo ? `<label class="fld" style="margin-top:6px"><span>Km del cuentakilómetros ${fase==='rec'?'al recogerla':'al devolverla'}</span><input id="sqKm" inputmode="numeric" placeholder="Ej. 45210" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></label>` : ''}
+       ${furgo ? `<label class="fld" style="margin-top:6px"><span>Km del cuentakilómetros ${fase==='rec'?'al recogerla':'al devolverla'}</span><input id="sqKm" inputmode="numeric" placeholder="Ej. 45210" autocomplete="off" value="${esc(sqRevPrev(num, fase).km||'')}" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></label>${t.veh==='coche' ? '' : camposRevSq(num, fase)}` : ''}
        <label class="btn fotobtn ${t.resp?'':'sec2'}" for="sqFotoIn" style="margin-top:10px">${ic('camera','s')} ${fase==='rec' ? (furgo ? 'Foto (km y gasolina) y confirmar recogida' : 'Foto del material y confirmar recogida') : (furgo ? 'Foto (km y gasolina) y confirmar devolución' : 'Foto y confirmar devolución')}</label>
        <input type="file" id="sqFotoIn" accept="image/*" capture="environment" hidden onchange="confirmarTareaSq(this,'${esc(num)}','${esc(id)}','${fase}')">
        <button class="link" style="padding:10px 0 0" onclick="confirmarTareaSq(null,'${esc(num)}','${esc(id)}','${fase}')">Confirmar sin foto</button>`;
@@ -2453,6 +2482,7 @@ function soltarTareaSq(num, id, fase){ if(!confirm('¿Dejar libre esta tarea par
 async function confirmarTareaSq(input, num, id, fase){
   const t = datosTarea(num, id, fase); if(!t) return;
   const datos = {}, km = (($('#sqKm')||{}).value||'').replace(/\D/g,'');
+  const rv = { gas: (SQREV||{}).gas || '', golpes: !!(SQREV||{}).golpes, notas: (($('#sqNotas')||{}).value||'').trim() };
   if(t.tipo==='furgo' && fase==='rec'){
     const m = normMatricula(($('#sqMat')||{}).value);
     if(!m || m.length < 4){ toast('Pon la matrícula de la furgoneta'); if(input) input.value=''; const e=$('#sqMat'); if(e) e.focus(); return; }
@@ -2466,6 +2496,7 @@ async function confirmarTareaSq(input, num, id, fase){
   if(f){ toast('Subiendo la foto…'); try{ const d = await comprimir(f, 1000, 45000); await enviar('ckFoto', num, 'Subalquiler ' + (t.prov||''), fase==='rec' ? 'recogida subalquiler' : 'devolución subalquiler', d); datos[fase==='rec'?'fotoRec':'fotoDev'] = hora(); }catch(e){ toast('La foto no se pudo subir: '+e.message); } }
   const r = await marcarTareaSq(num, id, datos, fase==='rec' ? (t.tipo==='furgo' ? (t.veh==='coche'?'Coche recogido':'Furgoneta recogida') : 'Recogida confirmada · stock del bolo actualizado') : (t.tipo==='furgo' ? 'Furgoneta devuelta' : 'Devolución confirmada'));
   if(r && t.tipo==='furgo') await guardarExtraSq(num, id, fase==='rec' ? { kmRec: km || undefined, quienRec: yoNombre() } : { kmDev: km || undefined, quienDev: yoNombre() });
+  if(r && t.tipo==='furgo' && t.veh!=='coche') await revDesdeTareaSq(num, fase, km, datos, rv, f ? 1 : 0);
   if(r && fase==='rec' && t.tipo==='furgo' && S.num===num){ const x = (subalqs()||[]).find(y=>String(y.id)===String(id)); if(x) furgoDeSubalq(x); }
   if(r && fase==='rec') setTimeout(confeti, 150);
 }
