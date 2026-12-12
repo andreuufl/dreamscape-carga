@@ -1744,7 +1744,7 @@ function conHorario(txt, h){
 function ficha(){ const f = (S.bolo && S.bolo.ficha) || {}; if(S.bolo && S.bolo.horarioB && S.bolo.ficha){ const t = conHorario(f.horario, S.bolo.horarioB); if(t !== (f.horario||'')) f.horario = t; } return f; }
 function vistaDet(){
   const p = S.presus.find(x=>x.num===S.num) || {num:S.num, evento:''};
-  if(!esAdmin() && S.modo==='ruta') S.modo = 'descSitio';
+  S.modo = modoSimple(S.modo);
   const lista = esLista(); aplicarFases();
   const k = KM().k;
   const hk = KM().hk;
@@ -1830,7 +1830,7 @@ function stepper(tot){
   const ok = { carga: n('cargado')===tot, ruta: !!(S.bolo ? f.salida : SALIDAS[S.num]), descSitio: n('descSitio')===tot, montaje: !!(f.finMontaje || f.firma), desm: !!f.finDesmontaje, cargaSitio: n('cargaSitio')===tot, dev: n('devuelto')===tot };
   const pasos = PASOS().map((x,i)=>[x[0], String(i+1), x[1]]);
   // Si ya se ha avanzado a un paso posterior (está hecho, tiene algo marcado o estás en él), los anteriores salen con ✓
-  const avance = { carga: n('cargado')>0, ruta: ok.ruta || !!f.llegada, descSitio: n('descSitio')>0 || !!f.llegada, montaje: ok.montaje || !!f.inicioMontaje, desm: ok.desm || !!f.inicioDesmontaje, cargaSitio: n('cargaSitio')>0, dev: n('devuelto')>0 };
+  const avance = { carga: n('cargado')>0, ruta: ok.ruta || !!f.llegada, descSitio: n('descSitio')>0 || !!f.llegada, montaje: ok.montaje || !!f.inicioMontaje || !!f.llegada, desm: ok.desm || !!f.inicioDesmontaje || !!f.llegadaDesm, cargaSitio: n('cargaSitio')>0, dev: n('devuelto')>0 };
   let ult = -1; pasos.forEach(([m],i)=>{ if(ok[m] || avance[m] || S.modo===m) ult = i; });
   pasos.forEach(([m],i)=>{ if(i < ult) ok[m] = true; });
   const iv = pasos.findIndex(x=>x[0]==='desm');
@@ -1838,6 +1838,8 @@ function stepper(tot){
 }
 function irA(m, faltan){
   if(faltan && !confirm(`Faltan ${faltan} artículos sin marcar como ${KM().comos}. ¿Seguir igualmente?`)) return;
+  m = modoSimple(m);
+  if(S.modo==='carga' && m==='montaje') salidaAuto();
   S.modo = m; S.tocado = true; render(); window.scrollTo(0,0); animarPaso();
 }
 /* ---------- NO ACTIVAR UN BOLO POR ERROR antes de su día: doble verificación ---------- */
@@ -1881,9 +1883,11 @@ const MODOS = {
 function KM(m){ return MODOS[m||S.modo] || MODOS.carga; }
 function esLista(m){ return !!MODOS[m||S.modo]; }
 function esFase(m){ m = m||S.modo; return m==='descSitio' || m==='cargaSitio'; }
-function PASOS(){ const l = [['carga','Carga'],['ruta','Ruta'],['descSitio','Descarga'],['montaje','Montaje'],['desm','Desmontaje'],['cargaSitio','Recoger'],['dev','Almacén']]; return esAdmin() ? l : l.filter(x=>x[0]!=='ruta'); }
+/* v92 · Menos pasos: Carga → Montaje (ruta + llegada + descarga) → Desmontaje (+ recoger y cargar) → Almacén */
+function PASOS(){ return [['carga','Carga'],['montaje','Montaje'],['desm','Desmontaje'],['dev','Almacén']]; }
+function modoSimple(m){ return m==='ruta' || m==='descSitio' ? 'montaje' : m==='cargaSitio' ? 'desm' : m; }
 function sigPaso(m){ const l = PASOS().map(x=>x[0]), i = l.indexOf(m||S.modo); return l[Math.min(l.length-1, i+1)] || 'dev'; }
-function nombrePaso(m){ return { carga:'cargar la furgoneta', ruta:'la ruta al lugar', descSitio:'descargar en el lugar', montaje:'el montaje', desm:'el desmontaje', cargaSitio:'recoger y cargar el material', dev:'descargar en el almacén' }[m] || m; }
+function nombrePaso(m){ return { carga:'cargar la furgoneta', ruta:'la ruta al lugar', descSitio:'descargar en el lugar', montaje:'ir al lugar y montar', desm:'el desmontaje', cargaSitio:'recoger y cargar el material', dev:'descargar en el almacén' }[m] || m; }
 function aplicarFases(){
   const fs = ficha().fases || {};
   (S.items||[]).forEach(i=>{ ['descSitio','cargaSitio'].forEach(fz=>{ const h = (fs[fz]||{})[i.material]; i[fz] = !!h; i[MODOS[fz].hk] = h || ''; }); });
@@ -1897,13 +1901,10 @@ function modoInicial(p){
   if(!tot) return 'carga';
   aplicarFases();
   const n = k => it.length ? it.filter(i=>i[k]).length : (k==='cargado' ? (p.cargados||0) : k==='devuelto' ? (p.devueltos||0) : 0);
-  if(n('cargado') < tot) return 'carga';
-  if(n('devuelto') > 0 || n('cargaSitio') >= tot) return 'dev';
-  if(n('cargaSitio') > 0 || f.finDesmontaje) return 'cargaSitio';
-  if(f.llegadaDesm || f.finMontaje || f.firma) return 'desm';
-  if(n('descSitio') >= tot) return 'montaje';
-  if(n('descSitio') > 0 || f.llegada) return 'descSitio';
-  return esAdmin() && !(SALIDAS[S.num] || f.salida) ? 'ruta' : 'descSitio';
+  if(n('cargado') < tot && !anticipado((p && p.num) || S.num)) return 'carga';
+  if(n('devuelto') > 0 || n('cargaSitio') >= tot || f.finDesmontaje) return 'dev';
+  if(n('cargaSitio') > 0 || f.llegadaDesm || f.finMontaje || f.firma) return 'desm';
+  return 'montaje';
 }
 function ubicacion(){
   return new Promise(res => {
@@ -2602,7 +2603,7 @@ function vistaMontaje(p, tot){
   const firma = !f.pedirFirma && !f.firma ? '' : f.firma
     ? `<div class="done-banner">${ic('sign','s')} Albarán firmado por ${esc(f.firma)} · ${esc(f.firmaHora||'')}</div><button class="link" onclick="abrirFirma('entrega')">Firmar otra vez</button>`
     : `<button class="salida firma" onclick="abrirFirma('entrega')">${ic('sign')} Firma del cliente y albarán</button>`;
-  const body = `${tarjetaUrgencias()}${anticipado(S.num) && !f.llegada ? tarjetaPlan('montaje') : ''}${anticipado(S.num) ? tarjetaFichaje(false,'montaje','entrada') : ''}${hito('llegada','He llegado al montaje',ic('pin'))}${tarjetaLugar(p)}${tarjetaChecklist()}${tarjetaFotosMontaje()}${hito('finMontaje','Montaje terminado',ic('sliders'))}${firma}${tarjetaFichaje(false,'montaje','salida')}${plegado(tarjetaExtrasCli() + tarjetaEstadoLugar('lugar-llegada') + tarjetaGastos() + tarjetaRentabilidad() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, gastos, notas y ficha')}`;
+  const body = `${tarjetaUrgencias()}${!f.llegada ? tarjetaComoLlegar(p) : ''}${anticipado(S.num) && !f.llegada ? tarjetaPlan('montaje') : ''}${anticipado(S.num) ? tarjetaFichaje(false,'montaje','entrada') : ''}${f.llegada ? hito('llegada','He llegado · material descargado',ic('pin')) : `<button class="hito" onclick="llegarLugar()"><span class="ic">${ic('pin')}</span><span><b>He llegado</b><small>Apunta la hora y deja todo el material como descargado en el lugar</small></span></button>`}${tarjetaLugar(p)}${tarjetaChecklist()}${tarjetaFotosMontaje()}${hito('finMontaje','Montaje terminado',ic('sliders'))}${firma}${tarjetaFichaje(false,'montaje','salida')}${plegado(tarjetaExtrasCli() + tarjetaEstadoLugar('lugar-llegada') + tarjetaGastos() + tarjetaRentabilidad() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, gastos, notas y ficha')}`;
   const foot = `<div class="foot"><button class="btn" onclick="irA('desm')">Siguiente: desmontaje ${ic('chev','s')}</button></div>`;
   return { body, foot };
 }
@@ -2612,13 +2613,48 @@ function hitoBtn(campo, txt, ic2){
     ? `<button class="hito ok" onclick="hito('${campo}', true)"><span class="ic">${ic('check')}</span><span><b>${txt}</b><small>${esc(f[campo])}${g?' · 📍 ubicación guardada':''} · tocar para deshacer</small></span></button>`
     : `<button class="hito" onclick="hito('${campo}')"><span class="ic">${ic2}</span><span><b>${txt}</b><small>Apunta la hora y la ubicación ahora</small></span></button>`;
 }
+/* v92 · Ruta compacta dentro de Montaje (antes era un paso aparte) */
+function tarjetaComoLlegar(p){
+  if(!p.lugar) return '';
+  const q = encodeURIComponent(dirBolo(p) || destino(p.lugar));
+  return `<div class="dest"><div class="lbl">Cómo llegar</div><div class="place">${esc(p.lugar)}</div><div class="when">Montaje ${esc(p.montaje||'')}</div></div>
+    <div class="maps"><a class="mapbtn main" onclick="salidaAuto()" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener"><span class="ic">${ic('nav')}</span>Abrir en Mapas<span class="go">${ic('chev','s')}</span></a>
+      <a class="mapbtn" onclick="salidaAuto()" href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener"><span class="ic">${ic('pin')}</span>Google<span class="go">›</span></a>
+      <a class="mapbtn" onclick="salidaAuto()" href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener"><span class="ic">${ic('nav')}</span>Waze<span class="go">›</span></a></div>
+    ${plegado(`<button class="mapbtn avisa" onclick="abrirAviso()"><span class="ic">${ic('msg')}</span>Avisar al cliente de la llegada<span class="go">${ic('chev','s')}</span></button>` + tarjetaVehiculo() + tarjetaSubalq(), 'Ruta y transporte', 'Avisar al cliente, furgoneta y subalquiler')}`;
+}
+/* v92 · Un solo toque marca todo el material de una fase (descarga en el lugar / recogida) sin ir artículo por artículo */
+async function faseTodoAuto(modo){
+  if(!S.bolo || !(S.items||[]).length) return;
+  aplicarFases();
+  const k = KM(modo).k, hk = KM(modo).hk, falt = S.items.filter(i=>!i[k]);
+  if(!falt.length) return;
+  const prevF = JSON.stringify((ficha().fases||{})[modo]||{}), h = hora();
+  falt.forEach(i=>{ i[k] = true; i[hk] = h; faseLocal(modo, i.material, h); });
+  MARCA_T = Date.now(); guardarBoloCache(); actualizarResumen(); render();
+  const num = S.num; pendMarca(num, '*', true);
+  try{ await enviar('ckFaseTodo', num, modo, true); }
+  catch(e){ if(S.bolo && S.num===num){ S.bolo.ficha.fases[modo] = JSON.parse(prevF); aplicarFases(); guardarBoloCache(); render(); } toast('No se guardó la '+(modo==='descSitio'?'descarga':'recogida')+': '+e.message); }
+  finally{ MARCA_T = Date.now(); setTimeout(()=>{ MARCA_T = Date.now(); pendMarca(num, '*', false); }, 1500); }
+}
+async function llegarLugar(){
+  if(!S.bolo) return;
+  if(!ficha().salida && !SALIDAS[S.num]) salidaAuto();
+  await hito('llegada');
+  if(ficha().llegada) faseTodoAuto('descSitio');
+}
+async function finDesmYCarga(){
+  if(!S.bolo) return;
+  await hito('finDesmontaje');
+  if(ficha().finDesmontaje){ await faseTodoAuto('cargaSitio'); toast('Todo cargado · siguiente: el almacén'); }
+}
 /* ---------- DESMONTAJE ---------- */
 function vistaDesmontaje(p, tot){
   const f = ficha();
   const dest = `<div class="dest"><div class="lbl">Desmontaje</div><div class="place">${esc(p.lugar||'Sin lugar')}</div><div class="when">${p.desmontaje ? 'Desmontaje '+esc(p.desmontaje) : 'Sin fecha de desmontaje en la pestaña Bolos'}</div></div>`;
   const rec = !esAdmin() || (!f.pedirFirma && !f.recogida) ? '' : f.recogida ? `<div class="done-banner">${ic('sign','s')} Recogida firmada por ${esc(f.recogida.nombre)} · ${esc(f.recogida.hora)}</div>` : `<button class="salida firma" onclick="abrirFirma('recogida')">${ic('sign')} Firma de recogida del cliente</button>`;
-  const body = `${tarjetaUrgencias()}${dest}${tarjetaPlan('desmontaje')}${tarjetaFichaje(false,'desmontaje','entrada')}${hitoBtn('llegadaDesm','He llegado al desmontaje',ic('pin'))}${hitoBtn('finDesmontaje','Desmontaje terminado',ic('sliders'))}${rec}${tarjetaLugar(p)}${plegado(tarjetaExtrasCli() + tarjetaMismoDia() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, notas y ficha')}`;
-  const foot = `<div class="foot"><button class="btn" onclick="irA('cargaSitio')">Siguiente: recoger y cargar ${ic('chev','s')}</button></div>`;
+  const body = `${tarjetaUrgencias()}${dest}${tarjetaPlan('desmontaje')}${tarjetaFichaje(false,'desmontaje','entrada')}${hitoBtn('llegadaDesm','He llegado al desmontaje',ic('pin'))}${f.finDesmontaje ? hitoBtn('finDesmontaje','Desmontado y cargado en la furgoneta',ic('sliders')) : `<button class="hito" onclick="finDesmYCarga()"><span class="ic">${ic('sliders')}</span><span><b>Desmontado y cargado</b><small>Apunta la hora y deja todo el material como cargado en la furgoneta</small></span></button>`}${rec}${tarjetaLugar(p)}${plegado(tarjetaExtrasCli() + tarjetaMismoDia() + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Extras del cliente, notas y ficha')}`;
+  const foot = `<div class="foot"><button class="btn" onclick="irA('dev')">Siguiente: descargar en el almacén ${ic('chev','s')}</button></div>`;
   return { body, foot };
 }
 async function hito(campo, borrar){
@@ -3489,7 +3525,7 @@ function filaBolo(p){
 }
 /* v79 · % de todo el bolo: cada paso (carga, ruta, descarga, montaje, desmontaje, recoger, almacén) cuenta igual; si un paso posterior ya ha empezado, los anteriores cuentan como hechos */
 function pctPasos(d){
-  const keys = ['carga','ruta','descSitio','montaje','desm','cargaSitio','dev'], v = {};
+  const keys = ['carga','montaje','desm','dev'], v = {};
   keys.forEach(k => { v[k] = Math.max(0, Math.min(1, d[k] || 0)); });
   let ult = -1; keys.forEach((k,i) => { if(v[k] > 0) ult = i; });
   keys.forEach((k,i) => { if(i < ult) v[k] = 1; });
@@ -3498,7 +3534,7 @@ function pctPasos(d){
 function datosPasosFicha(f, tot, cargados, devueltos){
   const fs = (f && f.fases) || {}, cnt = m => Object.keys(fs[m]||{}).filter(x => (fs[m]||{})[x]).length;
   return { carga: tot ? cargados/tot : 0, ruta: f && f.salida ? 1 : (f && f.llegada ? 1 : 0), descSitio: tot ? cnt('descSitio')/tot : 0,
-    montaje: f && (f.finMontaje || f.firma) ? 1 : (f && f.inicioMontaje ? .5 : 0), desm: f && f.finDesmontaje ? 1 : (f && f.inicioDesmontaje ? .5 : 0),
+    montaje: f && (f.finMontaje || f.firma) ? 1 : (f && (f.llegada || f.inicioMontaje) ? .5 : (f && f.salida ? .2 : 0)), desm: f && f.finDesmontaje ? 1 : (f && (f.llegadaDesm || f.inicioDesmontaje) ? .5 : 0),
     cargaSitio: tot ? cnt('cargaSitio')/tot : 0, dev: tot ? devueltos/tot : 0 };
 }
 function pctBoloLista(p){
