@@ -1060,12 +1060,55 @@ header.top .hrow h1{font-size:clamp(22px,6.6vw,30px)!important}
 :root[data-theme="light"] .mti{color:var(--gold2)}:root[data-theme="light"] .mti svg{stroke:var(--gold2)!important}
 .hrcard .top a.edit{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:12px;font-weight:700;text-decoration:none}
 body.tabs main{padding-bottom:calc(env(safe-area-inset-bottom) + 132px)!important}
+
+/* ===== v94 · Intro rápida, buscador y liquid glass más ligero ===== */
+.splash.sp-min{background:radial-gradient(ellipse at 50% 120%,#2a1f10 0%,#0d1524 50%,#05080e 100%);transition:opacity .28s ease}
+.sp-mk{text-align:center;animation:spin94 .35s cubic-bezier(.23,1,.32,1) both}
+.sp-w{font-family:Fraunces,"Iowan Old Style",Georgia,serif;font-weight:460;letter-spacing:.32em;color:#ece7de;font-size:26px;padding-left:.32em}
+.sp-s{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.5em;color:var(--gold);font-size:11px;margin-top:10px;padding-left:.5em}
+@keyframes spin94{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* Cristal: el desenfoque solo en lo que flota (cabecera, barra y hojas); las tarjetas usan cristal sin desenfoque = mucho más fluido */
+.card,.furg,.kpi,.dk,.btn.sec2{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+:root{--glass:rgba(255,255,255,.72);--spec:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%)}
+:root[data-theme="dark"]{--glass:rgba(24,36,56,.72);--spec:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 40%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(24,36,56,.72);--spec:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 40%)}}
+:root[data-theme="sala"]{--spec:none}
+.card,.furg{background-image:var(--spec);border-radius:24px}
+.kpi,.dk{background-image:var(--spec)}
+header{-webkit-backdrop-filter:saturate(1.8) blur(26px);backdrop-filter:saturate(1.8) blur(26px);background:color-mix(in srgb,var(--navy) 72%,transparent);border-radius:0 0 26px 26px;border-bottom:1px solid rgba(255,255,255,.08)}
+.tabbar{border-radius:30px;left:14px;right:14px;background:color-mix(in srgb,var(--glass) 82%,transparent);background-image:var(--spec);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 16px 40px rgba(10,17,28,.24)}
+.tabbar button span{font-size:10.5px}
+/* Buscador */
+.gsearch{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:11px 14px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:#c9d3e2;font-size:15px;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.gsearch:active{background:rgba(255,255,255,.16)}
+.gsearch span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.gsh{padding-bottom:14px}
+.gbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;height:44px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#c9d3e2}
+.gbox input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:17px;height:100%}
+.gbox input::placeholder{color:#93a1b7}
+.gbox input::-webkit-search-cancel-button{display:none}
+.gx{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#c9d3e2}
+.gl{padding:4px 6px!important}
+.gres{display:flex;align-items:center;gap:12px;width:100%;padding:11px 8px;text-align:left;border-radius:14px;transition:background .15s}
+.gres+.gres{border-top:1px solid var(--line)}
+.gres:active{background:var(--card2)}
+.gres .gi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(201,166,107,.16);color:var(--gold2);flex:none}
+:root[data-theme="light"] .gres .gi{color:#9a7432}
+.gres .gt{flex:1;min-width:0}
+.gres .gt b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gres .gt small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gres>svg:last-child{opacity:.4}
+.gtag{font-size:11.5px;font-weight:750;padding:3px 8px;border-radius:999px;background:var(--devbg);color:var(--dev);white-space:nowrap}
+.gtag.warn{background:var(--warnbg);color:var(--warn)}.gtag.ok{background:var(--okbg);color:var(--ok)}
+.gacc{display:flex;flex-wrap:wrap;gap:8px}
+.chipb{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;background:var(--glass);background-image:var(--spec);border:1px solid var(--glass-b);box-shadow:var(--glass-hi),0 4px 12px rgba(17,24,39,.06);font-weight:650;font-size:14px}
+.chipb:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.sp-mk{animation:none}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<div id="splash" class="splash"><div class="sp-haz"></div><div class="sp-beam b1"></div><div class="sp-beam b2"></div><div class="sp-beam b3"></div><div class="sp-beam b4"></div><div class="sp-escena"></div><div class="sp-in"><div class="sp-logo" aria-label="Dreamscape"><span style="--i:0">D</span><span style="--i:1">R</span><span style="--i:2">E</span><span style="--i:3">A</span><span style="--i:4">M</span><span style="--i:5">S</span><span style="--i:6">C</span><span style="--i:7">A</span><span style="--i:8">P</span><span style="--i:9">E</span></div><div class="sp-sub">Events &amp; Productions</div><div class="sp-line"><i></i></div><div class="sp-msg" id="spMsg">Encendiendo focos…</div></div></div>
-<script>(function(){var m=["Encendiendo focos…","Probando sonido…","Cargando el material…","Preparando la ruta…","Abriendo el telón…"],i=0,el=document.getElementById("spMsg");if(!el)return;function sig(){if(!document.getElementById("splash")||i>=m.length-1)return;i++;el.style.opacity=0;setTimeout(function(){el.textContent=m[i];el.style.opacity=1;},250);setTimeout(sig,700);}setTimeout(sig,2100);})();</script>
+<div id="splash" class="splash sp-min"><div class="sp-mk"><div class="sp-w">DREAMSCAPE</div><div class="sp-s">EVENTS</div></div></div>
 <div class="sheet-bg" id="sbg" onclick="cerrarSheet()"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
@@ -1220,8 +1263,8 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
 /* ---------- LISTA ---------- */
 async function cargarLista(){
   S.vista='lista'; S.num=null;
-  if(!S.presus.length){ const c = cacheGet('ckPresupuestos[]'); if(c && c.length){ S.presus = c; S.listo = true; ocultarSplash(); } }
-  render();
+  if(!S.presus.length){ const c = cacheGet('ckPresupuestos[]'); if(c && c.length){ S.presus = c; S.listo = true; } }
+  render(); ocultarSplash();
   try{ S.presus = await call('ckPresupuestos'); }catch(e){ if(!S.presus.length) toast('Error: '+e.message); }
   S.listo = true;
   if(S.vista==='lista') render();
@@ -1257,12 +1300,13 @@ function vistaLista(){
   if((S.tab||'hoy')==='hoy') return vistaHoy();
   if(S.tab==='logi' && esAdmin()) return vistaLogistica();
   if(S.tab==='equipo' && esAdmin()) return vistaEquipo();
+  if(S.tab==='fact' && esAdmin()) return vistaCobros();
   const l = filtrados();
   const body = !S.presus.length && !S.listo ? `<div class="loading"><div class="spin"></div>Cargando presupuestos…</div>`
     : !l.length ? `<div class="empty">${ic('box')}<div>No hay presupuestos ${S.filtro==='prox'?'próximos':''}</div></div>`
     : l.map(tarjetaBolo).join('');
   return `<header class="top">${BRAND}
-    <div class="hrow"><h1>Bolos<span class="sync" id="dot"></span></h1><button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div>
+    <div class="hrow"><h1>Bolos<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div>
     <input class="search" type="search" placeholder="Buscar nº, cliente o lugar" value="${esc(S.q)}" oninput="S.q=this.value;redibujarLista()">
     <div class="seg"><button class="${S.filtro==='prox'?'on':''}" onclick="S.filtro='prox';render()">Próximos</button><button class="${S.filtro==='todos'?'on':''}" onclick="S.filtro='todos';render()">Todos</button><button onclick="verCalendario()">${ic('today','xs')} Mes</button></div>
   </header><main id="lista">${tarjetasPendientes()}${body}</main>`;
@@ -1279,12 +1323,13 @@ function vistaHoy(){
   if(!heroes && prox.length){ hero = heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
   const cargando = !S.presus.length && !S.listo;
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${kpisHoy()}${tarjetaSiguiente()}${semana()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
+    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
     ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div><div class="furg lcard rows">${resto.slice(0,5).map(filaBolo).join('')}</div>${resto.length>5?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
     ${!hero && !resto.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}`;
   return `<header class="top">${BRAND}
     <div class="hrow"><div style="flex:1;min-width:0"><h1>${esc(saludo)}${nombre?', '+esc(nombre):''}<span class="sync" id="dot"></span></h1><div class="sub">${esc(fecha)}</div></div>
     <button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div>
+    <button class="gsearch" onclick="abrirBuscador()">${ic('search','s')}<span>Buscar bolo, cliente, lugar, material o factura</span></button>
   </header><main>${body}</main>`;
 }
 /* =========================================================
@@ -1322,7 +1367,7 @@ function vistaLogistica(){
     ${alertas ? `<div class="sec sl">Material</div>${alertas}` : ''}
     <div class="row2" style="margin-bottom:10px"><button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div>
     <div class="row2"><button class="btn sec2" onclick="verOcupacion()">${ic('box','s')} Ocupación</button><button class="btn sec2" onclick="verAlmacen()">${ic('grid','s')} Modo almacén</button></div>`;
-  return `<header class="top">${BRAND}<div class="hrow"><h1>Logística<span class="sync" id="dot"></span></h1><button class="ref" onclick="vistaLogistica.f=0;S.inv={};S.furgos=null;cargarRecogidas().then(render)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+  return `<header class="top">${BRAND}<div class="hrow"><h1>Logística<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="vistaLogistica.f=0;S.inv={};S.furgos=null;cargarRecogidas().then(render)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
 function vistaEquipo(){
   if(!S.acc && !vistaEquipo.c){ vistaEquipo.c = 1; call('ckUsuarios').then(a=>{ S.acc = a; if(S.vista==='lista' && S.tab==='equipo') render(); }).catch(()=>{ vistaEquipo.c = 0; }); }
@@ -1347,7 +1392,7 @@ function vistaEquipo(){
     ${!S.acc ? '<div class="loading"><div class="spin"></div>Cargando el equipo…</div>' : `<div class="furg lcard">${gente.map(persona).join('')}</div>`}
     <div class="row2" style="margin-top:4px"><button class="btn sec2" onclick="verAccesos()">${ic('users','s')} Accesos</button><button class="btn sec2" onclick="verCalendario()">${ic('today','s')} Calendario</button></div>
     <button class="link" onclick="verDisponibilidad()">Días que no puede cada uno ›</button>`;
-  return `<header class="top">${BRAND}<div class="hrow"><h1>Equipo<span class="sync" id="dot"></span></h1><button class="ref" onclick="vistaEquipo.c=0;vistaEquipo.n=0;S.acc=null;S.nodisp=null;S.inv={};S.convo={};render()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+  return `<header class="top">${BRAND}<div class="hrow"><h1>Equipo<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="vistaEquipo.c=0;vistaEquipo.n=0;S.acc=null;S.nodisp=null;S.inv={};S.convo={};render()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
 // Hoy: un solo bloque de avisos del administrador (el detalle está en Logística y en Más)
 function resumenAvisosHoy(){
@@ -1357,7 +1402,7 @@ function resumenAvisosHoy(){
   const pe = (S.pendientes||[]).length;
   const r = (on, ico, txt, f) => on ? `<button class="arow" onclick="${f}">${ic(ico,'s')}<span>${txt}</span>${ic('chev','s')}</button>` : '';
   const h = r(pe, 'home', `Material sin devolver en ${pe} ${pe>1?'bolos':'bolo'}`, "irTab('logi')") + r(sin, 'user', `${sin} ${sin>1?'recogidas':'recogida'} sin asignar`, "irTab('logi')") + r(nst, 'alert', `Falta stock: ${nst} ${nst>1?'equipos':'equipo'} en ${st.length} ${st.length>1?'bolos':'bolo'}`, 'verStock()') + r(fa, 'box', `${fa} ${fa>1?'faltas':'falta'} de material sin resolver`, 'verFaltas()') + r(mv, 'wrench', `${mv} ${mv>1?'mantenimientos vencidos':'mantenimiento vencido'}`, 'verMant()') + r(av, 'wrench', `${av} ${av>1?'equipos fallan':'equipo falla'} a menudo`, 'verAverias()') + r(ncob, 'euro', `Cobros: ${[co.sinFacturar.length?co.sinFacturar.length+' sin facturar':'', co.vencidos.length?co.vencidos.length+' vencidos':''].filter(Boolean).join(' · ')}`, 'verCobros()');
-  return tarjetaFactAviso() + (h ? `<div class="furg avisos"><div class="top"><b>${ic('alert','s')} Avisos</b></div>${h}</div>` : '');
+  return tarjetaFactAviso() + (h ? `<div class="furg avisos"><div class="top"><b>${ic('check','s')} Para hacer</b></div>${h}</div>` : '');
 }
 // Hoy: solo las recogidas que te tocan (y, si eres administrador, las sin asignar de los próximos 2 días)
 // v60 · Recogidas y devoluciones que te tocan: aviso grande hoy/mañana y lista informativa de los próximos días
@@ -1634,14 +1679,16 @@ function tabbar(){
   const t = S.vista==='furgos' ? 'furgos' : (S.tab||'hoy');
   const n = (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).length + (esAdmin() ? ((S.avisos||{}).mantenimiento||[]).filter(m=>m.dias<0).length : 0);
   const nl = esAdmin() ? misRecogidas().filter(x=>!x.hecho && !x.resp).length : 0;
-  const ids = esAdmin() ? ['hoy','bolos','logi','equipo','mas'] : ['hoy','bolos','mas'], ti = Math.max(0, ids.indexOf(t)), prev = tabbar.ti == null ? ti : tabbar.ti; tabbar.ti = ti;
+  const nf = esAdmin() ? cobrosAlerta().sinFacturar.length : 0;
+  const ids = esAdmin() ? ['hoy','bolos','logi','fact','mas'] : ['hoy','bolos','mas'], ti = ids.indexOf(t) < 0 ? ids.length - 1 : ids.indexOf(t), prev = tabbar.ti == null ? ti : tabbar.ti; tabbar.ti = ti;
   const ind = `<span class="tind" aria-hidden="true"></span>`;
-  const b = (id, ico, txt, f) => `<button class="${t===id?'on':''}" onclick="${f}">${ic(ico)}<span>${txt}</span>${id==='hoy'&&n?`<span class="bdg">${n}</span>`:''}${id==='logi'&&nl?`<span class="bdg">${nl}</span>`:''}</button>`;
+  const b = (id, ico, txt, f) => `<button class="${t===id?'on':''}" onclick="${f}">${ic(ico)}<span>${txt}</span>${id==='hoy'&&n?`<span class="bdg">${n}</span>`:''}${id==='logi'&&nl?`<span class="bdg">${nl}</span>`:''}${id==='fact'&&nf?`<span class="bdg">${nf}</span>`:''}</button>`;
   if(!esAdmin()) return `<nav class="tabbar" data-to="${ti}" style="grid-template-columns:repeat(3,1fr);--tn:3;--ti:${prev}">${ind}${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
-  return `<nav class="tabbar t5" data-to="${ti}" style="--tn:5;--ti:${prev}">${ind}${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('logi','truck','Logística',"irTab('logi')")}${b('equipo','users','Equipo',"irTab('equipo')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
+  return `<nav class="tabbar t5" data-to="${ti}" style="--tn:5;--ti:${prev}">${ind}${b('hoy','today','Hoy',"irTab('hoy')")}${b('bolos','list','Bolos',"irTab('bolos')")}${b('logi','truck','Logística',"irTab('logi')")}${b('fact','euro','Facturas',"irTab('fact')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
 }
 function irTab(t){
   vib(8);
+  if(t==='fact'){ verCobros(); return; }
   if(t==='furgos'){ S.vista='furgos'; render(); window.scrollTo(0,0); cargarFurgos().then(()=>{ if(S.vista==='furgos') render(); }); return; }
   S.tab=t; S.vista='lista'; S.num=null; render(); window.scrollTo(0,0);
 }
@@ -3465,6 +3512,7 @@ function abrirMenu(){
     ${it('today','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
     ${it('euro','Facturas','verCobros()','Todos los bolos: facturados o no, y cobros')}
     ${it('chart','Resumen del mes','verResumen()','Bolos, facturación, horas, gastos e incidencias')}
+    ${it('users','Equipo','irTab(\'equipo\')','Quién va a cada bolo y disponibilidad')}
     ${it('users','Accesos del equipo','verAccesos()','Códigos y permisos del equipo')}
     ${it('plus','Nueva persona','verAccesos().then(nuevaPersona)','Dar acceso a alguien a la app')}
     ${it('clip','Plantillas de material','verPlantillas()','Se aplican a un bolo en un toque')}
@@ -4936,7 +4984,7 @@ function confeti(){
 function animarPaso(){ const m = document.querySelector('main'); if(m){ m.classList.remove('anim'); void m.offsetWidth; m.classList.add('anim'); } }
 
 /* ---------- 11. PANTALLA DE BIENVENIDA ---------- */
-function ocultarSplash(){ const s = $('#splash'); if(!s || s.dataset.fuera) return; s.dataset.fuera = 1; const min = 5000 - (Date.now() - (window.T0||0)); setTimeout(()=>{ s.classList.add('fuera'); setTimeout(()=>s.remove(), 950); }, Math.max(0, min)); }
+function ocultarSplash(){ const s = $('#splash'); if(!s || s.dataset.fuera) return; s.dataset.fuera = 1; s.classList.add('fuera'); setTimeout(()=>s.remove(), 320); }
 
 /* ---------- 12. ICONOS POR TIPO DE MATERIAL ---------- */
 const ICOMAT = [
@@ -5647,11 +5695,18 @@ function tarjetaCobros(){
   return `<button class="card alerta ${a.vencidos.length?'':'azul'}" onclick="verCobros()"><b>${ic('euro','s')} Cobros: ${t}</b><div class="meta">${esc(a.vencidos.concat(a.sinFacturar).slice(0,3).map(c=>c.evento||c.num).join(' / '))}</div></button>`;
 }
 async function verCobros(){
-  S.vista = 'cobros'; try{ history.pushState({v:'cobros'},''); }catch(e){}
-  render(); window.scrollTo(0,0);
+  if(!esAdmin()) return;
+  S.tab = 'fact'; S.vista = 'lista'; S.num = null; render(); window.scrollTo(0,0);
   try{ S.cobros = await call('ckCobros') || []; }catch(e){ if(!S.cobros) toast('Error: '+e.message); }
-  if(S.vista==='cobros') render();
+  if(S.vista==='lista' && S.tab==='fact' && !$('#sheet').classList.contains('open')) render();
 }
+// v94 · Facturas siempre al día: si cambias el estado en el Drive (PAGADA…), la app lo coge al volver a ella
+function refrescarCobros(){
+  if(!esAdmin() || refrescarCobros.v) return; refrescarCobros.v = 1;
+  call('ckCobros').then(c => { S.cobros = c || []; if(S.vista==='lista' && ['fact','hoy'].includes(S.tab||'hoy') && !$('#sheet').classList.contains('open') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) render(); }).catch(()=>{}).finally(()=>{ refrescarCobros.v = 0; });
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && KEY) refrescarCobros(); });
+setInterval(() => { if(!document.hidden && KEY && S.vista==='lista' && S.tab==='fact') refrescarCobros(); }, 60000);
 function vistaCobros(){
   const l = S.cobros;
   const fila = (c, acc) => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>${esc(c.evento||c.num)}</b><div class="meta">${esc(c.num)} · ${esc(c.montaje||'')}${c.facturado?` · <b>${esc(c.facturado)}</b>`:''}${c.cobrado?` · cobrado ${esc(c.cobrado)}`:''}${!c.facturado && !c.cerrado?' · sin finalizar':''}</div>
@@ -5664,7 +5719,7 @@ function vistaCobros(){
   else {
     const ord = (a,b) => (b.ts||0) - (a.ts||0);
     const sinF = l.filter(c=>!c.facturado).sort(ord), pend = l.filter(c=>c.facturado && !c.cobrado).sort((a,b)=>(a.facturadoTs||0)-(b.facturadoTs||0)), cob = l.filter(c=>c.cobrado).sort(ord);
-    const tab = (k, t, n) => `<button class="btn ${f===k?'':'sec2'}" style="flex:1;padding:8px 6px;font-size:13px" onclick="S.facFiltro='${k}';render()">${t} <b>${n}</b></button>`;
+    const tab = (k, t, n) => `<button class="btn ${f===k?'':'sec2'}" style="flex:1 0 auto;padding:9px 12px;font-size:13.5px;white-space:nowrap;min-height:0" onclick="S.facFiltro='${k}';render()">${t} <b>${n}</b></button>`;
     const accSin = c => `<button class="btn okb" ${S.facturando?'disabled':''} onclick="facturarBolo('${esc(c.num)}')">${ic('receipt','s')} Factura enviada</button><button class="btn sec2" onclick="abrir('${esc(c.num)}').then(verFactura)">Datos factura</button>`;
     let lista;
     if(f==='sin') lista = sinF.map(c=>fila(c, accSin(c))).join('') || '<div class="meta" style="margin:0 4px">Todos los bolos están facturados. 👍</div>';
@@ -5672,9 +5727,9 @@ function vistaCobros(){
     else if(f==='cob') lista = cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer cobrado','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Aún no hay bolos cobrados.</div>';
     else lista = l.slice().sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
     body = `<div class="meta" style="margin:0 4px 10px">Todos los bolos ya hechos. Cuando envíes una factura, pulsa «Factura enviada», pon su número y se añade sola al Drive de facturación.</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
+      <div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
   }
-  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Facturas</h1><button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+  return `<header class="top">${BRAND}<div class="hrow">${S.vista==='cobros'?`<button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button>`:''}<h1>Facturas<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
 async function marcarCobro(num, campo, val){
   try{ const r = await call('ckCobro', num, campo, val); if(campo==='facturado' && !val){ delete facturasLoc()[num]; try{ cacheSet('facturas', S.facturas); }catch(e){} } const c = (S.cobros||[]).find(x=>x.num===num); if(c){ c.facturado = r.facturado||''; c.facturadoTs = r.facturadoTs||0; c.cobrado = r.cobrado||''; } vib(15); toast(val ? (campo==='cobrado'?'Marcado como cobrado':'Marcado como facturado') : 'Deshecho'); render(); }
@@ -6056,6 +6111,82 @@ function dictar(id, b){
   rec.onend = () => { VOZ.rec = null; b.classList.remove('on'); b.querySelector('span').textContent = 'Dictar'; };
   try{ rec.start(); }catch(e){ VOZ.rec = null; b.classList.remove('on'); b.querySelector('span').textContent = 'Dictar'; toast('Usa el micrófono del teclado para dictar'); }
 }
+
+/* =========================================================
+   v94 · BUSCADOR GLOBAL: bolos, clientes, lugares, material, facturas y pantallas
+   ========================================================= */
+function botonBuscar(){ return `<button class="ref" onclick="abrirBuscador()" aria-label="Buscar">${ic('search')}</button>`; }
+function abrirBuscador(){
+  vib(8);
+  if(S.vista !== 'buscar'){ S.bqDesde = { vista: S.vista, tab: S.tab, num: S.num }; }
+  S.vista = 'buscar'; S.bq = S.bq || '';
+  try{ history.pushState({v:'buscar'},''); }catch(e){}
+  render(); window.scrollTo(0,0);
+  setTimeout(()=>{ const i = $('#gq'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }, 60);
+  if(esAdmin()){
+    if(!S.catalogo){ const c = cacheGet('ckCatalogo[]'); if(c) S.catalogo = c; call('ckCatalogo').then(c => { if(Array.isArray(c)){ S.catalogo = c; S.catIdx = null; cacheSet('ckCatalogo[]', c); if(S.vista==='buscar') pintarBusqueda(); } }).catch(()=>{}); }
+    if(!S.cobros) call('ckCobros').then(c => { S.cobros = c || []; if(S.vista==='buscar') pintarBusqueda(); }).catch(()=>{});
+  }
+}
+function cerrarBuscador(){
+  const d = S.bqDesde || { vista:'lista', tab:S.tab };
+  S.vista = d.vista === 'buscar' ? 'lista' : (d.vista || 'lista'); if(d.tab) S.tab = d.tab;
+  if(S.vista === 'det' && d.num){ abrir(d.num, true); return; }
+  render(); window.scrollTo(0,0);
+}
+function normBq(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function accionesBuscables(){
+  const a = [
+    ['today','Hoy','Inicio',"irTab('hoy')"], ['list','Bolos','Todos los bolos',"irTab('bolos')"],
+    ['today','Calendario','Bolos del mes','verCalendario()']
+  ];
+  if(esAdmin()) a.push(
+    ['truck','Logística','Recogidas, devoluciones y furgonetas',"irTab('logi')"], ['euro','Facturas','Sin facturar, por cobrar y cobrados',"irTab('fact')"],
+    ['users','Equipo','Quién va a cada bolo',"irTab('equipo')"], ['truck','Furgonetas','Matrículas y datos',"irTab('furgos')"],
+    ['nav','Panel del día','Quién ha salido o llegado','verPanel()'], ['alert','Revisión del día','Lo que no cuadra','verRevision()'],
+    ['box','Ocupación del material','Qué días está ocupado cada equipo','verOcupacion()'], ['wrench','En reparación','Equipos rotos o dañados','verRep()'],
+    ['clock','Mantenimiento','ITV, revisiones, seguros','verMant()'], ['qr','Etiquetas QR','Para imprimir','verEtiquetas()'],
+    ['alert','Averías por equipo','Qué equipos fallan más','verAverias()'], ['chart','Resumen del mes','Bolos, facturación, horas y gastos','verResumen()'],
+    ['users','Accesos del equipo','Códigos y permisos','verAccesos()'], ['clip','Plantillas de material','Se aplican a un bolo en un toque','verPlantillas()'],
+    ['grid','Modo almacén','Pantalla grande para el almacén','verAlmacen()'], ['search','Consultar un equipo (QR)','Escanea su QR','abrirScan(\'consulta\')']
+  );
+  return a;
+}
+function resultadosBusqueda(q){
+  const t = normBq(q).trim(), pal = t.split(/\s+/).filter(Boolean);
+  if(!pal.length) return null;
+  const casa = txt => { const n = normBq(txt); return pal.every(p => n.includes(p)); };
+  const bolos = (S.presus||[]).filter(p => casa([p.num, p.evento, p.lugar, p.cliente, p.montaje, (p.tecnicos||[]).join(' '), p.furgo, p.estado].join(' ')))
+    .sort((a,b) => Math.abs((a.ts||0) - Date.now()) - Math.abs((b.ts||0) - Date.now())).slice(0, 25);
+  const facts = esAdmin() ? (S.cobros||[]).filter(c => c.facturado && casa([c.facturado, c.num, c.evento].join(' ')) && !bolos.some(b => b.num === c.num && !/^f\d/.test(t))).slice(0, 15) : [];
+  const fdeBolo = num => { const c = (S.cobros||[]).find(x => x.num === num); return c ? (c.cobrado ? 'Cobrado' : c.facturado ? String(c.facturado).split(' (')[0] : (c.cerrado ? 'Sin facturar' : '')) : ''; };
+  const mats = esAdmin() ? (S.catalogo||[]).filter(x => x.nombre && casa([x.nombre, x.codigo, x.cat].join(' '))).slice(0, 15) : [];
+  const accs = accionesBuscables().filter(a => casa(a[1] + ' ' + a[2])).slice(0, 8);
+  return { bolos, facts, fdeBolo, mats, accs };
+}
+function htmlBusqueda(){
+  const q = S.bq || '', r = resultadosBusqueda(q);
+  if(!r){
+    const rec = (S.presus||[]).filter(p => !p.cerrado && p.ts).sort((a,b) => Math.abs(a.ts - Date.now()) - Math.abs(b.ts - Date.now())).slice(0, 5);
+    return `<div class="meta" style="margin:2px 4px 12px">Escribe un nº de presupuesto, cliente, lugar, técnico, equipo o nº de factura (p. ej. «F2026-84»).</div>
+      ${rec.length ? `<div class="sec">Bolos cercanos</div><div class="furg lcard rows">${rec.map(filaBolo).join('')}</div>` : ''}
+      <div class="sec">Ir a</div><div class="gacc">${accionesBuscables().slice(0, esAdmin() ? 8 : 3).map(a => `<button class="chipb" onclick="${a[3]}">${ic(a[0],'s')}<span>${esc(a[1])}</span></button>`).join('')}</div>`;
+  }
+  const { bolos, facts, fdeBolo, mats, accs } = r, n = bolos.length + facts.length + mats.length + accs.length;
+  if(!n) return `<div class="empty">${ic('search')}<div>Nada encontrado con «${esc(q)}».</div></div>`;
+  const filaB = p => { const f = esAdmin() ? fdeBolo(p.num) : ''; return `<button class="gres" onclick="abrir('${esc(p.num)}')"><span class="gi">${ic('list','s')}</span><span class="gt"><b>${esc(p.evento||p.num)}</b><small>${esc(p.num)} · ${esc(p.montaje||'')}${p.lugar?' · '+esc(p.lugar):''}</small></span>${f?`<span class="gtag ${f==='Sin facturar'?'warn':f==='Cobrado'?'ok':''}">${esc(f)}</span>`:''}${ic('chev','s')}</button>`; };
+  return `${bolos.length ? `<div class="sec">Bolos <span class="cnt">${bolos.length}</span></div><div class="furg lcard gl">${bolos.map(filaB).join('')}</div>` : ''}
+    ${facts.length ? `<div class="sec">Facturas <span class="cnt">${facts.length}</span></div><div class="furg lcard gl">${facts.map(c => `<button class="gres" onclick="abrir('${esc(c.num)}')"><span class="gi">${ic('receipt','s')}</span><span class="gt"><b>${esc(String(c.facturado).split(' (')[0])}</b><small>${esc(c.evento||'')} · ${esc(c.num)}</small></span><span class="gtag ${c.cobrado?'ok':''}">${c.cobrado?'Cobrado':'Por cobrar'}</span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
+    ${mats.length ? `<div class="sec">Material <span class="cnt">${mats.length}</span></div><div class="furg lcard gl">${mats.map(x => `<button class="gres" onclick="verOcupacion(${esc(JSON.stringify(String(x.nombre)))})"><span class="gi">${ic(icoMat(x.nombre)||'box','s')}</span><span class="gt"><b>${esc(x.nombre)}</b><small>${esc([x.cat, x.codigo].filter(Boolean).join(' · ') || 'Ver qué días está ocupado')}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
+    ${accs.length ? `<div class="sec">Pantallas</div><div class="furg lcard gl">${accs.map(a => `<button class="gres" onclick="${a[3]}"><span class="gi">${ic(a[0],'s')}</span><span class="gt"><b>${esc(a[1])}</b><small>${esc(a[2])}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}`;
+}
+function pintarBusqueda(){ const m = $('#gres'); if(m) m.innerHTML = htmlBusqueda(); }
+function vistaBuscar(){
+  return `<header class="top gsh"><div class="hrow"><button class="back" onclick="cerrarBuscador()" aria-label="Volver">${ic('back')}</button>
+    <div class="gbox">${ic('search','s')}<input id="gq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar en toda la app" value="${esc(S.bq||'')}" oninput="S.bq=this.value;clearTimeout(pintarBusqueda.t);pintarBusqueda.t=setTimeout(pintarBusqueda,90)" onkeydown="if(event.key==='Enter'){this.blur()}">${S.bq?`<button class="gx" onclick="S.bq='';const i=$('#gq');i.value='';i.focus();pintarBusqueda()" aria-label="Borrar">${ic('x','s')}</button>`:''}</div></div></header>
+    <main id="gres">${htmlBusqueda()}</main>`;
+}
+
 /* ---------- RENDER ---------- */
 function render(){
   const vk2 = S.vista + '|' + (S.num||'');
@@ -6070,7 +6201,7 @@ function render(){
   }
   render0();
 }
-function render0(){ const V = { lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
@@ -6091,7 +6222,7 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(reg => { reg.update().catch(()=>{}); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update().catch(()=>{}); }); }).catch(()=>{});
   let recargado = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if(recargado || COLA.length) return; recargado = true; location.reload(); });
 }
-setTimeout(ocultarSplash, 5000);
+setTimeout(ocultarSplash, 1200);
 if(!KEY){ S.vista='login'; render(); ocultarSplash(); setTimeout(()=>{ const i=$('#lgCod'); if(i) i.focus(); }, 300); }
 else arrancar();
 </script>
