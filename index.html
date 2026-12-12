@@ -3463,7 +3463,7 @@ function abrirMenu(){
     ${it('box','Ocupación del material','verOcupacion()','Qué días está ocupado cada equipo')}
     ${it('grid','Modo almacén (tablet)','verAlmacen()','Pantalla grande para el Bluespace')}
     ${it('today','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
-    ${it('euro','Cobros','verCobros()','Qué falta por facturar y por cobrar')}
+    ${it('euro','Facturas','verCobros()','Todos los bolos: facturados o no, y cobros')}
     ${it('chart','Resumen del mes','verResumen()','Bolos, facturación, horas, gastos e incidencias')}
     ${it('users','Accesos del equipo','verAccesos()','Códigos y permisos del equipo')}
     ${it('plus','Nueva persona','verAccesos().then(nuevaPersona)','Dar acceso a alguien a la app')}
@@ -5654,19 +5654,27 @@ async function verCobros(){
 }
 function vistaCobros(){
   const l = S.cobros;
-  const fila = (c, acc) => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>${esc(c.evento||c.num)}</b><div class="meta">${esc(c.num)} · ${esc(c.montaje||'')}${c.facturado?` · facturado ${esc(c.facturado)}`:''}${c.cobrado?` · cobrado ${esc(c.cobrado)}`:''}</div>
-      ${c.facturado && !c.cobrado && c.facturadoTs ? `<div class="meta ${diasDesde(c.facturadoTs)>30?'inc':''}" style="font-weight:700">Hace ${diasDesde(c.facturadoTs)} días</div>` : ''}</div></div>
-    <div class="row2" style="margin-top:10px">${acc}</div></div>`;
+  const fila = (c, acc) => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>${esc(c.evento||c.num)}</b><div class="meta">${esc(c.num)} · ${esc(c.montaje||'')}${c.facturado?` · <b>${esc(c.facturado)}</b>`:''}${c.cobrado?` · cobrado ${esc(c.cobrado)}`:''}${!c.facturado && !c.cerrado?' · sin finalizar':''}</div>
+      ${c.facturado && !c.cobrado && c.facturadoTs ? `<div class="meta ${diasDesde(c.facturadoTs)>30?'inc':''}" style="font-weight:700">Facturado hace ${diasDesde(c.facturadoTs)} días</div>` : ''}</div></div>
+    ${acc ? `<div class="row2" style="margin-top:10px">${acc}</div>` : ''}</div>`;
   const b = (num, campo, val, txt, cls) => `<button class="btn ${cls||''}" onclick="marcarCobro('${esc(num)}','${campo}',${val})">${txt}</button>`;
+  const f = S.facFiltro || 'sin';
   let body;
   if(!l) body = `<div class="loading"><div class="spin"></div>Cargando…</div>`;
   else {
-    const sinF = l.filter(c=>!c.facturado), pend = l.filter(c=>c.facturado && !c.cobrado).sort((a,b)=>a.facturadoTs-b.facturadoTs), cob = l.filter(c=>c.cobrado);
-    body = `<div class="sec">Por facturar <span class="cnt">${sinF.length}</span></div>${sinF.map(c=>fila(c, `<button class="btn" onclick="facturarBolo('${esc(c.num)}')">Facturar</button>` + `<button class="btn sec2" onclick="abrir('${esc(c.num)}').then(verFactura)">Datos factura</button>`)).join('') || '<div class="meta" style="margin:0 4px">Nada pendiente.</div>'}
-      <div class="sec">Pendiente de cobro <span class="cnt">${pend.length}</span></div>${pend.map(c=>fila(c, b(c.num,'cobrado',true,'Marcar cobrado','okb') + b(c.num,'facturado',false,'Deshacer','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Todo cobrado. 👍</div>'}
-      ${cob.length ? `<div class="sec">Cobrados (últimos 60 días) <span class="cnt">${cob.length}</span></div>${cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer','sec2'))).join('')}` : ''}`;
+    const ord = (a,b) => (b.ts||0) - (a.ts||0);
+    const sinF = l.filter(c=>!c.facturado).sort(ord), pend = l.filter(c=>c.facturado && !c.cobrado).sort((a,b)=>(a.facturadoTs||0)-(b.facturadoTs||0)), cob = l.filter(c=>c.cobrado).sort(ord);
+    const tab = (k, t, n) => `<button class="btn ${f===k?'':'sec2'}" style="flex:1;padding:8px 6px;font-size:13px" onclick="S.facFiltro='${k}';render()">${t} <b>${n}</b></button>`;
+    const accSin = c => `<button class="btn okb" ${S.facturando?'disabled':''} onclick="facturarBolo('${esc(c.num)}')">${ic('receipt','s')} Factura enviada</button><button class="btn sec2" onclick="abrir('${esc(c.num)}').then(verFactura)">Datos factura</button>`;
+    let lista;
+    if(f==='sin') lista = sinF.map(c=>fila(c, accSin(c))).join('') || '<div class="meta" style="margin:0 4px">Todos los bolos están facturados. 👍</div>';
+    else if(f==='pend') lista = pend.map(c=>fila(c, b(c.num,'cobrado',true,'Marcar cobrado','okb'))).join('') || '<div class="meta" style="margin:0 4px">Todo cobrado. 👍</div>';
+    else if(f==='cob') lista = cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer cobrado','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Aún no hay bolos cobrados.</div>';
+    else lista = l.slice().sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
+    body = `<div class="meta" style="margin:0 4px 10px">Todos los bolos ya hechos. Cuando envíes una factura, pulsa «Factura enviada», pon su número y se añade sola al Drive de facturación.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
   }
-  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Cobros</h1><button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Facturas</h1><button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
 async function marcarCobro(num, campo, val){
   try{ const r = await call('ckCobro', num, campo, val); if(campo==='facturado' && !val){ delete facturasLoc()[num]; try{ cacheSet('facturas', S.facturas); }catch(e){} } const c = (S.cobros||[]).find(x=>x.num===num); if(c){ c.facturado = r.facturado||''; c.facturadoTs = r.facturadoTs||0; c.cobrado = r.cobrado||''; } vib(15); toast(val ? (campo==='cobrado'?'Marcado como cobrado':'Marcado como facturado') : 'Deshecho'); render(); }
@@ -5674,11 +5682,14 @@ async function marcarCobro(num, campo, val){
 }
 
 /* ---------- FACTURAR: pasa la factura al Drive («<año> FACTURACIÓN») ---------- */
-function facturasLoc(){ return S.facturas || (S.facturas = cacheGet('facturas') || {}); }
+function facturasLoc(){
+  if(!S.facturas){ let l = cacheGet('facturas') || {}; try{ if(!localStorage.getItem('fac_v93')){ l = {}; cacheSet('facturas', l); localStorage.setItem('fac_v93','1'); } }catch(e){} S.facturas = l; }
+  return S.facturas;
+}
 function facturaDe(num){
   if(!num) return '';
+  const c = (S.cobros||[]).find(x=>x.num===num); if(c) return c.facturado ? String(c.facturado).split(' (')[0] : '';
   const l = facturasLoc()[num]; if(l) return l;
-  const c = (S.cobros||[]).find(x=>x.num===num); if(c && c.facturado) return String(c.facturado).split(' (')[0];
   const f = S.num===num && S.bolo && S.bolo.ficha; if(f && f.cobro && f.cobro.facturado) return f.cobro.factura || String(f.cobro.facturado).split(' (')[0];
   return '';
 }
@@ -5692,17 +5703,40 @@ async function facturarBolo(num){
   num = num || S.num; if(!num) return;
   if(facturaDe(num)){ toast('Este bolo ya está facturado: '+facturaDe(num)); return; }
   let f = S.fac && !S.fac.error && S.fac.num===num ? S.fac : null;
-  if(!f){ try{ f = await call('ckFactura', num); }catch(e){ toast(e.red ? 'Necesitas conexión para facturar' : 'Error: '+e.message); return; } }
+  toast('Preparando la factura…');
+  let sig = null;
+  try{ const [a, b] = await Promise.all([ f ? Promise.resolve(f) : call('ckFactura', num), call('ckSigFactura').catch(()=>null) ]); f = a; sig = b; }
+  catch(e){ toast(e.red ? 'Necesitas conexión para facturar' : 'Error: '+e.message); return; }
+  const anio = String((sig && sig.anio) || new Date().getFullYear());
   const ex = S.num===num ? (((S.bolo||{}).ficha||{}).extrasCli || []) : [];
-  if(!confirm(`¿Facturar el bolo ${num}?\n\nCliente: ${f.cliente||'—'}\nImporte: ${eur2(f.base)}\nIVA 21 %: ${eur2(f.iva)}\nTotal: ${eur2(f.total)}\n\nSe añade al Drive (FACTURACIÓN) con el siguiente nº de factura, emisión hoy, vencimiento a 30 días, pago por transferencia y estado PENDIENTE.${ex.length?`\n\n⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.`:''}`)) return;
-  S.facturando = true; render(); toast('Pasando la factura al Drive…');
+  const c = (S.cobros||[]).find(x=>x.num===num) || {};
+  abrirSheet(`<h3>${ic('receipt','s')} Factura enviada</h3>
+    <div class="meta" style="margin-bottom:12px"><b>${esc(c.evento||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}<br>Base ${eur2(f.base)} · IVA 21 % ${eur2(f.iva)} · <b>Total ${eur2(f.total)}</b></div>
+    <div class="meta" style="font-weight:800;margin-bottom:6px">Nº de factura</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-weight:800;font-size:22px;white-space:nowrap">F${anio}-</span><input id="nfac" type="number" inputmode="numeric" min="1" step="1" value="${esc(String((sig && sig.sig) || ''))}" style="flex:1;min-width:0;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div>
+    <div class="meta" style="margin-bottom:14px">Pon el número de la factura que has hecho. Si ya está en el Drive (p. ej. pasada desde A3), se vincula a este bolo. Si no, se añade a «${anio} FACTURACIÓN» con emisión hoy, vencimiento a 1 mes y estado PENDIENTE.${ex.length?`<br><b>⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.</b>`:''}</div>
+    <button class="btn okb" onclick="confirmarFacturar('${esc(num)}','${anio}')">${ic('check','s')} Pasar al Drive</button>
+    <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cancelar</button>`);
+  setTimeout(()=>{ const i = $('#nfac'); if(i){ try{ i.focus(); i.select(); }catch(e){} } }, 350);
+}
+async function confirmarFacturar(num, anio){
+  if(S.facturando) return;
+  const v = String(($('#nfac')||{}).value || '').trim();
+  if(!/^\d+$/.test(v) || +v < 1){ toast('Pon el nº de factura (solo el número, p. ej. 84)'); return; }
+  const nf = 'F' + anio + '-' + (+v);
+  cerrarSheet();
+  S.facturando = true; render(); toast('Pasando ' + nf + ' al Drive…');
   try{
-    const r = await call('ckFacturar', num);
+    const r = await call('ckFacturar', num, nf);
     if(!r || !r.factura) throw new Error('El Drive no ha confirmado la factura');
     facturasLoc()[num] = r.factura; try{ cacheSet('facturas', S.facturas); }catch(e){}
-    const c = (S.cobros||[]).find(x=>x.num===num); if(c){ c.facturado = r.facturado || r.factura; c.facturadoTs = r.facturadoTs || Date.now(); c.cobrado = r.cobrado || ''; }
+    const c = (S.cobros||[]).find(x=>x.num===num); if(c){ c.facturado = r.facturado || r.factura; c.facturadoTs = r.facturadoTs || Date.now(); c.cobrado = r.cobrado || ''; c.enExcel = true; }
     if(S.num===num && S.bolo && S.bolo.ficha){ S.bolo.ficha.cobro = Object.assign({}, S.bolo.ficha.cobro, { factura: r.factura, facturado: r.facturado || r.factura, facturadoTs: r.facturadoTs || Date.now() }); guardarBoloCache(); }
-    vib(30); toast(r.yaEstaba ? `Ya estaba en el Drive: ${r.factura}` : `Factura ${r.factura} en el Drive ✓ · ${eur2(r.total)}`);
+    vib(30); toast(r.vinculada ? `Bolo vinculado a ${r.factura} (ya estaba en el Drive) ✓` : r.yaEstaba ? `Ya estaba en el Drive: ${r.factura}` : `Factura ${r.factura} en el Drive ✓ · ${eur2(r.total)}`);
+    // la factura ya está enviada: se quita el aviso
+    S.factAv = (S.factAv||[]).filter(x=>x.num!==num);
+    const hoy = fechaISO(Date.now()).split('-'), fecha = hoy[2]+'/'+hoy[1]+'/'+hoy[0];
+    call('ckFacturaAviso', num, 'enviada', fecha).then(()=>call('ckFacturaAviso', num, 'ok', '')).catch(()=>{});
   }catch(e){ toast(e.red ? 'Sin conexión: no se ha facturado' : 'No se ha facturado: '+e.message); }
   finally{ S.facturando = false; render(); }
 }
@@ -5723,7 +5757,8 @@ function preguntarFactura(num){
   const x = (S.factAv||[]).find(y=>y.num===num) || { num, evento:num, aviso:{} };
   abrirSheet(`<h3>${ic('receipt','s')} ¿Has enviado la factura?</h3>
     <div class="meta" style="margin-bottom:14px"><b>${esc(x.evento||num)}</b> · ${esc(num)}${x.montaje?' · '+esc(x.montaje):''}<br>El bolo ha terminado: envía la factura para que se pague el servicio.</div>
-    <button class="btn okb" onclick="facturaEnviada('${esc(num)}')">${ic('check','s')} Sí, ya la he enviado</button>
+    <button class="btn okb" onclick="cerrarSheet();facturarBolo('${esc(num)}')">${ic('receipt','s')} Ya la he enviado · pasar al Drive</button>
+    <button class="btn sec2" style="margin-top:10px" onclick="facturaEnviada('${esc(num)}')">${ic('check','s')} Ya la he enviado (sin tocar el Drive)</button>
     <button class="btn sec2" style="margin-top:10px" onclick="facturaMasTarde('${esc(num)}')">Más tarde</button>`);
 }
 async function facturaMasTarde(num){
