@@ -120,10 +120,10 @@ async function informe(){
     el.innerHTML = `<div class="card inf"><div class="lbl">Informe de tu evento</div>
       ${hs ? `<div class="hr">${hs}</div>` : ''}
       ${I.equipo.length ? `<div class="eq">${I.equipo.map(n=>`<span>👤 ${esc(n)}</span>`).join('')}</div>` : ''}
-      ${I.fotos.length ? `<div class="fg">${I.fotos.map(f=>`<img src="${escUrl(f)}" alt="Foto del montaje" onclick="verFoto(this.src)">`).join('')}</div>` : ''}</div>`;
+      ${I.fotos.length ? `<div class="fg">${I.fotos.map(f=>`<img loading="lazy" decoding="async" src="${escUrl(f)}" alt="Foto del montaje" onclick="verFoto(this.src)">`).join('')}</div>` : ''}</div>`;
   }catch(e){}
 }
-function verFoto(src){ const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${escUrl(src)}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
+function verFoto(src){ const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img loading="lazy" decoding="async" src="${escUrl(src)}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
 function resena(){
   const u = D.resena || 'https://www.google.com/search?q=' + encodeURIComponent('Dreamscape Events Barcelona reseñas');
   return `<a class="btn gold" href="${esc(u)}" target="_blank" rel="noopener">Dejar una reseña en Google</a>`;
