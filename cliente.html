@@ -8,7 +8,7 @@
 <title>Tu evento · Dreamscape Events</title>
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#16243a;--navy2:#22344f;--gold:#c9a66b;--bg:#f4f2ee;--card:#fff;--txt:#14202e;--mut:#6b7686;--line:#e6e2da;--ok:#1f9d55}
 *{box-sizing:border-box}
@@ -53,6 +53,25 @@ footer a{color:var(--mut)}
 .inf .hr div{background:var(--bg);border-radius:12px;padding:10px 4px}.inf .hr b{display:block;font-size:17px}.inf .hr small{color:var(--mut);font-size:12px}
 .inf .eq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.inf .eq span{background:var(--bg);border-radius:20px;padding:5px 12px;font-size:14px;font-weight:600}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:grid;place-items:center;z-index:9;padding:16px}.lb img{max-width:100%;max-height:90vh;border-radius:12px}
+
+/* REDISEÑO v97 cliente: mismo sistema Dreamscape que la app */
+:root{--navy:#0c1626;--gold:#c9a66b;--gold2:#e6cb9a;--bg:#f4f1ea;--card:#fffdf9;--txt:#101826;--mut:#5b6577;--line:#e3dccb;--ok:#0e7c4a}
+html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16.5px}
+body{background:radial-gradient(120% 320px at 50% -120px,rgba(201,166,107,.16),transparent 60%),var(--bg)}
+header{background:linear-gradient(168deg,#16263f,var(--navy) 62%,#081120);border-bottom:1px solid rgba(201,166,107,.45)}
+.bw{font-size:19px;letter-spacing:.3em}.bs{letter-spacing:.34em}
+h1{font-size:32px;font-weight:560}
+.card{border-radius:20px;padding:20px;border:1px solid rgba(227,220,203,.75);box-shadow:0 1px 2px rgba(16,24,38,.05),0 12px 30px -16px rgba(16,24,38,.25)}
+.lbl{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:11.5px;letter-spacing:.14em}
+.btn{min-height:56px;border-radius:17px;font-size:17px;font-weight:740;background:linear-gradient(180deg,#1a2c47,var(--navy));box-shadow:0 12px 24px -14px rgba(12,22,38,.75)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1c1608}
+.btn:active{transform:scale(.985)}
+textarea{border-radius:14px;min-height:96px}
+textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,166,107,.25);outline:none}
+.stars button{min-width:52px;min-height:52px}
+:focus-visible{outline:3px solid rgba(201,166,107,.75);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
 </style>
 </head>
 <body>
@@ -62,7 +81,8 @@ footer a{color:var(--mut)}
 const API = 'https://script.google.com/macros/s/AKfycbwEQlNLMpsPbUDbgc3p12dKbyeVm17cIY_-XH3YmIzadhPqSUu12ZoHwxZ4xAfff45-/exec';
 const T = (location.hash || '').slice(1);
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escUrl = u => { const x = String(u ?? '').trim(); return /^(data:image\/|https?:\/\/|blob:)/i.test(x) ? esc(x) : ''; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D = null, nota = 0;
 async function api(a, args, post){
   const r = post ? await fetch(API, { method:'POST', body: JSON.stringify({ a, p:args }), credentials:'omit' })
@@ -100,10 +120,10 @@ async function informe(){
     el.innerHTML = `<div class="card inf"><div class="lbl">Informe de tu evento</div>
       ${hs ? `<div class="hr">${hs}</div>` : ''}
       ${I.equipo.length ? `<div class="eq">${I.equipo.map(n=>`<span>👤 ${esc(n)}</span>`).join('')}</div>` : ''}
-      ${I.fotos.length ? `<div class="fg">${I.fotos.map(f=>`<img src="${f}" alt="Foto del montaje" onclick="verFoto(this.src)">`).join('')}</div>` : ''}</div>`;
+      ${I.fotos.length ? `<div class="fg">${I.fotos.map(f=>`<img src="${escUrl(f)}" alt="Foto del montaje" onclick="verFoto(this.src)">`).join('')}</div>` : ''}</div>`;
   }catch(e){}
 }
-function verFoto(src){ const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
+function verFoto(src){ const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${escUrl(src)}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
 function resena(){
   const u = D.resena || 'https://www.google.com/search?q=' + encodeURIComponent('Dreamscape Events Barcelona reseñas');
   return `<a class="btn gold" href="${esc(u)}" target="_blank" rel="noopener">Dejar una reseña en Google</a>`;

@@ -1109,6 +1109,173 @@ header.gsh{padding-bottom:14px}
 .sp-line.prog{display:block;width:190px;height:3px!important;min-height:0!important;padding:0!important;line-height:0;font-size:0;margin:34px auto 0;animation:epSub .5s ease .25s forwards;background:rgba(255,255,255,.12)}
 .sp-line.prog i{width:0;height:3px!important;animation:none;background:linear-gradient(90deg,#8a6a35,var(--gold),#fff2cf);box-shadow:0 0 12px var(--gold);border-radius:3px}
 @media (prefers-reduced-motion:reduce){.sp-line.prog{opacity:1}}
+
+/* v96 · pulido: horas extra, foco visible, botones de almacén */
+.extra{color:var(--gold,#c9a66b);font-weight:700}
+.tdh .extra{display:block;font-size:11px;text-align:right}
+:focus-visible{outline:3px solid var(--gold,#c9a66b);outline-offset:2px;border-radius:8px}
+.btn{min-height:52px}
+@media (max-width:480px){ .btn{min-height:56px;font-size:16px} .tdia{padding:10px 12px} }
+
+/* =====================================================================
+   REDISEÑO v97 (local, sin desplegar) — sistema visual Dreamscape
+   Capa de presentación sobre v96: no cambia IDs, funciones ni protocolo.
+   Marca: navy profundo + dorado, Fraunces (display) / Inter (UI) /
+   JetBrains Mono (números y etiquetas). Móvil primero, guantes y prisa:
+   objetivos táctiles ≥48px, contraste alto, acciones siempre visibles.
+   ===================================================================== */
+:root{
+  --navy:#0c1626;--navy2:#182740;--navy3:#24365a;
+  --gold:#c9a66b;--gold2:#e6cb9a;--gold-ink:#7a5c2e;
+  --bg:#f4f1ea;--card:#fffdf9;--card2:#f7f3ea;
+  --txt:#101826;--mut:#5b6577;--line:#e3dccb;
+  --ok:#0e7c4a;--okbg:#e2f3e9;--dev:#1d5fd6;--devbg:#e4edfd;
+  --warn:#a85a02;--warnbg:#fdf0da;--bad:#c81e1e;--badbg:#fde8e8;
+  --r:20px;--r-sm:14px;
+  --sh:0 1px 2px rgba(16,24,38,.05),0 10px 28px -14px rgba(16,24,38,.22);
+  --sh-lg:0 2px 6px rgba(16,24,38,.08),0 22px 44px -18px rgba(16,24,38,.35);
+  --inp:#fff;--track:#e9e2d2;
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --font-display:Fraunces,"Iowan Old Style",Georgia,serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#070d18;--card:#101a2c;--card2:#152238;--txt:#f2f4f9;--mut:#9aa7bd;
+  --line:#233350;--ok:#3ecf8a;--okbg:rgba(46,204,133,.15);
+  --dev:#7cabff;--devbg:rgba(96,150,255,.17);
+  --warn:#ffb84d;--warnbg:rgba(255,170,60,.16);
+  --bad:#ff7a7a;--badbg:rgba(255,100,100,.16);
+  --gold-ink:#e6cb9a;--inp:#0b1424;--track:#1e2e4a;
+  --sh:0 1px 0 rgba(255,255,255,.04),0 14px 32px -16px rgba(0,0,0,.7);
+  --sh-lg:0 2px 8px rgba(0,0,0,.4),0 26px 50px -20px rgba(0,0,0,.8);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#070d18;--card:#101a2c;--card2:#152238;--txt:#f2f4f9;--mut:#9aa7bd;
+  --line:#233350;--ok:#3ecf8a;--okbg:rgba(46,204,133,.15);
+  --dev:#7cabff;--devbg:rgba(96,150,255,.17);
+  --warn:#ffb84d;--warnbg:rgba(255,170,60,.16);
+  --bad:#ff7a7a;--badbg:rgba(255,100,100,.16);
+  --gold-ink:#e6cb9a;--inp:#0b1424;--track:#1e2e4a;
+  --sh:0 1px 0 rgba(255,255,255,.04),0 14px 32px -16px rgba(0,0,0,.7);
+  --sh-lg:0 2px 8px rgba(0,0,0,.4),0 26px 50px -20px rgba(0,0,0,.8);
+}}
+html,body{font-family:var(--font-ui);font-size:16.5px;line-height:1.45;letter-spacing:-.006em}
+body{background:
+  radial-gradient(120% 340px at 50% -120px,rgba(201,166,107,.14),transparent 60%),
+  var(--bg)}
+::selection{background:rgba(201,166,107,.35)}
+
+/* --- Cabecera: navy de marca con hilo dorado --- */
+header{background:linear-gradient(168deg,#16263f 0%,var(--navy) 62%,#081120 100%);
+  border-bottom:1px solid rgba(201,166,107,.45);
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;
+  box-shadow:0 10px 30px -18px rgba(8,17,32,.8)}
+.brand .bw{font-family:var(--font-display);font-size:15px;letter-spacing:.3em}
+.brand .bs{font-family:var(--font-mono);font-size:9px;letter-spacing:.32em}
+.hrow h1{font-weight:780;letter-spacing:-.022em}
+header.top .hrow h1{font-family:var(--font-display);font-weight:560;font-size:31px;letter-spacing:-.01em}
+.sub{color:#aebdd2;font-size:13.5px}
+.back,.ref{width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1)}
+.back:active,.ref:active{background:rgba(201,166,107,.28)}
+.search{min-height:52px;border-radius:16px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1);font-size:16.5px}
+.search:focus{border-color:rgba(201,166,107,.65);box-shadow:0 0 0 3px rgba(201,166,107,.22)}
+.seg{border-radius:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);padding:4px}
+.seg button{min-height:48px;border-radius:12px;font-weight:680}
+.seg button.on{background:linear-gradient(180deg,#fff,#f3ecdc);color:#14233a;
+  box-shadow:0 2px 8px rgba(0,0,0,.28)}
+
+/* --- Contenido y tarjetas --- */
+main{padding:16px 14px calc(env(safe-area-inset-bottom) + 116px)}
+.card{border-radius:var(--r);padding:17px 18px;margin-bottom:12px;
+  border:1px solid color-mix(in srgb,var(--line) 72%,transparent);
+  box-shadow:var(--sh)}
+.card:active{transform:scale(.988)}
+.num{font-family:var(--font-mono);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--gold-ink)}
+.date{font-size:13px;font-weight:650}
+.ev{font-size:18.5px;font-weight:720;letter-spacing:-.015em;line-height:1.28}
+.sec{font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.14em;margin:22px 4px 10px}
+.sec .cnt{font-family:var(--font-mono);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+.track{height:8px;border-radius:999px}
+.fill{border-radius:999px;background:linear-gradient(90deg,var(--ok),#2fbf82)}
+.fill.dev{background:linear-gradient(90deg,var(--dev),#6ea2ff)}
+.tag,.pill{border-radius:999px;font-size:12.5px;font-weight:720;padding:4px 10px;
+  border:1px solid color-mix(in srgb,currentColor 26%,transparent)}
+.prog{border-radius:var(--r);border:1px solid color-mix(in srgb,var(--line) 72%,transparent);box-shadow:var(--sh);padding:18px}
+.prog .big{font-size:34px;font-weight:820}
+.done-banner,.next{border-radius:var(--r);padding:16px 18px;min-height:56px;
+  border:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+
+/* --- Material: filas grandes, check inconfundible --- */
+.item{border-radius:18px;min-height:76px;padding:14px 12px 14px 14px;
+  border:1px solid color-mix(in srgb,var(--line) 66%,transparent)}
+.chk{width:38px;height:38px;border-width:3px}
+.item.on{border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
+.mode-dev .item.on{border-color:color-mix(in srgb,var(--dev) 38%,transparent)}
+.qty{min-width:52px;height:48px;border-radius:14px;font-size:20px;font-family:var(--font-mono);font-weight:600}
+
+/* --- Botones: acción principal siempre clara y grande --- */
+.btn{min-height:56px;padding:16px 18px;border-radius:17px;font-size:17px;font-weight:740;
+  letter-spacing:-.01em;background:linear-gradient(180deg,#1a2c47,var(--navy));
+  box-shadow:0 12px 24px -14px rgba(12,22,38,.75),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn:active{transform:scale(.982)}
+.btn.sec2,.btn.soft{background:var(--card);border:1.5px solid var(--line);box-shadow:var(--sh)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold))!important;color:#1c1608!important;
+  box-shadow:0 12px 24px -14px rgba(160,120,55,.85),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.okb{background:linear-gradient(180deg,#17a768,#0e7c4a)!important}
+.btn.danger{background:linear-gradient(180deg,#e05252,#c81e1e);color:#fff}
+.chip{min-height:48px;padding:12px 16px;border-radius:999px;font-weight:680;font-size:15.5px;
+  display:inline-flex;align-items:center}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.foot{padding:16px 14px calc(env(safe-area-inset-bottom) + 14px);
+  background:linear-gradient(to bottom,transparent,var(--bg) 34%)}
+
+/* --- Navegación inferior --- */
+.tabbar{padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  background:color-mix(in srgb,var(--card) 90%,transparent);
+  border-top:1px solid var(--line);box-shadow:0 -12px 32px -22px rgba(16,24,38,.45)}
+.tabbar button{min-height:56px;font-size:12px;font-weight:700;border-radius:16px}
+.tabbar button svg{width:50px;height:32px;padding:5px 13px;border-radius:999px}
+.tabbar button.on{color:var(--txt)}
+.tabbar button.on svg{background:rgba(201,166,107,.26);stroke:var(--gold-ink)}
+.tabbar .bdg{top:0;min-width:19px;height:19px;font-size:11px}
+
+/* --- Hojas, toast, formularios --- */
+.sheet{border-radius:28px 28px 0 0;box-shadow:var(--sh-lg);
+  border-top:1px solid rgba(201,166,107,.4)}
+.sheet h3{font-size:22px;font-weight:780;letter-spacing:-.02em}
+.sheet-bg{background:rgba(5,10,20,.56)}
+.toast{border-radius:16px;padding:14px 20px;font-size:15.5px;font-weight:680;
+  background:#101826;border:1px solid rgba(201,166,107,.4);
+  box-shadow:0 18px 40px -14px rgba(0,0,0,.55)}
+input,select,textarea{font-family:var(--font-ui)}
+.fld input,.fld select,.fld textarea{min-height:52px;border-radius:14px;font-size:16.5px}
+.fld input:focus,.fld select:focus,.fld textarea:focus{
+  border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,166,107,.25);outline:none}
+:focus-visible{outline:3px solid rgba(201,166,107,.75);outline-offset:2px;border-radius:8px}
+
+/* --- Estados vacíos y carga: skeleton con brillo dorado --- */
+.empty,.loading{padding:52px 18px;font-size:16px}
+.empty .i{width:48px;height:48px;opacity:.65;color:var(--gold-ink)}
+.loading .spin{border-top-color:var(--gold)}
+@keyframes v97shimmer{0%{background-position:-420px 0}100%{background-position:420px 0}}
+.skel{border-radius:var(--r);min-height:96px;margin-bottom:12px;
+  background:linear-gradient(100deg,var(--card2) 40%,color-mix(in srgb,var(--gold) 16%,var(--card2)) 50%,var(--card2) 60%);
+  background-size:840px 100%;animation:v97shimmer 1.5s linear infinite;
+  border:1px solid color-mix(in srgb,var(--line) 66%,transparent)}
+
+/* --- Micro-interacciones contenidas --- */
+.card,.item,.btn,.chip,.tabbar button{transition:transform .14s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+@media (prefers-reduced-motion:reduce){
+  .card,.item,.btn,.chip,.tabbar button,.skel{transition:none;animation:none}
+}
+@media (min-width:760px){
+  main{max-width:760px;padding-left:20px;padding-right:20px}
+  .foot>*{max-width:720px}
+  header{padding-left:22px;padding-right:22px}
+}
+
 </style>
 </head>
 <body>
@@ -1126,7 +1293,16 @@ try{ const m = location.hash.match(/k=([\w-]+)/); if(m){ localStorage.setItem('c
 const S = { vista:'lista', tab:'hoy', listo:false, ultimo:null, actualizando:false, filtro:'prox', q:'', presus:[], num:null, items:[], opciones:[], modo:'carga', pend:0, furgos:[], bolo:null, pendientes:[], catalogo:null, enviando:false };
 let SALIDAS = {}; try{ SALIDAS = JSON.parse(localStorage.getItem('ck_salidas')||'{}'); }catch(e){}
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* URL segura para src/href/fondos: solo data:image, http(s) y blob; el resto se descarta */
+const escUrl = u => { const t = String(u ?? '').trim(); return /^(data:image\/|https?:\/\/|blob:)/i.test(t) ? esc(t) : ''; };
+/* Numeración por año: ID interno «2027-01», visible configurable ('01' por defecto, '01/27' si NUM_FMT='anio') */
+const NUM_FMT = (()=>{ try{ return localStorage.getItem('ck_num_fmt') || 'corto'; }catch(e){ return 'corto'; } })();
+function idBolo(num, anio){ const t = String(num ?? '').trim(); if(/^\d{4}-/.test(t)) return t; const a = anio || (String(t).match(/^(\d{4})\//)||[])[1]; return a ? a + '-' + t.replace(/^\d{4}\//,'').padStart(2,'0') : t; }
+function numVisible(num, anio){ const t = String(num ?? '').trim(), m = t.match(/^(\d{4})-(.+)$/); const vis = m ? m[2] : t, a = m ? m[1] : anio; return (NUM_FMT==='anio' && a) ? vis + '/' + String(a).slice(2) : vis; }
+function anioDeBolo(p){ if(!p) return null; const m = String(p.num||'').match(/^(\d{4})-/); if(m) return +m[1]; const t = p.ts || null; return t ? new Date(t).getFullYear() : null; }
+/* Jornada estándar para horas extra (configurable en el móvil, 10 h por defecto) */
+const JORNADA_H = (()=>{ try{ const v = parseFloat(localStorage.getItem('ck_jornada')); return v > 0 ? v : 10; }catch(e){ return 10; } })();
 const vib = n => { try{ navigator.vibrate && navigator.vibrate(n) }catch(e){} };
 
 /* ---------- ICONOS ---------- */
@@ -1292,7 +1468,7 @@ function filtrados(){
 function tarjetaBolo(p){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
   const [ec, et] = estadoBolo(p), pt = portada(p.num);
-  return `<div class="card est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(${pt})"></div>`:''}
+  return `<div class="card est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(&quot;${escUrl(pt)}&quot;)"></div>`:''}
     <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
     <div class="ev">${esc(p.evento)}</div>
     ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="bars">
@@ -1808,7 +1984,7 @@ function vistaDet(){
   let foot0 = null;
   const fila = i => `<div class="swipe"><div class="under l">${ic('check','s')} ${i[k]?'Desmarcar':KM().hecho}</div><div class="under">${ic('alert','s')} Incidencia</div><div class="item ${i[k]?'on':''} ${i.incidencia?'has-inc':''} ${i.fila===S.ultimo?'pop':''}" id="it${i.fila}" data-f="${i.fila}" onclick="if(!SW.moved)toggle(${i.fila})">
       <div class="chk">${i[k]?ic('check'):''}</div>
-      ${fotoMat(i.material)?`<img class="mthumb" src="${fotoMat(i.material)}" alt="" onclick="event.stopPropagation();verFotoMat(this.dataset.n)" data-n="${esc(i.material)}">`:`<span class="micon">${ic(icoMat(i.material)||'box')}</span>`}<div class="qty${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})" title="Cambiar cantidad">${esc(cantEf(i))}</div>
+      ${fotoMat(i.material)?`<img class="mthumb" src="${escUrl(fotoMat(i.material))}" alt="" onclick="event.stopPropagation();verFotoMat(this.dataset.n)" data-n="${esc(i.material)}">`:`<span class="micon">${ic(icoMat(i.material)||'box')}</span>`}<div class="qty${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})" title="Cambiar cantidad">${esc(cantEf(i))}</div>
       <div class="info"><div class="mat">${esc(i.material)}</div>
         <div class="meta">${[zonaDe(i.material)&&!(agrupacion()==='zona'&&hayZonas())?`<span class="ztag">${ic('pin','xs')} ${esc(zonaDe(i.material))}</span>`:'', repDe(i)&&!soloMio()?`<span class="rtag">${ic('user','xs')} ${esc(repDe(i))}</span>`:'', i[k]&&i[hk]?KM().hecho+' '+esc(i[hk]):'', S.modo==='dev'&&!i.cargado?'No marcado en carga':'', i.incidencia?`<span class="inc">⚠ ${esc(i.incidencia)}${i.nota?': '+esc(i.nota):''}</span>`:'', txtCuenta(i), S.modo==='carga' && !i.cargado ? txtFaltaOtro(i) : '', (S.modo==='dev'||S.modo==='cargaSitio') ? txtVaDespues(i) : '', i.stock && S.modo==='carga' && !i.cargado ? txtStockItem(i) : ''].filter(Boolean).join(' · ')}</div></div>
       <button class="more" onclick="event.stopPropagation();abrirInc(${i.fila})" aria-label="Incidencia">${ic('alert','s')}</button>
@@ -2576,7 +2752,7 @@ function guardarFotos(){ try{ const ks=Object.keys(FOTOS); while(ks.length>3){ d
 function tarjetaFoto(){
   const f = FOTOS[S.num];
   return `<div class="furg foto"><div class="top"><b>${ic('camera','s')} Foto de la furgoneta cargada</b>${f?`<button class="edit" onclick="quitarFoto()">Quitar</button>`:''}</div>
-    ${f?`<img src="${f}" alt="Furgoneta cargada" class="prev">`:''}
+    ${f?`<img src="${escUrl(f)}" alt="Furgoneta cargada" class="prev">`:''}
     <label class="btn sec2 fotobtn" for="inFoto">${f?'Repetir foto':'Hacer foto'}</label>
     <input type="file" id="inFoto" accept="image/*" capture="environment" hidden onchange="fotoElegida(this)">
     <div class="meta" style="margin-top:6px">Se envía en el correo de salida.</div></div>`;
@@ -2953,7 +3129,7 @@ function abrirUrgente(){
 }
 async function fotoUrgente(inp){
   const f = inp.files && inp.files[0]; if(!f) return;
-  try{ URG.foto = await comprimir(f, 1000, 220000); $('#urgPrev').innerHTML = `<img src="${URG.foto}" style="width:100%;border-radius:12px;margin-bottom:10px">`; }catch(e){ toast('No se pudo leer la foto'); }
+  try{ URG.foto = await comprimir(f, 1000, 220000); $('#urgPrev').innerHTML = `<img src="${escUrl(URG.foto)}" style="width:100%;border-radius:12px;margin-bottom:10px">`; }catch(e){ toast('No se pudo leer la foto'); }
 }
 async function enviarUrgente(){
   const texto = ($('#urgTxt').value||'').trim(), tipo = URG.tipo || 'Problema';
@@ -3258,7 +3434,7 @@ document.addEventListener('touchend', () => { if(!SW.el) return; const el = SW.e
 
 /* ---------- ESCÁNER QR ---------- */
 let SCAN = null, SCANMODO = 'carga';
-function cargarScript(src){ return new Promise((ok,ko)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error('No se pudo cargar '+src)); document.head.appendChild(s); }); }
+function cargarScript(src){ return new Promise((ok,ko)=>{ if(document.querySelector(`script[src="${escUrl(src)}"]`)) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error('No se pudo cargar '+src)); document.head.appendChild(s); }); }
 async function abrirScan(modoScan){
   SCANMODO = modoScan || S.modo;
   const ov = document.createElement('div'); ov.className='scanov'; ov.id='scanov';
@@ -3417,13 +3593,19 @@ function cacheSet(k, v){ try{ localStorage.setItem('ck_c_'+k, JSON.stringify(v))
 function limpiarCache(){ try{ Object.keys(localStorage).filter(k=>k.indexOf('ck_c_ckMaterial')===0||k.indexOf('ck_c_ckBolo')===0).slice(0,-6).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 let COLA = []; try{ COLA = JSON.parse(localStorage.getItem('ck_cola')||'[]'); }catch(e){}
 function guardarCola(){ try{ localStorage.setItem('ck_cola', JSON.stringify(COLA)); }catch(e){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } pintarRed(); dot(); }
+const IDEM = {}; /* anti doble-escritura: misma acción+args en <4 s = un solo envío (evita duplicar Seguimiento) */
+function claveIdem(fn, args){ try{ return fn + '|' + JSON.stringify(args); }catch(e){ return fn; } }
+function enCola(fn, args){ const k = claveIdem(fn, args); return COLA.some(t => claveIdem(t.fn, t.args) === k); }
 async function enviar(fn, ...args){
   const post = ['ckSalida','ckFirma','ckFoto','ckGasto','ckFirmaRecogida','ckExtra','ckUrgente','ckExtraCliente','ckGuardarLugar','ckValoracionInterna'].includes(fn);
-  if(COLA.length){ COLA.push({fn, args, post}); guardarCola(); vaciarCola(); return null; }
+  const k = claveIdem(fn, args), ahora = Date.now();
+  if(IDEM[k] && ahora - IDEM[k] < 4000) return null; /* doble toque / reintento: ya va en camino */
+  IDEM[k] = ahora;
+  if(COLA.length){ if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); vaciarCola(); return null; }
   try{ return post ? await callPost(fn, ...args) : await call(fn, ...args); }
   catch(e){
     if(!e.red) throw e;
-    COLA.push({fn, args, post}); guardarCola(); S.offline = true;
+    if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); S.offline = true;
     toast('Sin cobertura: se enviará solo al volver la conexión');
     return null;
   }
@@ -3432,6 +3614,7 @@ let vaciando = false;
 async function vaciarCola(){
   if(vaciando || !COLA.length || !navigator.onLine && navigator.onLine !== undefined && false) return;
   vaciando = true;
+  const vistos = new Set(); COLA = COLA.filter(t => { const k = t.idem || claveIdem(t.fn, t.args); if(vistos.has(k)) return false; vistos.add(k); return true; }); guardarCola();
   try{
     while(COLA.length){
       const t = COLA[0];
@@ -3442,7 +3625,7 @@ async function vaciarCola(){
     if(!COLA.length){ if(S.offline) toast('Conexión recuperada: todo guardado'); S.offline = false; }
   } finally { vaciando = false; pintarRed(); }
 }
-const NOMBRE_ACCION = { ckMarcar:'Marcar material', ckMarcarTodo:'Marcar todo', ckIncidencia:'Incidencia', ckGuardarFicha:'Ficha del bolo', ckHito:'Hora (llegada / fin)', ckSalida:'Correo de salida', ckVuelta:'Resumen de vuelta', ckFirma:'Firma del albarán', ckFirmaRecogida:'Firma de recogida', ckFoto:'Foto', ckGasto:'Gasto', ckExtra:'Material extra', ckFase:'Descarga / recogida en el lugar', ckFaseTodo:'Marcar todo (lugar)', ckCuenta:'Unidades contadas', ckUrgente:'🚨 Aviso urgente', ckExtraCliente:'Extra del cliente', ckGuardarLugar:'Ficha del lugar', ckValoracionInterna:'Valoración', ckNota:'Nota', ckConfirmar:'Confirmación', ckCheck:'Checklist' };
+const NOMBRE_ACCION = { ckFichar:'Fichaje', ckMarcar:'Marcar material', ckMarcarTodo:'Marcar todo', ckIncidencia:'Incidencia', ckGuardarFicha:'Ficha del bolo', ckHito:'Hora (llegada / fin)', ckSalida:'Correo de salida', ckVuelta:'Resumen de vuelta', ckFirma:'Firma del albarán', ckFirmaRecogida:'Firma de recogida', ckFoto:'Foto', ckGasto:'Gasto', ckExtra:'Material extra', ckFase:'Descarga / recogida en el lugar', ckFaseTodo:'Marcar todo (lugar)', ckCuenta:'Unidades contadas', ckUrgente:'🚨 Aviso urgente', ckExtraCliente:'Extra del cliente', ckGuardarLugar:'Ficha del lugar', ckValoracionInterna:'Valoración', ckNota:'Nota', ckConfirmar:'Confirmación', ckCheck:'Checklist' };
 function verCola(){
   if(!COLA.length){ vaciarCola(); return; }
   abrirSheet(`<h3>📶 Pendiente de enviar</h3><div class="meta" style="margin-bottom:10px">Está guardado en el móvil y se envía solo en cuanto haya cobertura. No cierres sesión.</div>
@@ -3865,7 +4048,7 @@ function tipoGasto(){
   const hint = $('#gHint'); if(hint) hint.hidden = !h;
   if(!h && $('#gCant').value && hint) $('#gCant').value = '';
 }
-async function fotoTicket(inp){ const f = inp.files&&inp.files[0]; if(!f) return; GFfile = f; try{ GF = await comprimir(f); $('#gFotoBox').innerHTML = `<img src="${GF}" class="prev" style="margin-bottom:8px">`; }catch(e){ toast(e.message); } }
+async function fotoTicket(inp){ const f = inp.files&&inp.files[0]; if(!f) return; GFfile = f; try{ GF = await comprimir(f); $('#gFotoBox').innerHTML = `<img src="${escUrl(GF)}" class="prev" style="margin-bottom:8px">`; }catch(e){ toast(e.message); } }
 async function guardarGasto(){
   const tipo = document.querySelector('.gt.on').dataset.t, h = /hora/i.test(tipo);
   const g = { tipo, persona: h ? ((document.querySelector('.gp.on')||{}).dataset||{}).n || '' : '', cantidad: ($('#gCant').value||'').replace(',','.'), nota: ($('#gNota').value||'').trim(), foto: GF||'' };
@@ -3917,7 +4100,7 @@ async function fotoIncidencia(inp){
 function pintarFotosInc(material){
   const box = $('#incFotos'); if(!box) return;
   const l = (S.fotos||[]).filter(f=>f.material===material);
-  box.innerHTML = l.length ? `<div class="fgrid">${l.map(f=>`<img src="${f.img}" alt="Foto ${esc(f.fecha)}">`).join('')}</div>` : '';
+  box.innerHTML = l.length ? `<div class="fgrid">${l.map(f=>`<img src="${escUrl(f.img)}" alt="Foto ${esc(f.fecha)}">`).join('')}</div>` : '';
 }
 
 /* =========================================================
@@ -3932,7 +4115,7 @@ function vistaHistorial(){
   const h = S.hist || {};
   const body = h.cargando ? `<div class="loading"><div class="spin"></div>Buscando…</div>` : h.error ? `<div class="empty">${esc(h.error)}</div>` : `
     <div class="tiles">${h.stock?`<div class="tile"><b>${esc(h.stock.stock)}</b><span>en stock</span></div>`:''}<div class="tile"><b>${(h.usos||[]).length}</b><span>bolos</span></div><div class="tile ${h.incidencias?'warn':''}"><b>${h.incidencias||0}</b><span>incidencias</span></div></div>
-    ${(h.fotos||[]).length?`<div class="sec">Fotos</div><div class="fgrid">${h.fotos.map(f=>`<img src="${f.img}" alt="${esc(f.num)}">`).join('')}</div>`:''}
+    ${(h.fotos||[]).length?`<div class="sec">Fotos</div><div class="fgrid">${h.fotos.map(f=>`<img src="${escUrl(f.img)}" alt="${esc(f.num)}">`).join('')}</div>`:''}
     <div class="sec">Bolos</div>
     ${(h.usos||[]).map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(u.evento)}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds · ${u.devuelto?'Devuelto':u.cargado?'<span class="inc">Fuera del almacén</span>':'Sin cargar'}</div>${u.incidencia?`<div class="meta inc">⚠ ${esc(u.incidencia)}${u.nota?': '+esc(u.nota):''}</div>`:''}</div></div>`).join('') || '<div class="meta">Aún no ha salido en ningún bolo.</div>'}`;
   return `<header><div class="brand"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>
@@ -4094,22 +4277,35 @@ function abrirMas(){
     ${esAdmin()? it('mail','Enviarme el dossier por correo','dossier(true)','Para reenviarlo al cliente'):''}
     ${esAdmin()? it('clip','Guardar como plantilla','plantillaDeBolo()','Para reutilizar este material en otros bolos'):''}
     ${esAdmin()? it('receipt','Datos para la factura','cerrarSheet();verFactura()','Cliente, CIF, conceptos e importes'):''}
+    ${esAdmin()? it('clock','Fichar días intermedios','alternarDiasIntermedios()','Para bolos con material de varios días: técnico también los días de en medio'):''}
     ${esAdmin()? it('sliders','Cambiar nº de presupuesto','cambiarNumBolo()','Se cambia en la app, el Drive, EVENTOS, facturación y el calendario'):''}
     ${esAdmin()? `<button class="mitem" onclick="cancelarBolo()"><span class="ic" style="color:var(--bad)">${ic('x')}</span><span><b class="danger">Cancelar bolo</b><small>Se borra de la app, Carga, EVENTOS, calendario, reservas y Bolos</small></span></button>`:''}`}`);
 }
 async function cambiarNumBolo(){
   const viejo = S.num, p = S.presus.find(x=>x.num===viejo) || {};
-  const nuevo = (prompt(`Nº de presupuesto actual: ${viejo}\n\nEscribe el nº nuevo:`, viejo) || '').trim();
-  if(!nuevo || nuevo===viejo) return;
-  if(!confirm(`¿Cambiar el nº ${viejo} por ${nuevo}?\n\n${p.evento||''}\n\nSe cambiará en la app, en el Drive de presupuestos (Carga, Bolos y demás pestañas), en EVENTOS, en facturación y en el calendario.`)) return;
+  const anio = anioDeBolo(p) || new Date().getFullYear();
+  const nuevoRaw = (prompt(`Nº de presupuesto actual: ${numVisible(viejo, anio)} (interno ${idBolo(viejo, anio)})\n\nEscribe el nº nuevo (solo el número; el año ${anio} se mantiene):`, numVisible(viejo, anio)) || '').trim();
+  if(!nuevoRaw) return;
+  const vis = nuevoRaw.replace(/^\d{4}[-/]/,'').replace(/\/\d{2}$/,'');
+  if(!/^\d{1,4}$/.test(vis)){ toast('El nº debe ser solo dígitos, ej. 01 o 121'); return; }
+  const nuevo = anio >= 2027 ? idBolo(vis.padStart(2,'0'), anio) : vis; /* 2026 y anteriores: formato de siempre, sin romper nada */
+  if(nuevo === viejo) return;
+  const choque = (S.presus||[]).find(x => x.num !== viejo && idBolo(x.num, anioDeBolo(x)) === idBolo(nuevo, anio));
+  if(choque){ toast(`Ese nº ya existe en ${anio}: ${choque.evento||choque.num}. No se ha cambiado nada.`); return; }
+  const pend = COLA.filter(t => JSON.stringify(t.args||[]).includes(JSON.stringify(viejo))).length;
+  if(pend && !confirm(`Hay ${pend} cambio(s) sin enviar de este bolo. Si cambias el nº ahora podrían fallar al sincronizar. ¿Seguir igualmente?`)) return;
+  if(!confirm(`¿Cambiar el nº ${numVisible(viejo, anio)} por ${numVisible(nuevo, anio)} (${anio})?\n\n${p.evento||''}\n\nSe cambiará en la app, en el Drive de presupuestos (Carga, Bolos y demás pestañas), en EVENTOS, en facturación y en el calendario.`)) return;
   toast('Cambiando el nº en todos lados…');
   try{
     const r = await call('ckCambiarNum', viejo, nuevo) || {};
     (S.presus||[]).forEach(x=>{ if(x.num===viejo) x.num = nuevo; });
     (S.cobros||[]).forEach(x=>{ if(x.num===viejo) x.num = nuevo; });
     try{ cacheSet('ckPresupuestos[]', S.presus); }catch(e){}
+    /* limpieza local del nº antiguo: marcas, caché del bolo y fin-de-día */
+    try{ if(MARCAS[viejo]){ MARCAS[nuevo] = MARCAS[viejo]; delete MARCAS[viejo]; guardarMarcas(); }
+      Object.keys(localStorage).forEach(kk => { if(kk.includes(viejo)) localStorage.removeItem(kk); }); }catch(e){}
     S.num = nuevo; vib(20);
-    toast(`Nº cambiado a ${nuevo}` + (r.celdas!=null ? ` · ${r.celdas} celdas` : '') + (r.eventos ? ` · ${r.eventos} eventos` : ''));
+    toast(`Nº cambiado a ${numVisible(nuevo, anio)}` + (r.celdas!=null ? ` · ${r.celdas} celdas` : '') + (r.eventos ? ` · ${r.eventos} eventos` : ''));
     try{ S.presus = await call('ckPresupuestos') || S.presus; }catch(e){}
     abrir(nuevo);
   }catch(e){ toast(e.red ? 'Necesitas conexión para cambiar el nº' : 'Error: '+e.message); }
@@ -4546,7 +4742,7 @@ function tarjetaFotosMontaje(){
   const l = (S.fotos||[]).filter(f=>f.tipo==='montaje');
   if(S.fotos === null){ cargarFotos().then(()=>{ if(S.modo==='montaje') render(); }); }
   return `<div class="furg"><div class="top"><b>${ic('camera','s')} Fotos del montaje</b><span class="meta">${l.length}</span></div>
-    ${l.length?`<div class="fgrid">${l.map(f=>`<img src="${f.img}" alt="Foto del montaje">`).join('')}</div>`:'<div class="meta" style="margin-bottom:10px">Para el dossier del cliente, tu web y redes.</div>'}
+    ${l.length?`<div class="fgrid">${l.map(f=>`<img src="${escUrl(f.img)}" alt="Foto del montaje">`).join('')}</div>`:'<div class="meta" style="margin-bottom:10px">Para el dossier del cliente, tu web y redes.</div>'}
     <label class="btn sec2 fotobtn" for="fmIn">＋ Añadir fotos</label><input type="file" id="fmIn" accept="image/*" multiple hidden onchange="fotosMontaje(this)">${esAdmin()?`<button class="link" style="padding:8px 0 0" onclick="abrirCarpetaBolo()">${ic('camera','s')} Ver en el Drive en buena calidad</button>`:''}</div>`;
 }
 async function fotosMontaje(inp){
@@ -4742,7 +4938,7 @@ async function cargarFotosMat(){
 }
 function verFotoMat(nombre){
   const f = fotoMat(nombre);
-  abrirSheet(`<h3>${esc(nombre)}</h3>${f?`<img src="${f}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:'<div class="meta" style="margin:12px 0">Sin foto todavía.</div>'}
+  abrirSheet(`<h3>${esc(nombre)}</h3>${f?`<img src="${escUrl(f)}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:'<div class="meta" style="margin:12px 0">Sin foto todavía.</div>'}
     ${esAdmin()?`<label class="btn sec2 fotobtn" for="fmatIn">${ic('camera','s')} ${f?'Cambiar foto':'Añadir foto'}</label><input type="file" id="fmatIn" accept="image/*" capture="environment" hidden data-n="${esc(nombre)}" onchange="subirFotoMat(this)">${f?`<button class="link" onclick="quitarFotoMat(this.dataset.n)" data-n="${esc(nombre)}">Quitar foto</button>`:''}`:''}
     <button class="btn" style="margin-top:10px" onclick="cerrarSheet()">Cerrar</button>`);
 }
@@ -4821,7 +5017,7 @@ function pintarScnt(){
 let SCAN_FIN = false;
 function pintarPanelFalta(){
   const k = KM().k, l = ordenar(itemsVista().filter(i=>!i[k]));
-  $('#spanel').innerHTML = l.length ? l.map(i=>`<div class="sfi">${fotoMat(i.material)?`<img src="${fotoMat(i.material)}">`:''}<b>${esc(cantEf(i))}×</b> ${esc(i.material)}</div>`).join('') : '<div class="sfi">Nada pendiente</div>';
+  $('#spanel').innerHTML = l.length ? l.map(i=>`<div class="sfi">${fotoMat(i.material)?`<img src="${escUrl(fotoMat(i.material))}">`:''}<b>${esc(cantEf(i))}×</b> ${esc(i.material)}</div>`).join('') : '<div class="sfi">Nada pendiente</div>';
 }
 function verFaltaScan(){ const pn = $('#spanel'); if(!pn) return; pn.hidden = !pn.hidden; if(!pn.hidden) pintarPanelFalta(); }
 
@@ -4958,7 +5154,7 @@ async function cargarPortadas(){
 function abrirPortada(){
   const f = portada(S.num);
   abrirSheet(`<h3>${ic('camera')} Foto de portada</h3><div class="meta">Sale en la tarjeta del bolo y en su cabecera, para reconocerlo de un vistazo. Puede ser el lugar o un montaje anterior.</div>
-    ${f?`<img src="${f}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:''}
+    ${f?`<img src="${escUrl(f)}" class="prev" style="width:100%;margin:12px 0;border-radius:16px">`:''}
     <label class="btn fotobtn" for="porIn" style="margin-top:12px">${ic('camera','s')} ${f?'Cambiar portada':'Elegir foto'}</label><input type="file" id="porIn" accept="image/*" hidden onchange="subirPortada(this)">
     ${f?`<button class="link" onclick="quitarPortada()">Quitar portada</button>`:''}`);
 }
@@ -5172,7 +5368,8 @@ async function fichar(tipo, fase){
   vib(20); toast('Guardando con tu ubicación…');
   try{
     const geo = await ubicacion();
-    const r = await call('ckFichar', S.num, tipo, fase, geo);
+    const r = await enviar('ckFichar', S.num, tipo, fase, geo);
+    if(r === null){ toast('Sin cobertura: fichaje guardado, se enviará solo'); render(); return; }
     S.bolo.ficha.fichajes = r.fichajes; guardarBoloCache();
     if(tipo==='salgo'){ toast(r.horas ? `${String(r.horas).replace('.',',')} h apuntadas en Gastos` : 'Salida apuntada'); call('ckGastos', S.num).then(g=>{ S.gastos = g || []; if(S.vista==='det') render(); }).catch(()=>{}); }
     else toast(`Entrada al ${fase} apuntada${geo?' con ubicación':''}`);
@@ -5207,13 +5404,23 @@ function rangoBolo(p){
 }
 function enRango(p, t){ const [i, j] = rangoBolo(p); return i != null && t >= i && t <= j; }
 /* Bolos con material de varios días: solo se trabaja el día de montaje y el de desmontaje; los de en medio el material está fuera y no cuentan como ocupado. Los de solo técnico cuentan todos los días. */
-function diasTrabajo(p){ const [i, j] = rangoBolo(p); if(i == null) return []; if(esSoloTec(p)) return diasLista(p); return j > i ? [i, j] : [i]; }
+function diasTrabajo(p){ const [i, j] = rangoBolo(p); if(i == null) return []; if(esSoloTec(p)) return diasLista(p); if(String(fichaDe(p.num).diasIntermedios||'')==='si') return diasLista(p); return j > i ? [i, j] : [i]; }
+async function alternarDiasIntermedios(){ if(!S.bolo) return; const v = String(ficha().diasIntermedios||'')==='si' ? 'no' : 'si'; ficha().diasIntermedios = v; guardarBoloCache(); render(); try{ await enviar('ckGuardarFicha', S.num, { diasIntermedios: v }); toast(v==='si' ? 'Se ficha también los días intermedios' : 'Días intermedios sin fichaje'); }catch(e){ toast('No se guardó: '+e.message); } }
 function diaTrabajo(p, t){ return diasTrabajo(p).includes(t); }
 function proxTrabajo(p, desde){ return diasTrabajo(p).find(t => t >= desde); }
 function materialFuera(p, t){ return enRango(p, t) && !diaTrabajo(p, t); }
 function diasLista(p){ const [i, j] = rangoBolo(p), l = []; if(i == null) return [diaDe(Date.now())]; for(let t = i; t <= j && l.length < 62; t = diaDe(t + 36*36e5)) l.push(t); return l; }
 function horasSeg(x, ahora){ if(x.s && !x.sm) return x.h || 0; return Math.max(0, ((x.sm || ahora || Date.now()) - x.em) / 36e5); }
 function segsDia(l, t){ return l.filter(x => diaDe(x.em) === t); }
+/* Horas por día partiendo los turnos a las 00:00 (turno 20:00-02:00 = 4 h + 2 h) */
+function horasPorDia(l, ahora){
+  const m = new Map();
+  (l||[]).forEach(x => { let ini = x.em, fin = x.sm || ahora || Date.now(); if(fin < ini) fin = ini;
+    while(ini < fin){ const d = diaDe(ini), corte = Math.min(fin, d + 864e5); m.set(d, (m.get(d)||0) + (corte-ini)/36e5); ini = corte; }
+    if(ini === fin && !m.has(diaDe(ini))) m.set(diaDe(ini), m.get(diaDe(ini))||0); });
+  return m;
+}
+function extraDia(h){ return Math.max(0, (h||0) - JORNADA_H); }
 function fmtH(h){ const m = Math.round((h||0)*60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); }
 function hm(ms){ const d = new Date(ms); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function fDia(t, largo){ let s = new Date(t).toLocaleDateString('es-ES', largo ? { weekday:'long', day:'numeric', month:'long' } : { weekday:'short', day:'numeric', month:'short' }); s = s.replace(/\./g,''); return s.charAt(0).toUpperCase()+s.slice(1); }
@@ -5224,10 +5431,12 @@ function rangoTxt(p){ const d = diasLista(p); return d.length > 1 ? `${fDia(d[0]
 function vistaTecnico(p){
   const f = ficha(), H = horasFicha(f), hoy = diaDe(Date.now()), ahora = Date.now();
   const dias = diasLista(p), l = misFichajes(), a = fichaAbierta();
-  const todos = [...new Set(dias.concat(l.map(x => diaDe(x.em))))].sort((x,y)=>x-y);
+  const porDia = horasPorDia(l, ahora);
+  const todos = [...new Set(dias.concat([...porDia.keys()]))].sort((x,y)=>x-y);
   const n = dias.indexOf(hoy) + 1, hoyL = segsDia(l, hoy);
-  const hHoy = hoyL.reduce((s,x)=>s+horasSeg(x,ahora),0), hTot = l.reduce((s,x)=>s+horasSeg(x,ahora),0);
-  const trab = new Set(l.map(x => diaDe(x.em))).size;
+  const hHoy = porDia.get(hoy)||0, hTot = [...porDia.values()].reduce((s,x)=>s+x,0);
+  const hExtra = [...porDia.values()].reduce((s,h)=>s+extraDia(h),0);
+  const trab = porDia.size;
   const etq = n ? (dias.length > 1 ? `Día ${n} de ${dias.length}` : 'Hoy') : (hoy < dias[0] ? 'Empieza el '+fDia(dias[0]) : 'Fuera de las fechas del bolo');
   let big;
   if(a){
@@ -5243,17 +5452,17 @@ function vistaTecnico(p){
       <button class="btn entro" onclick="ficharTec('entrada')">${pausa ? 'Volver de la pausa' : cerrado ? 'Volver a fichar' : 'Fichar entrada'}</button></div>`;
   }
   const filas = todos.map(t => {
-    const s = segsDia(l, t), h = s.reduce((x,y)=>x+horasSeg(y,ahora),0), i = dias.indexOf(t);
+    const s = segsDia(l, t), h = porDia.get(t)||0, i = dias.indexOf(t);
     return `<div class="tdia ${t===hoy?'thoy':''} ${t<hoy?'pas':''}"><div class="tdn"><b>${fDia(t)}</b><small>${i>=0 ? 'Día '+(i+1) : 'Fuera de fechas'}</small></div>
       <div class="tds">${s.length ? s.map(x=>`<span>${hm(x.em)}–${x.s ? hm(x.sm||x.em) : 'ahora'}</span>`).join('') : `<span class="meta">${t > hoy ? 'Pendiente' : t === hoy ? 'Sin fichar aún' : 'Sin fichar'}</span>`}</div>
-      <b class="tdh">${h ? fmtH(h) : '—'}</b></div>`;
+      <b class="tdh">${h ? fmtH(h) : '—'}${extraDia(h) > 0.008 ? `<small class="extra">+${fmtH(extraDia(h))} extra</small>` : ''}</b></div>`;
   }).join('');
   const hbT = (S.bolo && S.bolo.horarioB) || {};
   const cab = `<div class="furg tecinfo"><div class="top"><b>${ic('sliders','s')} Solo técnico audiovisual</b>${esAdmin()?`<span><button class="edit" onclick="editarTituloBolo()">Nombre</button> <button class="edit" onclick="editarHorarioTec()">Horario</button> <button class="edit" onclick="abrirDias()">Días</button></span>`:''}</div>
     <div class="meta">${esc(rangoTxt(p))}${hbT.hMontaje ? ' · entrada '+esc(hbT.hMontaje) : (H.montaje != null ? ' · entrada '+hhmm(H.montaje) : '')}${hbT.hDesmontaje ? ' · salida '+esc(hbT.hDesmontaje) : ''}${H.evento != null ? ' · evento '+hhmm(H.evento) : ''}</div>
     ${esAdmin() ? `<button class="link" style="padding:8px 0 0" onclick="avisarEquipoWa()">${ic('msg','s')} Avisar al equipo por WhatsApp</button>` : ''}
     ${dias.length < 2 && esAdmin() ? `<button class="link" style="padding:8px 0 0" onclick="abrirDias()">¿Dura varios días? Pon las fechas ›</button>` : ''}</div>`;
-  const resumen = `<div class="furg"><div class="top"><b>${ic('today','s')} Horas por día</b><span class="meta">Total ${fmtH(hTot)} · ${trab} ${trab===1?'día':'días'}</span></div>${filas}</div>`;
+  const resumen = `<div class="furg"><div class="top"><b>${ic('today','s')} Horas por día</b><span class="meta">Total ${fmtH(hTot)} · ${trab} ${trab===1?'día':'días'}${hExtra > 0.008 ? ` · <b class="extra">${fmtH(hExtra)} extra</b> (sobre ${JORNADA_H} h/día)` : ''}</span></div>${filas}</div>`;
   const mat = esAdmin() ? `<button class="link" onclick="ponerTipoBolo('no')">Este bolo sí lleva material › ver la carga</button>` : '';
   return `${S.actualizando?`<div class="upd"><div class="spin"></div>Actualizando…</div>`:''}${cab}${big}${tarjetaUrgencias()}${tarjetaLugar(p)}${plegado(resumen + tarjetaNotas() + tarjetaFicha(), 'Más del bolo', 'Horas por día, notas y ficha')}${mat}
     ${!esAdmin() ? `<a class="link" href="tel:${EMPRESA.tel}">${ic('phone','s')} ¿Algún problema? Llama a Dreamscape · ${EMPRESA.telTxt}</a>` : ''}`;
@@ -5295,7 +5504,7 @@ async function recordatorioCliente(){
   let r; try{ r = await call('ckRecordatorioCliente', num, false); }catch(e){ abrirSheet(`<h3>✉️ Recordatorio al cliente</h3><div class="meta" style="margin-bottom:10px">${esc(e.message)}</div><button class="btn sec2" onclick="cerrarSheet()">Cerrar</button>`); return; }
   abrirSheet(`<h3>✉️ Recordatorio al cliente</h3><div class="meta" style="margin-bottom:8px">Sale del correo de Dreamscape solo cuando pulses «Enviar».${r.enviado ? ' Ya se envió: ' + esc(r.enviado) + '.' : ''}</div>
     <label class="fld"><span>Para</span><input id="rc_para" type="email" value="${esc(r.para||'')}" placeholder="correo del cliente"></label>
-    <div class="fld"><span>${esc(r.asunto||'')}</span><div style="background:#fff;color:#1b2a41;border-radius:12px;padding:10px 12px;max-height:42vh;overflow:auto;font-size:13px">${r.html||''}</div></div>
+    <div class="fld"><span>${esc(r.asunto||'')}</span><iframe sandbox="" title="Vista previa del correo" style="background:#fff;border:0;border-radius:12px;width:100%;height:42vh" srcdoc="${esc(r.html||'')}"></iframe></div>
     <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="rcBtn" onclick="enviarRecordatorioCliente('${esc(num)}')">Enviar</button></div>`);
 }
 async function enviarRecordatorioCliente(num){
@@ -5367,7 +5576,8 @@ async function ficharTec(que){
   vib(20); toast(que==='entrada' ? 'Fichando con tu ubicación…' : 'Guardando…');
   try{
     const geo = await ubicacion();
-    const r = await call('ckFichar', S.num, que==='entrada' ? 'entro' : 'salgo', 'tecnico', geo);
+    const r = await enviar('ckFichar', S.num, que==='entrada' ? 'entro' : 'salgo', 'tecnico', geo);
+    if(r === null){ try{ if(que==='fin') localStorage.setItem(finDiaKey(S.num, hoy), '1'); }catch(e){} toast('Sin cobertura: fichaje guardado, se enviará solo'); render(); return; }
     S.bolo.ficha.fichajes = r.fichajes; guardarBoloCache();
     try{ if(que==='fin') localStorage.setItem(finDiaKey(S.num, hoy), '1'); if(que==='entrada') localStorage.removeItem(finDiaKey(S.num, hoy)); }catch(e){}
     if(que==='entrada') toast('Entrada apuntada'+(geo?' con ubicación':''));
@@ -5541,7 +5751,7 @@ function ponerGrid(v){ try{ localStorage.setItem('ck_grid', v ? '1' : '0'); }cat
 function celda(i, k){
   const f = fotoMat(i.material), ico = icoMat(i.material) || 'box';
   return `<div class="gcell ${i[k]?'on':''} ${i.incidencia?'has-inc':''} ${i.fila===S.ultimo?'pop':''}" onclick="toggle(${i.fila})">
-    <div class="gimg">${f ? `<img src="${f}" alt="">` : ic(ico)}<span class="gq${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})">${esc(cantEf(i))}</span>${i[k]?`<span class="gok">${ic('check','s')}</span>`:''}</div>
+    <div class="gimg">${f ? `<img src="${escUrl(f)}" alt="">` : ic(ico)}<span class="gq${qtyCls(i)}" onclick="event.stopPropagation();abrirCuenta(${i.fila})">${esc(cantEf(i))}</span>${i[k]?`<span class="gok">${ic('check','s')}</span>`:''}</div>
     <div class="gname">${esc(i.material)}</div>
     <button class="ginc" onclick="event.stopPropagation();abrirInc(${i.fila})" aria-label="Incidencia">${i.incidencia?'⚠':'⋯'}</button></div>`;
 }
@@ -5642,7 +5852,7 @@ function vistaSesionFotos(){
   const ver = S.sfFiltro==='sin' ? l.filter(c=>!fotoMat(c.nombre)) : l;
   const body = !S.catalogo ? `<div class="loading"><div class="spin"></div>Cargando catálogo…</div>`
     : `<div class="furg"><div class="top"><b>${con} de ${l.length} con foto</b><span class="meta">${Math.round(con/Math.max(1,l.length)*100)}%</span></div><div class="track" style="margin-top:8px"><div class="fill" style="width:${con/Math.max(1,l.length)*100}%"></div></div><div class="meta" style="margin-top:8px">Haz la foto a tu propio equipo en el almacén: es como mejor lo reconoce el equipo. Toca la cámara de cada artículo.</div></div>
-      <div class="grid">${ver.map(c=>{ const f = fotoMat(c.nombre), ico = icoMat(c.nombre) || 'box'; return `<label class="gcell sfc" for="sf_${esc(c.codigo)}"><div class="gimg">${f?`<img src="${f}" alt="">`:ic(ico)}<span class="gq">${esc(c.codigo)}</span><span class="sfcam">${ic('camera','s')}</span></div><div class="gname">${esc(c.nombre)}</div></label><input type="file" id="sf_${esc(c.codigo)}" accept="image/*" capture="environment" hidden data-n="${esc(c.nombre)}" onchange="subirFotoSesion(this)">`; }).join('') || '<div class="meta">¡Todo el material tiene foto! 🎉</div>'}</div>`;
+      <div class="grid">${ver.map(c=>{ const f = fotoMat(c.nombre), ico = icoMat(c.nombre) || 'box'; return `<label class="gcell sfc" for="sf_${esc(c.codigo)}"><div class="gimg">${f?`<img src="${escUrl(f)}" alt="">`:ic(ico)}<span class="gq">${esc(c.codigo)}</span><span class="sfcam">${ic('camera','s')}</span></div><div class="gname">${esc(c.nombre)}</div></label><input type="file" id="sf_${esc(c.codigo)}" accept="image/*" capture="environment" hidden data-n="${esc(c.nombre)}" onchange="subirFotoSesion(this)">`; }).join('') || '<div class="meta">¡Todo el material tiene foto! 🎉</div>'}</div>`;
   return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Fotos del material</h1></div>
     <div class="seg"><button class="${S.sfFiltro==='sin'?'on':''}" onclick="S.sfFiltro='sin';render()">Sin foto</button><button class="${S.sfFiltro!=='sin'?'on':''}" onclick="S.sfFiltro='todo';render()">Todo</button></div></header><main>${body}</main>`;
 }
@@ -5941,7 +6151,7 @@ function tarjetaEstadoLugar(tipo){
   if(S.fotos === null){ cargarFotos().then(()=>{ if(S.vista==='det') render(); }); }
   const l = (S.fotos||[]).filter(f=>f.tipo===tipo), lleg = tipo==='lugar-llegada';
   return `<div class="furg"><div class="top"><b>${ic('camera','s')} Estado del lugar ${lleg?'al llegar':'al irnos'}</b><span class="meta">${l.length}</span></div>
-    ${l.length?`<div class="fgrid">${l.map(f=>`<img src="${f.img}" alt="Estado del lugar">`).join('')}</div>`:`<div class="meta" style="margin-bottom:10px">${lleg?'Fotos de cómo está el sitio antes de montar (suelo, paredes, enchufes…). Te cubren si luego hay una reclamación.':'Fotos de cómo dejamos el sitio al recoger.'}</div>`}
+    ${l.length?`<div class="fgrid">${l.map(f=>`<img src="${escUrl(f.img)}" alt="Estado del lugar">`).join('')}</div>`:`<div class="meta" style="margin-bottom:10px">${lleg?'Fotos de cómo está el sitio antes de montar (suelo, paredes, enchufes…). Te cubren si luego hay una reclamación.':'Fotos de cómo dejamos el sitio al recoger.'}</div>`}
     <label class="btn sec2 fotobtn" for="el_${tipo}">＋ Fotos ${lleg?'al llegar':'al irnos'}</label><input type="file" id="el_${tipo}" accept="image/*" multiple hidden data-t="${tipo}" onchange="fotosLugar(this)"></div>`;
 }
 async function fotosLugar(inp){
