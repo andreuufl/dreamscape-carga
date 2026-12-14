@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#16243a">
 <meta name="robots" content="noindex">
 <title>Tu evento · Dreamscape Events</title>
 <link rel="icon" href="icon-192.png">
+<script>(function(){var t="auto";try{t=localStorage.getItem("ck_tema")||"auto"}catch(e){}if(["auto","dark","light","sol","sala"].indexOf(t)<0)t="auto";var sysDark=false;try{sysDark=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}var r=t==="auto"?(sysDark?"dark":"light"):t==="sol"?"light":t==="sala"?"dark":t;var d=document.documentElement;d.setAttribute("data-theme",r);d.setAttribute("data-tema-pref",t);d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="sol"?"#ffffff":r==="dark"?"#060b14":"#16243a");window.__ckTemaPref=t;})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -134,6 +136,17 @@ main>*{animation:v100in .45s cubic-bezier(.2,.8,.2,1) both}
 main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.15s}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}}
 html[data-sol] body{background:#fff}
+
+/* ===== v101 · Tema automático según el sistema (claro/oscuro en vivo) ===== */
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#060b14;--card:#101a2c;--txt:#f4f1ea;--mut:#9fb0c8;--line:#26385a;--ok:#34d17f}
+:root[data-theme="dark"] body{background:radial-gradient(120% 60% at 50% -10%,rgba(212,175,110,.16),transparent 55%),radial-gradient(90% 50% at 100% 0%,rgba(38,64,110,.35),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-theme="dark"] .card{border:1px solid rgba(212,175,110,.24);box-shadow:0 24px 50px -24px rgba(0,0,0,.85)}
+:root[data-theme="dark"] .dot{background:var(--card)}
+:root[data-theme="dark"] textarea{background:#0b1424;color:var(--txt)}
+:root[data-theme="dark"] .stars button{color:#33465f}
+:root[data-theme="dark"] .inf .eq span{background:#16233a}
+@media (prefers-reduced-motion:no-preference){body,.card{transition:background-color .25s ease,color .25s ease}}
 </style>
 </head>
 <body>
@@ -225,5 +238,6 @@ async function albaran(tipo, b){
   catch(e){ $('#app').innerHTML = `<div class="card center">${/conexi|fetch/i.test(e.message)?'No hay conexión. Vuelve a intentarlo en un momento.':'Este enlace no es válido. Pide uno nuevo a Dreamscape Events.'}</div>`; }
 })();
 </script>
+<script>(function(){function aplicar(){var t=window.__ckTemaPref||"auto";if(t!=="auto")return;var r="light";try{r=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}var d=document.documentElement;d.setAttribute("data-theme",r);d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",r==="dark"?"#060b14":"#16243a");}try{var mq=matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",aplicar);else if(mq.addListener)mq.addListener(aplicar);}catch(e){}})();</script>
 </body>
 </html>

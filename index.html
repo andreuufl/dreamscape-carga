@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0f1a2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <title>Carga · Dreamscape</title>
-<script>window.T0=Date.now();try{var t=localStorage.getItem("ck_tema");document.documentElement.setAttribute("data-theme",(t==="dark"||t==="light")?t:"dark");if(localStorage.getItem("ck_big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
+<script>window.T0=Date.now();(function(){var t="auto";try{t=localStorage.getItem("ck_tema")||"auto"}catch(e){}if(["auto","dark","light","sol","sala"].indexOf(t)<0)t="auto";var sysDark=false;try{sysDark=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}var r=t==="auto"?(sysDark?"dark":"light"):t==="sol"?"light":t;var d=document.documentElement;d.setAttribute("data-theme",r);d.setAttribute("data-tema-pref",t);if(t==="sol")d.setAttribute("data-sol","1");d.style.colorScheme=r==="light"?"light":"dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="sol"?"#ffffff":r==="sala"?"#0d0202":r==="dark"?"#060b14":"#16294a");try{if(localStorage.getItem("ck_big")==="1")d.classList.add("big")}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,460&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -1338,6 +1339,17 @@ main>*{animation:v100in .45s cubic-bezier(.2,.8,.2,1) both}
 main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.15s}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}}
 html[data-sol] body{background:#fff}
+
+/* ===== v101 · Tema automático según el sistema (claro/oscuro en vivo) ===== */
+:root{color-scheme:light}
+:root[data-theme="dark"],:root[data-theme="sala"]{color-scheme:dark}
+:root[data-theme="light"]{--bg:#f4f1ea;--card:#fffdf9;--card2:#faf6ec;--txt:#101826;--mut:#5b6577;--line:#e3dccb;--inp:#ffffff;--track:#eae2d0;--sh:0 18px 38px -22px rgba(22,36,58,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+:root[data-theme="light"] body{background:radial-gradient(120% 60% at 50% -10%,rgba(212,175,110,.22),transparent 55%),radial-gradient(90% 50% at 100% 0%,rgba(38,64,110,.10),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-theme="light"] .tabbar{background:rgba(255,253,249,.92)!important;border:1px solid rgba(180,144,80,.45)!important;box-shadow:0 24px 50px -24px rgba(22,36,58,.45)!important}
+:root[data-theme="light"] .tabbar button{color:#5b6577!important}
+:root[data-theme="light"] .tabbar button.on{color:#101826!important}
+:root[data-theme="light"] .sheet{background:var(--card)}
+@media (prefers-reduced-motion:no-preference){body,.card,.item,.tabbar,header{transition:background-color .25s ease,color .25s ease,border-color .25s ease}}
 </style>
 </head>
 <body>
@@ -1407,7 +1419,10 @@ const ICO = {
 };
 const ic = (n, c) => `<svg class="i ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]||''}</svg>`;
 let TEMA = 'auto'; try{ TEMA = localStorage.getItem('ck_tema') || 'auto'; }catch(e){}
-function aplicarTema(){ const r = document.documentElement; if(TEMA==='sol') r.setAttribute('data-sol', '1'); else r.removeAttribute('data-sol'); if(TEMA==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', TEMA==='sol' ? 'light' : TEMA); const m = document.querySelector('meta[name="theme-color"]'); if(m && TEMA==='sol') m.setAttribute('content', '#ffffff'); }
+function temaSistema(){ try{ return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }catch(e){ return 'light'; } }
+function aplicarTema(){ const r = document.documentElement; if(['auto','dark','light','sol','sala'].indexOf(TEMA)<0) TEMA='auto'; const res = TEMA==='auto' ? temaSistema() : TEMA==='sol' ? 'light' : TEMA; if(TEMA==='sol') r.setAttribute('data-sol', '1'); else r.removeAttribute('data-sol'); r.setAttribute('data-tema-pref', TEMA); if(!(TEMA==='auto' && r.getAttribute('data-theme')==='sala' && typeof salaAuto==='function' && salaAuto.activa)) r.setAttribute('data-theme', res); r.style.colorScheme = res==='light' ? 'light' : 'dark'; const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', TEMA==='sol' ? '#ffffff' : r.getAttribute('data-theme')==='sala' ? '#0d0202' : res==='dark' ? '#060b14' : '#16294a'); }
+try{ const mqTema = matchMedia('(prefers-color-scheme: dark)'); const alCambiarSistema = () => { if(TEMA==='auto') aplicarTema(); }; if(mqTema.addEventListener) mqTema.addEventListener('change', alCambiarSistema); else if(mqTema.addListener) mqTema.addListener(alCambiarSistema); }catch(e){}
+aplicarTema();
 function cambiarTema(){ TEMA = TEMA==='auto' ? 'dark' : TEMA==='dark' ? 'light' : TEMA==='light' ? 'sol' : TEMA==='sol' ? 'sala' : 'auto'; try{ localStorage.setItem('ck_tema', TEMA); }catch(e){} aplicarTema(); abrirMenu(); }
 const EMPRESA = { tel:'+34613089894', telTxt:'613 08 98 94', mail:'info@dreamscapeevents.es' };
 function contactoEmpresa(){ return `<div class="empresa"><a href="tel:${EMPRESA.tel}">${ic('phone')}Llamar</a><a href="https://wa.me/${EMPRESA.tel.replace('+','')}" target="_blank" rel="noopener">${ic('msg')}WhatsApp</a><a href="mailto:${EMPRESA.mail}">${ic('mail')}Correo</a></div><div class="meta" style="text-align:center">${EMPRESA.telTxt} · ${EMPRESA.mail}</div>`; }
@@ -3746,7 +3761,7 @@ function abrirMenu(){
   const hue = t => { let h = 0; for(const c of String(t)) h = (h*31 + c.charCodeAt(0)) % 360; return h; };
   const it = (ico, t, f, sub) => `<button class="mtile" style="--h:${hue(t)}" onclick="cerrarSheet();${f}" title="${esc(sub||'')}"><span class="mti">${ic(ico)}</span><b>${t}</b></button>`;
   setTimeout(() => { const sh = $('#sheet'); if(sh) sh.classList.add('menu'); }, 0);
-  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sol' ? 'Sol (máximo contraste, para exteriores)' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático';
+  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sol' ? 'Sol (máximo contraste, para exteriores)' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático (sistema: ' + (temaSistema()==='dark' ? 'oscuro' : 'claro') + ')';
   abrirSheet(`<h3>${esc(u.nombre||'Menú')}</h3><div class="meta">${u.rol==='admin'?'Administrador':'Técnico'}</div>
     <div class="mgrp">Contacto de Dreamscape Events</div>${contactoEmpresa()}
     ${esAdmin() ? `<div class="mgrp">Material</div>
@@ -3775,7 +3790,7 @@ function abrirMenu(){
     ${it('chart','Salud y avisos v99','verSalud99()','Sincronización, cola, conflictos, leads y semana del equipo')}
     ${it('gear','Ajustes','abrirAjustes()','Enlace de reseñas de Google')}` : ''}
     <div class="mgrp">App</div>
-    <button class="mitem" onclick="cambiarTema()"><span class="ic">${ic('moon')}</span><span><b>Tema: ${tema}</b><small>Toca para cambiar · Automático sigue al iPhone y pone luz roja en montajes de noche</small></span></button>
+    <button class="mitem" onclick="cambiarTema()"><span class="ic">${ic('moon')}</span><span><b>Tema: ${tema}</b><small>Toca para cambiar · Automático sigue el modo claro/oscuro del sistema en vivo y pone luz roja en montajes de noche</small></span></button>
     <button class="mitem" onclick="cambiarTexto()"><span class="ic" style="font-weight:800">Aa</span><span><b>Texto grande: ${textoGrande()?'Sí':'No'}</b><small>Letras y botones más grandes, para usar con guantes o con poca luz</small></span></button>
     ${('Notification' in window) ? it('bell', Notification.permission==='granted' ? 'Avisos en el móvil: activados' : 'Activar avisos en el móvil','activarNotis()', Notification.permission==='granted' ? 'Toca para enviarte un aviso de prueba' : 'Bolo de mañana, notas del equipo y cambios, aunque la app esté cerrada') : ''}
     ${it('clock','Mi mes','verMiMes()','Tus horas, bolos y km de este mes')}
@@ -5802,11 +5817,12 @@ function claseEstado(num){ const p = S.presus.find(x=>x.num===num); return p ? '
 
 /* ---------- 10. MODO SALA (rojo tenue de noche) ---------- */
 function salaAuto(){
-  if(TEMA !== 'auto') return;
+  if(TEMA !== 'auto'){ salaAuto.activa = false; return; }
   const sala = S.vista === 'det' && S.modo === 'montaje' && enHoraEvento();
   const r = document.documentElement;
-  if(sala){ if(r.getAttribute('data-theme') !== 'sala'){ r.setAttribute('data-theme','sala'); if(!salaAuto.avisado){ salaAuto.avisado = 1; setTimeout(()=>toast('Modo sala: luz roja para no deslumbrar'), 400); } } }
-  else if(r.getAttribute('data-theme') === 'sala') r.removeAttribute('data-theme');
+  salaAuto.activa = !!sala;
+  if(sala){ if(r.getAttribute('data-theme') !== 'sala'){ r.setAttribute('data-theme','sala'); aplicarTema(); if(!salaAuto.avisado){ salaAuto.avisado = 1; setTimeout(()=>toast('Modo sala: luz roja para no deslumbrar'), 400); } } }
+  else if(r.getAttribute('data-theme') === 'sala') aplicarTema();
 }
 
 /* ---------- 11. CUADRÍCULA CON FOTOS ---------- */
