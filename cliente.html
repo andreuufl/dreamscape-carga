@@ -172,6 +172,20 @@ h1{font-family:Fraunces,Georgia,serif!important;font-size:34px!important;line-he
 .dot{transition:transform .3s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s}
 .tl li.now .dot{transform:scale(1.18)}
 @media(prefers-reduced-motion:reduce){.card,.btn,.dot{transition:none}.tl li.now .dot{transform:none}}
+
+/* ===== v107 · portal cliente vivo más claro (solo presentación) =====
+   Estado, timeline y refresco ya existentes (v105): solo se refuerzan
+   visualmente. Sin lógica, datos ni backend. Reduced-motion y
+   claro/oscuro del sistema intactos. */
+.estadoBig{font-size:31px;font-weight:600}
+.progbar{height:13px;margin:14px 0 10px}
+.upd{font-size:14px}
+.vivo{width:12px;height:12px}
+.tl li{padding-bottom:19px}
+.tl li.now b{font-size:17.5px}
+.tl li.now small{font-weight:650}
+.tl li.ok::before{background:var(--ok)}
+@media(prefers-reduced-motion:reduce){.vivo{animation:none}.progbar i{transition:none}}
 </style>
 </head>
 <body>

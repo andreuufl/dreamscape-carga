@@ -1499,6 +1499,46 @@ svg.i{stroke-width:2.15}
  .tabbar button svg,.card,.hoy,.ceokpi,.almc,.btn svg.i,.cb svg.i,.chk,
  .almbar div,.ceobar i,.rbar div{transition:none}
  .tabbar button.on svg,.item.on .chk{transform:none}}
+
+/* ===== v107 · CEO visible + pre-bolo en Hoy (solo presentación) =====
+   Refina lo ya existente en v103-v105: caja 30/60/90, alertas de margen,
+   cuenta atrás/timeline y avisos de Hoy. Sin lógica, datos ni backend.
+   Nombres cortos CANDLELIGHT - BCN/PETIT PALAU/TGN intactos (v102).
+   Respeta reduced-motion, claro/oscuro del sistema y modos sol/sala. */
+/* CEO · caja 30/60/90: cifra protagonista y horizonte legible de un vistazo */
+.ceocaja .ceokpi{border-top:3px solid var(--gold,#c9a66b);padding:15px 16px}
+.ceocaja .ceokpi small{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:800}
+.ceocaja .ceokpi b{font-size:29px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ceocaja .ceokpi span{font-size:12.5px;line-height:1.45}
+@media(max-width:430px){.ceocaja .ceokpi b{font-size:26px;text-align:right}}
+/* CEO · alertas de margen: borde y tinte por gravedad, importe grande */
+.ceoal{border-left:5px solid transparent}
+.ceoal.perdida{border-left-color:#e5484d;background:rgba(229,72,77,.09)}
+.ceoal.bajo{border-left-color:#ffb020;background:rgba(255,176,32,.10)}
+.ceoal>div small{font-weight:850;letter-spacing:.05em;text-transform:uppercase;font-size:11.5px}
+.ceoal.perdida>div small{color:var(--bad,#e5484d)}
+.ceoal.bajo>div small{color:#b97a06}
+.ceoal b{font-size:23px;font-variant-numeric:tabular-nums}
+.ceoal:active{transform:scale(.99)}
+.ceoaviso{background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.55);border-radius:12px;padding:9px 12px}
+.ceoprecio .grande{font-variant-numeric:tabular-nums}
+.ceosema .ceodot.rojo,.ceosema .ceodot.ambar{animation:ceo107 2.2s ease-in-out infinite}
+@keyframes ceo107{50%{box-shadow:0 0 0 9px rgba(255,255,255,.05)}}
+/* Hoy · pre-bolo: cuenta atrás y siguiente paso protagonistas */
+.sigc{font-size:15px;padding:8px 13px}
+.sigt b{font-size:24px}
+.tlp.on i{transform:scale(1.22)}
+.tlnow{width:3px}
+.hoy .hst b{font-size:20px}
+.hoy .hev{font-size:23px}
+/* Hoy · avisos «Para hacer» (carga/equipo/ruta ya existentes): acento lateral */
+.furg.avisos .arow{border-left:4px solid var(--warn,#ffb020);font-weight:650}
+.furg.avisos .arow:active{transform:scale(.98)}
+.next{font-size:16.5px}
+@media(prefers-reduced-motion:reduce){
+ .ceosema .ceodot.rojo,.ceosema .ceodot.ambar{animation:none}
+ .ceoal:active,.furg.avisos .arow:active{transform:none}
+ .tlp.on i{transform:none}}
 </style>
 </head>
 <body>
