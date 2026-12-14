@@ -1460,6 +1460,18 @@ html[data-sol] .hoy.h103 .hev,html[data-sol] .almc h2{color:#000!important}
 .ceoleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:#e8c96a}
 .ceoleg .g i{background:#8a94a6}.ceoleg .b i{background:#35d07f}
 @media (prefers-reduced-motion:reduce){.ceobar i{transition:none}}
+
+/* ===== v105 · CEO caja/margen/precio ===== */
+.ceocaja{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.ceocaja .ceokpi b{font-size:23px}
+@media (max-width:430px){.ceocaja{grid-template-columns:1fr}.ceocaja .ceokpi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ceocaja .ceokpi span{text-align:right}}
+button.ceostep{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ceoal b{text-align:right;flex:none}.ceoal b small{display:block;color:var(--mut);font-size:12.5px}
+.ceoal.perdida{border-color:rgba(229,72,77,.55)}.ceoal.perdida b{color:var(--bad,#e5484d)}
+.ceoal.bajo{border-color:rgba(255,176,32,.55)}.ceoal.bajo b{color:#b97a06}
+.ceoprecio .grande{font-size:34px;font-weight:850;line-height:1.1}
+.ceoprecio.nocerrado{border-color:rgba(255,176,32,.6)}
+.ceoaviso{font-weight:750;color:#b97a06;margin-top:8px}
 </style>
 </head>
 <body>
@@ -6228,7 +6240,7 @@ async function facturarBolo(num){
     <div class="meta" style="margin-bottom:12px"><b>${esc(nombreVisible(c.evento,c.lugar)||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}<br>Base ${eur2(f.base)} · IVA 21 % ${eur2(f.iva)} · <b>Total ${eur2(f.total)}</b></div>
     <div class="meta" style="font-weight:800;margin-bottom:6px">Nº de factura</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-weight:800;font-size:22px;white-space:nowrap">F${anio}-</span><input id="nfac" type="number" inputmode="numeric" min="1" step="1" value="${esc(String((sig && sig.sig) || ''))}" style="flex:1;min-width:0;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div>
-    <div class="meta" style="margin-bottom:14px">Pon el número de la factura que has hecho. Si ya está en el Drive (p. ej. pasada desde A3), se vincula a este bolo. Si no, se añade a «${anio} FACTURACIÓN» con emisión hoy, vencimiento a 1 mes y estado PENDIENTE.${ex.length?`<br><b>⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.</b>`:''}</div>
+    <div class="meta" style="margin-bottom:14px">Pon el número de la factura que has hecho. Si ya está en el Drive (p. ej. pasada desde ${+anio>=2027?'Odoo':'A3'}; A3 hasta 2026, Odoo desde 2027), se vincula a este bolo. Si no, se añade a «${anio} FACTURACIÓN» con emisión hoy, vencimiento a 1 mes y estado PENDIENTE.${ex.length?`<br><b>⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.</b>`:''}</div>
     <button class="btn okb" onclick="confirmarFacturar('${esc(num)}','${anio}')">${ic('check','s')} Pasar al Drive</button>
     <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cancelar</button>`);
   setTimeout(()=>{ const i = $('#nfac'); if(i){ try{ i.focus(); i.select(); }catch(e){} } }, 350);
@@ -6714,7 +6726,7 @@ function exportFacturacion2027(){
     .map(p=>[p.num,new Date(p.ts).toISOString().slice(0,10),p.evento||'',p.lugar||'',p.importe||p.precio||''].join(';'));
   const csv='num;fecha;evento;lugar;importe\n'+filas.join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download='facturacion-2027.csv'; a.click(); toast('CSV 2027 descargado ('+filas.length+' bolos)');
+  a.download='facturacion-2027-odoo.csv'; a.click(); toast('CSV 2027 para Odoo descargado ('+filas.length+' bolos)');
 }
 async function verSalud99(){
   const conf=conflictosEquipo99(S.presus), av=avisos99(S.presus);
@@ -6722,16 +6734,89 @@ async function verSalud99(){
     <div class="meta">Última sincronización: ${S.wokT?new Date(S.wokT).toLocaleTimeString('es-ES'):'—'} · Cola offline: ${(typeof COLA!=='undefined'?COLA.length:0)} · Estado: ${S.offline?'sin conexión':'en línea'}${S.werr?' · Error: '+esc(S.werr):''}</div>
     <div class="mgrp">Avisos (${av.length})</div>${av.length?av.map(a=>`<div class="aviso">${esc(a.txt)}</div>`).join(''):'<div class="meta">Sin avisos: material de mañana confirmado, vueltas completas y leads al día.</div>'}
     <div class="mgrp">Conflictos de equipo (${conf.length})</div>${conf.length?conf.map(c=>`<div class="aviso">${esc(c.persona)} tiene ${c.bolos.length} bolos el ${esc(c.dia)} (${c.bolos.map(esc).join(', ')})</div>`).join(''):'<div class="meta">Nadie está asignado a dos bolos el mismo día.</div>'}
-    <div class="mgrp">Facturación 2027</div><div class="meta">Numeración 1/2027/01 lista; exporta los bolos 2027 para el nuevo programa.</div>
-    <button class="btn" style="margin-top:12px" onclick="exportFacturacion2027()">Descargar CSV 2027</button>
+    <div class="mgrp">Facturación 2027 · Odoo</div><div class="meta">A3 hasta 2026 · Odoo desde 2027. Numeración 1/2027/01 lista; exporta los bolos 2027 para Odoo.</div>
+    <button class="btn" style="margin-top:12px" onclick="exportFacturacion2027()">Descargar CSV 2027 para Odoo</button>
     <button class="btn sec2" style="margin-top:8px" onclick="verCopias()">Copias de seguridad</button>`);
 }
 
 /* ===== v104 · Panel CEO (solo admin, datos reales o «sin datos») ===== */
-function datosCEO(presus, cobros, resumenes, recogidas, ahora){
+/* ===== v105 · CEO: caja 30/60/90, alertas de margen y precio recomendado (solo datos reales) ===== */
+function caja105(cobros, presus, impPorNum, ahora){
+  ahora = ahora || Date.now();
+  cobros = cobros || []; presus = presus || []; impPorNum = impPorNum || {};
+  const DIA = 864e5, PLAZO = 30; // plazo que ya usa la app para marcar un cobro vencido
+  const imp = x => impPorNum[x.num] || 0;
+  const suma = l => l.reduce((a,x) => a + imp(x), 0);
+  const porCobrar = cobros.filter(c => c.facturado && !c.cobrado);
+  const conFecha = porCobrar.filter(c => c.facturadoTs);
+  const sinFecha = porCobrar.filter(c => !c.facturadoTs);
+  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado);
+  const yaContado = new Set(cobros.map(c => c.num));
+  const futuros = presus.filter(p => !p.cerrado && !p.archivado && p.ts && p.ts > ahora && !yaContado.has(p.num));
+  const horizontes = [30,60,90].map(dias => {
+    const limite = ahora + dias*DIA;
+    const cob = conFecha.filter(c => c.facturadoTs + PLAZO*DIA <= limite);
+    const fut = futuros.filter(p => p.ts <= limite);
+    return { dias, cobros: cob.length, impCobros: suma(cob), cobrosSinImp: cob.filter(c => !imp(c)).length,
+      bolos: fut.length, impBolos: suma(fut), bolosSinImp: fut.filter(p => !imp(p)).length,
+      total: suma(cob) + suma(fut) };
+  });
+  return { horizontes, plazo: PLAZO,
+    vencidos: conFecha.filter(c => c.facturadoTs + PLAZO*DIA < ahora).length,
+    sinFecha: { n: sinFecha.length, importe: suma(sinFecha), conImp: sinFecha.filter(c => imp(c)).length },
+    sinFacturar: { n: sinFacturar.length, importe: suma(sinFacturar), conImp: sinFacturar.filter(c => imp(c)).length } };
+}
+function rentHistorico105(resumenes, ahora){
+  const d = new Date(ahora || Date.now());
+  const mesActual = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  const por = {};
+  (resumenes || []).filter(Boolean).filter(r => !r.mes || r.mes <= mesActual)
+    .forEach(r => (r.rentabilidad || []).forEach(x => {
+      if (x && x.num && x.importe > 0) por[x.num] = Object.assign({}, x, { mes: r.mes });
+    }));
+  return Object.values(por);
+}
+function alertasMargen105(resumenes, ahora){
+  const l = rentHistorico105(resumenes, ahora).filter(x => (x.real || 0) > 0);
+  const pctDe = x => x.pct != null ? x.pct : Math.round((x.margen || 0) / x.importe * 1000) / 10;
+  const con = x => Object.assign({}, x, { pct: pctDe(x) });
+  return { revisados: l.length,
+    perdidas: l.filter(x => (x.margen || 0) < 0).map(con).sort((a,b) => a.pct - b.pct),
+    bajos: l.filter(x => (x.margen || 0) >= 0 && pctDe(x) < 20).map(con).sort((a,b) => a.pct - b.pct) };
+}
+function precioRecomendado105(resumenes, ahora, stock){
+  const l = rentHistorico105(resumenes, ahora).filter(x => (x.real || 0) > 0);
+  if (!l.length) return null;
+  const tickets = l.map(x => x.importe).sort((a,b) => a-b);
+  const media = a => a.reduce((s,v) => s+v, 0) / a.length;
+  const mediana = tickets.length % 2 ? tickets[(tickets.length-1)/2]
+    : (tickets[tickets.length/2-1] + tickets[tickets.length/2]) / 2;
+  const costeMedio = media(l.map(x => x.real));
+  const impTot = tickets.reduce((s,v) => s+v, 0);
+  const margenTot = l.reduce((s,x) => s + (x.margen || 0), 0);
+  const margenPct = impTot ? Math.round(margenTot / impTot * 1000) / 10 : null;
+  const precio = (margenPct != null && margenPct > 0 && margenPct < 90)
+    ? Math.round((costeMedio / (1 - margenPct/100)) / 10) * 10 : null;
+  // Regla de Andreu: el precio NO se cierra si falta stock o coste de proveedor.
+  const motivos = [];
+  if (l.some(x => x.horasSinPrecio)) motivos.push('hay horas sin €/hora en el histórico (coste incompleto)');
+  if (l.some(x => (x.previsto || 0) > (x.real || 0))) motivos.push('en algún bolo el coste previsto en Drive supera lo apuntado: puede faltar coste de proveedor/subarriendo por apuntar');
+  if (!Array.isArray(stock)) motivos.push('stock sin comprobar');
+  else {
+    const faltas = stock.reduce((a,b) => a + (b.falta || []).filter(f => !f.sqPend).length, 0);
+    if (faltas) motivos.push('falta stock en ' + faltas + ' equipo(s) sin subalquiler pendiente: coste de proveedor aún sin cerrar');
+  }
+  return { n: l.length, ticketMedio: Math.round(media(tickets)), ticketMediana: Math.round(mediana),
+    ticketMin: tickets[0], ticketMax: tickets[tickets.length-1],
+    costeMedio: Math.round(costeMedio), margenPct, precio,
+    cerrado: !!precio && !motivos.length, motivosNoCierre: motivos };
+}
+function datosCEO(presus, cobros, resumenes, recogidas, ahora, stock){
   ahora = ahora || Date.now();
   presus = presus || []; cobros = cobros || []; resumenes = (resumenes || []).filter(Boolean); recogidas = recogidas || [];
-  const mes = resumenes[resumenes.length - 1] || null;
+  const _d = new Date(ahora), mesActual = _d.getFullYear() + '-' + String(_d.getMonth()+1).padStart(2,'0');
+  const pasados = resumenes.filter(r => !r.mes || r.mes <= mesActual);
+  const mes = resumenes.find(r => r.mes === mesActual) || pasados[pasados.length - 1] || null;
   const impPorNum = {};
   resumenes.forEach(r => (r.bolos || []).forEach(b => { if (b.importe) impPorNum[b.num] = b.importe; }));
   const sumaImp = l => l.reduce((a,c) => a + (impPorNum[c.num] || 0), 0);
@@ -6753,14 +6838,19 @@ function datosCEO(presus, cobros, resumenes, recogidas, ahora){
   const horasMes = mes ? Object.values(mes.horas || {}).reduce((a,v) => a + (Number(v) || 0), 0) : 0;
   const pct = (a,b) => b ? Math.round(a / b * 100) : null;
   const margenPct = impRent ? Math.round(margenReal / impRent * 1000) / 10 : null;
+  const caja = caja105(cobros, presus, impPorNum, ahora);
+  const alertasMargen = alertasMargen105(resumenes, ahora);
+  const precio = precioRecomendado105(resumenes, ahora, stock);
   const motivos = [];
+  if (alertasMargen.perdidas.length) motivos.push(alertasMargen.perdidas.length + ' bolo(s) a pérdida');
+  if (alertasMargen.bajos.length) motivos.push(alertasMargen.bajos.length + ' bolo(s) con margen bajo (<20%)');
   if (vencidos.length) motivos.push(vencidos.length + ' cobro(s) vencido(s) +30 días');
   if (margenPct != null && margenPct < 20) motivos.push('margen real del mes bajo (' + margenPct + '%)');
   if (sinFacturar.length) motivos.push(sinFacturar.length + ' bolo(s) sin facturar');
   if (sinEquipo.length) motivos.push(sinEquipo.length + ' bolo(s) próximos sin equipo');
   if (recSin.length) motivos.push(recSin.length + ' recogida(s) sin asignar');
-  const semaforo = (vencidos.length || (margenPct != null && margenPct < 20)) ? 'rojo'
-    : (sinFacturar.length || sinEquipo.length || recSin.length || (margenPct != null && margenPct < 40)) ? 'ambar' : 'verde';
+  const semaforo = (vencidos.length || alertasMargen.perdidas.length || (margenPct != null && margenPct < 20)) ? 'rojo'
+    : (sinFacturar.length || sinEquipo.length || recSin.length || alertasMargen.bajos.length || (margenPct != null && margenPct < 40)) ? 'ambar' : 'verde';
   const top = bolosMes.filter(b => b.importe).sort((a,b) => b.importe - a.importe).slice(0,5);
   return { mes, presupuestado: mes ? (mes.facturado || 0) : null, beneficio: mes ? (mes.beneficio || 0) : null,
     gastos: mes ? (mes.totalGastos || 0) : null, margenReal: rent.length ? margenReal : null, margenPct,
@@ -6771,21 +6861,22 @@ function datosCEO(presus, cobros, resumenes, recogidas, ahora){
     embudo: { registrados: presus.length, proximos: presus.filter(p=>!p.cerrado && !p.archivado).length,
       finalizados: cobros.filter(c=>c.cerrado).length, facturados: facturados.length, cobrados: cobrados.length,
       convFact: pct(facturados.length, cobros.filter(c=>c.cerrado).length), convCobro: pct(cobrados.length, facturados.length) },
-    prox14, sinEquipo, recPend, recSin, horasMes, semaforo, motivos, top,
-    meses: resumenes.map(r => ({ mes: r.mes, presupuestado: r.facturado || 0, beneficio: r.beneficio || 0, gastos: r.totalGastos || 0, bolos: (r.bolos||[]).length })) };
+    prox14, sinEquipo, recPend, recSin, horasMes, semaforo, motivos, top, caja, alertasMargen, precio,
+    meses: pasados.map(r => ({ mes: r.mes, presupuestado: r.facturado || 0, beneficio: r.beneficio || 0, gastos: r.totalGastos || 0, bolos: (r.bolos||[]).length })) };
 }
 async function verCEO(){
   if(!esAdmin()) return;
   S.vista = 'ceo'; S.ceo = S.ceo || { cargando:true }; render(); window.scrollTo(0,0);
   try{
     const meses = []; const hoy = new Date();
-    for(let i=5;i>=0;i--){ const d = new Date(hoy.getFullYear(), hoy.getMonth()-i, 1); meses.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+    for(let i=5;i>=-3;i--){ const d = new Date(hoy.getFullYear(), hoy.getMonth()-i, 1); meses.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
     const [resumenes, cobros] = await Promise.all([
       Promise.all(meses.map(m => call('ckResumen', m).catch(()=>null))),
       call('ckCobros').catch(()=>S.cobros || [])]);
     S.cobros = cobros || [];
     if(!S.recogidas || !S.recogidas.length) await cargarRecogidas().catch(()=>{});
-    S.ceo = { datos: datosCEO(S.presus, S.cobros, resumenes, S.recogidas) };
+    const stock = await call('ckStockAvisos').then(r => { S.stock = r || []; return S.stock; }).catch(() => S.stock);
+    S.ceo = { datos: datosCEO(S.presus, S.cobros, resumenes, S.recogidas, Date.now(), stock) };
   }catch(e){ S.ceo = { error: e.message }; }
   if(S.vista==='ceo') render();
 }
@@ -6799,6 +6890,8 @@ function vistaCEO(){
   else {
     const av = avisos99(S.presus), conf = conflictosEquipo99(S.presus);
     const alertas = []
+      .concat(d.alertasMargen.perdidas.map(x=>({t:'Bolo a pérdida: '+(nombreVisible(x.evento,x.lugar)||x.num)+' ('+eur(x.margen)+', '+x.pct+'%)', f:"abrir('"+esc(x.num)+"')"})))
+      .concat(d.alertasMargen.bajos.map(x=>({t:'Margen bajo: '+(nombreVisible(x.evento,x.lugar)||x.num)+' ('+x.pct+'%)', f:"abrir('"+esc(x.num)+"')"})))
       .concat(d.vencidos.map(x=>({t:'Cobro vencido +30 días: '+(x.evento||x.num), f:"verCobros()"})))
       .concat(d.sinFacturar.map(x=>({t:'Sin facturar: '+(x.evento||x.num), f:"verCobros()"})))
       .concat(d.sinEquipo.map(p=>({t:'Sin equipo: '+nombreVisible(p.evento,p.lugar), f:"abrir('"+esc(p.num)+"')"})))
@@ -6822,6 +6915,13 @@ function vistaCEO(){
       <div class="ceokpi ${d.sinFacturar.length?'mal':''}"><small>Sin facturar</small><b>${d.impSinFacturar!=null?eur(d.impSinFacturar):d.sinFacturar.length+' bolo(s)'}</b><span>${d.sinFacturar.length} bolo(s) finalizado(s) sin factura</span></div>
       <div class="ceokpi"><small>Cobrados</small><b>${d.cobrados.length}</b><span>de ${d.facturados.length} facturado(s)</span></div>
     </div>
+    <div class="sec">Previsión de caja · entradas 30/60/90</div>
+    <div class="ceocaja">${d.caja.horizontes.map(h=>`<div class="ceokpi"><small>≤ ${h.dias} días</small><b>${eur(h.total)}</b><span>cobros ${eur(h.impCobros)} (${h.cobros}) · bolos previstos ${eur(h.impBolos)} (${h.bolos})${(h.cobrosSinImp+h.bolosSinImp)?' · '+(h.cobrosSinImp+h.bolosSinImp)+' sin importe en Drive':''}</span></div>`).join('')}</div>
+    <div class="meta" style="margin:-2px 4px 14px">Cobros: facturas por cobrar con vencimiento estimado a ${d.caja.plazo} días de la factura, el plazo que ya usa la app${d.caja.vencidos?' ('+d.caja.vencidos+' ya vencida(s), entran en ≤30)':''}. Bolos previstos: presupuestado de bolos futuros con importe en Drive, aún sin facturar. ${d.caja.sinFacturar.n?d.caja.sinFacturar.n+' bolo(s) finalizado(s) sin facturar ('+eur(d.caja.sinFacturar.importe)+' de '+d.caja.sinFacturar.conImp+' con importe) no entran hasta facturarlos. ':''}${d.caja.sinFecha.n?d.caja.sinFecha.n+' factura(s) por cobrar sin fecha no entran en la previsión. ':''}Solo entradas: los gastos futuros no están en la app. Numeración: A3 hasta 2026 · Odoo desde 2027.</div>
+    <div class="sec">Bolos a pérdida / margen bajo (&lt;20%)</div>
+    ${(d.alertasMargen.perdidas.length||d.alertasMargen.bajos.length)?`<div class="ceofun">${d.alertasMargen.perdidas.concat(d.alertasMargen.bajos).slice(0,8).map(x=>`<button class="ceostep ceoal ${x.margen<0?'perdida':'bajo'}" onclick="abrir('${esc(x.num)}')"><div><small>${x.margen<0?'A pérdida':'Margen bajo'} · ${esc(x.mes||'')}</small><span>${esc(nombreVisible(x.evento,x.lugar)||x.num)} · ${eur(x.importe)} − ${eur(x.real)} gastado${x.horasSinPrecio?' · horas sin precio: coste incompleto':''}</span></div><b>${eur(x.margen)}<small>${x.pct}%</small></b></button>`).join('')}</div><div class="meta" style="margin:8px 4px 14px">Últimos 6 meses, solo bolos con importe y coste apuntado (${d.alertasMargen.revisados} revisados). Toca un bolo para abrirlo.</div>`:`<div class="furg"><div class="meta">${d.alertasMargen.revisados?'Ningún bolo con coste apuntado baja del 20% de margen ('+d.alertasMargen.revisados+' revisados, últimos 6 meses).':'Sin datos: ningún bolo con importe y coste apuntado en los últimos 6 meses.'}</div></div>`}
+    <div class="sec">Precio recomendado · histórico</div>
+    ${d.precio?`<div class="furg ceoprecio ${d.precio.cerrado?'':'nocerrado'}"><div class="meta">${d.precio.cerrado?'Precio para repetir tu margen histórico con el coste medio apuntado':'Precio orientativo, NO cerrado'}</div><div class="grande">${d.precio.precio!=null?(d.precio.cerrado?'':'≈ ')+eur(d.precio.precio):'sin recomendación'}</div><div class="meta">Ticket medio ${eur(d.precio.ticketMedio)} · mediana ${eur(d.precio.ticketMediana)} · rango ${eur(d.precio.ticketMin)}–${eur(d.precio.ticketMax)} · coste medio apuntado ${eur(d.precio.costeMedio)} · margen histórico ${d.precio.margenPct}% · ${d.precio.n} bolo(s) con coste, últimos 6 meses.</div>${d.precio.cerrado?'':'<div class="ceoaviso">No cerrar este precio: '+esc(d.precio.motivosNoCierre.join(' · ')||'margen histórico no positivo, no se puede recomendar desde el histórico')+'.</div>'}</div>`:'<div class="furg"><div class="meta">Sin datos: ningún bolo con importe y coste apuntado en los últimos 6 meses, no se recomienda precio.</div></div>'}
     <div class="sec">Embudo</div>
     <div class="ceofun">
       ${paso('Leads','sin datos','la app no registra leads ni origen')}

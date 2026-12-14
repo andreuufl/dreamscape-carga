@@ -153,6 +153,17 @@ html[data-sol] body{background:#fff}
 h1{font-family:Fraunces,Georgia,serif!important;font-size:34px!important;line-height:1.05!important}
 .btn{min-height:64px!important;border-radius:20px!important;font-size:18px!important;font-weight:850!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v105 · portal cliente vivo ===== */
+.estadoBig{font-family:Fraunces,Georgia,serif;font-size:27px;line-height:1.12;margin:2px 0 4px}
+.progbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 8px}
+.progbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0e7c4a,#34d17f);transition:width .6s ease}
+.upd{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;font-weight:600;margin-top:10px}
+.vivo{width:10px;height:10px;border-radius:50%;background:#1f9d55;flex:none;box-shadow:0 0 0 0 rgba(31,157,85,.5);animation:vivo105 2s infinite}
+@keyframes vivo105{70%{box-shadow:0 0 0 9px rgba(31,157,85,0)}100%{box-shadow:0 0 0 0 rgba(31,157,85,0)}}
+.eqchips{display:flex;flex-wrap:wrap;gap:6px}.eqchips span{background:var(--bg);border-radius:20px;padding:6px 13px;font-size:15px;font-weight:650}
+.contacto{display:grid;gap:8px}.contacto .btn{min-height:56px!important;display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){.vivo{animation:none}.progbar i{transition:none}}
 </style>
 </head>
 <body>
@@ -171,6 +182,28 @@ async function api(a, args, post){
   const j = await r.json(); if(!j.ok) throw new Error(j.e || 'Error'); return j.r;
 }
 const PASOS = [['preparando','Preparando el material','En nuestro almacén'],['cargado','Material cargado','Listo para salir'],['camino','De camino','Salida'],['montando','Montando','Llegada'],['montado','Montaje terminado','Todo listo para tu evento'],['terminado','Evento terminado','Material recogido']];
+/* v105 · portal vivo: progreso y contacto solo si el backend manda los datos (nada inventado) */
+function progreso105(estado){
+  const i = PASOS.findIndex(p => p[0] === estado);
+  return { i, pct: i < 0 ? 0 : Math.round(i / (PASOS.length - 1) * 100),
+    actual: i >= 0 ? PASOS[i][1] : '', siguiente: i >= 0 && i < PASOS.length - 1 ? PASOS[i+1][1] : '' };
+}
+function contacto105(D){
+  const c = (D && typeof D.contacto === 'object' && D.contacto) || {};
+  const tel = String((D && (D.telefono || D.tel)) || c.telefono || c.tel || '').replace(/[^\d+]/g, '');
+  const wa = String((D && D.whatsapp) || c.whatsapp || '').replace(/\D/g, '');
+  const mail = String((D && D.email) || c.email || '').trim();
+  const out = [];
+  if (/^\+?\d{9,15}$/.test(tel)) out.push({ tipo:'Llamar', href:'tel:' + tel, txt: tel });
+  if (/^\d{9,15}$/.test(wa)) out.push({ tipo:'WhatsApp', href:'https://wa.me/' + wa, txt: '+' + wa });
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) out.push({ tipo:'Email', href:'mailto:' + mail, txt: mail });
+  return out;
+}
+let ultimoOk = null;
+function pintarUpd(msg){
+  const el = $('#updTxt'); if (!el) return;
+  el.textContent = msg || (ultimoOk ? 'Actualizado a las ' + ultimoOk + (D && D.estado !== 'terminado' ? ' · se actualiza solo' : '') : '');
+}
 function pinta(){
   const i = PASOS.findIndex(p => p[0] === D.estado);
   const hora = { camino: D.salida, montando: D.llegada, montado: D.finMontaje || D.firmaHora };
@@ -181,26 +214,32 @@ function pinta(){
     : (i >= 4 ? `<div class="card center" id="valBox"><div class="lbl">¿Qué tal ha ido?</div><p class="mut" style="margin:0">Tu opinión nos ayuda a mejorar.</p>
         <div class="stars">${[1,2,3,4,5].map(n=>`<button aria-label="${n} estrellas" onclick="estrella(${n})">★</button>`).join('')}</div>
         <textarea id="com" placeholder="Cuéntanos algo (opcional)"></textarea><button class="btn" id="valBtn" onclick="valorar()" disabled>Enviar valoración</button></div>` : '');
+  const pr = progreso105(D.estado), ct = contacto105(D);
   $('#app').innerHTML = `
+    <div class="card"><div class="lbl">Estado de tu evento</div><div class="estadoBig">${esc(pr.actual || 'En preparación')}</div>${pr.siguiente?`<div class="mut">Siguiente paso: ${esc(pr.siguiente)}</div>`:''}<div class="progbar" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del montaje"><i style="width:${pr.pct}%"></i></div><div class="upd"><span class="vivo"></span><span id="updTxt"></span></div></div>
     <div class="card"><div class="lbl">Estado</div><ul class="tl">${PASOS.map((p,n)=>`<li class="${n<i||(n===i&&n===PASOS.length-1)?'ok':n===i?'now':''}"><span class="dot">${n<i||(n===i&&n===PASOS.length-1)?'✓':''}</span><span><b>${p[1]}</b><small>${n<=i && hora[p[0]] ? p[2] + ' · ' + esc(hora[p[0]]) : n===i ? p[2] : ''}</small></span></li>`).join('')}</ul></div>
     ${D.firma ? `<div class="card"><div class="lbl">Albarán de entrega</div><p style="margin:0 0 12px">Firmado por <b>${esc(D.firma)}</b>${D.firmaHora?' · '+esc(D.firmaHora):''}.</p><button class="btn gold" id="albBtn" onclick="albaran('entrega',this)">Descargar albarán (PDF)</button></div>` : ''}
     ${D.recogida ? `<div class="card"><div class="lbl">Albarán de recogida</div><p style="margin:0 0 12px">Firmado por <b>${esc(D.recogida)}</b>${D.recogidaHora?' · '+esc(D.recogidaHora):''}.</p><button class="btn gold" onclick="albaran('recogida',this)">Descargar recogida (PDF)</button></div>` : ''}
     ${D.dossier ? `<div class="card"><div class="lbl">Dossier de tu evento</div><p style="margin:0 0 12px">Fotos del montaje, el día y el material, en un PDF para guardar.</p><button class="btn" onclick="dossier(this)">Descargar dossier (PDF)</button></div>` : ''}
+    <div id="eq"></div>
+    ${ct.length?`<div class="card"><div class="lbl">Contacto durante el evento</div><div class="contacto">${ct.map(x=>`<a class="btn gold" href="${esc(x.href)}" ${x.tipo==='WhatsApp'?'target="_blank" rel="noopener"':''}>${esc(x.tipo)} · ${esc(x.txt)}</a>`).join('')}</div></div>`:''}
     <div id="inf"></div>
     ${val}
     <div class="card"><div class="lbl">Material confirmado (${D.material.length})</div>${D.material.map(m=>`<div class="mat"><span class="q">${esc(m.cant)}</span><span>${esc(m.material)}</span></div>`).join('')}</div>
     <footer>Dreamscape Events &amp; Productions · <a href="https://eventsandproductionsap.com" target="_blank" rel="noopener">eventsandproductionsap.com</a></footer>`;
+  pintarUpd();
 }
 async function informe(){
-  if(!['montado','terminado'].includes(D.estado)) return;
   try{
     const I = await api('ckInformeCliente', [T]), el = $('#inf'); if(!el) return;
+    const eq = $('#eq');
+    if(eq) eq.innerHTML = (I.equipo && I.equipo.length)
+      ? `<div class="card"><div class="lbl">Tu equipo Dreamscape</div><div class="eqchips">${I.equipo.map(n=>`<span>👤 ${esc(n)}</span>`).join('')}</div></div>` : '';
     const h = (t, v) => v ? `<div><b>${esc(String(v).slice(-5))}</b><small>${t}</small></div>` : '';
     const hs = [h('Llegada', I.llegada), h('Montaje listo', I.finMontaje), h('Recogida', I.vuelta)].join('');
-    if(!I.fotos.length && !hs && !I.equipo.length) return;
+    if(!I.fotos.length && !hs) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="card inf"><div class="lbl">Informe de tu evento</div>
       ${hs ? `<div class="hr">${hs}</div>` : ''}
-      ${I.equipo.length ? `<div class="eq">${I.equipo.map(n=>`<span>👤 ${esc(n)}</span>`).join('')}</div>` : ''}
       ${I.fotos.length ? `<div class="fg">${I.fotos.map(f=>`<img loading="lazy" decoding="async" src="${escUrl(f)}" alt="Foto del montaje" onclick="verFoto(this.src)">`).join('')}</div>` : ''}</div>`;
   }catch(e){}
 }
@@ -238,9 +277,27 @@ async function albaran(tipo, b){
   }catch(e){ b.textContent = 'No se pudo descargar. Inténtalo de nuevo.'; }
   b.disabled = false;
 }
+/* v105 · vivo: refresco solo cada 45 s y al volver a la pestaña, sin pisar la valoración a medias */
+let refrescando = false;
+async function refrescar(){
+  if(refrescando || !T || document.hidden) return;
+  refrescando = true;
+  try{
+    const nuevo = await api('ckCliente', [T]);
+    const com = $('#com'), texto = com ? com.value : '', foco = com && document.activeElement === com;
+    D = nuevo;
+    ultimoOk = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    pinta(); informe();
+    const com2 = $('#com');
+    if(com2 && texto){ com2.value = texto; if(nota) estrella(nota); if(foco) com2.focus(); }
+  }catch(e){ pintarUpd('Sin conexión · último dato ' + (ultimoOk || '—') + ' · reintentando solo'); }
+  refrescando = false;
+}
+setInterval(() => { if(D && D.estado !== 'terminado') refrescar(); }, 45000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.estado !== 'terminado') refrescar(); });
 (async () => {
   if(!T){ $('#app').innerHTML = '<div class="card center">Este enlace no es válido. Pide uno nuevo a Dreamscape Events.</div>'; return; }
-  try{ D = await api('ckCliente', [T]); pinta(); informe(); }
+  try{ D = await api('ckCliente', [T]); ultimoOk = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' }); pinta(); informe(); }
   catch(e){ $('#app').innerHTML = `<div class="card center">${/conexi|fetch/i.test(e.message)?'No hay conexión. Vuelve a intentarlo en un momento.':'Este enlace no es válido. Pide uno nuevo a Dreamscape Events.'}</div>`; }
 })();
 </script>
