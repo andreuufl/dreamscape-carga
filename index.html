@@ -1472,6 +1472,33 @@ button.ceostep{width:100%;text-align:left;font:inherit;color:inherit;cursor:poin
 .ceoprecio .grande{font-size:34px;font-weight:850;line-height:1.1}
 .ceoprecio.nocerrado{border-color:rgba(255,176,32,.6)}
 .ceoaviso{font-weight:750;color:#b97a06;margin-top:8px}
+
+/* ===== v106 · pasada visual ligera: iconos, microanimaciones, almacén =====
+   Solo presentación. Sin lógica, datos ni backend. Respeta reduced-motion y sol/sala. */
+svg.i{stroke-width:2.15}
+.tabbar button svg{transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s}
+.tabbar button.on svg{transform:translateY(-2px) scale(1.08)}
+.tabbar button:active svg{transform:scale(.9)}
+.card,.hoy,.ceokpi,.almc{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.card[role=button]:active,.cbtns .cb:active,.btn:active,.almbtns .btn:active{transform:scale(.98)}
+.btn svg.i,.cb svg.i,.almbtns svg.i{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.btn:active svg.i,.cb:active svg.i{transform:scale(1.18)}
+.chk{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s}
+.item.on .chk{transform:scale(1.12)}
+.almbar div,.ceobar i,.rbar div{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+/* Almacén aún más legible de lejos */
+.almclock{font-size:52px!important}
+.almc h2{font-size:38px!important}
+.almlst>div{min-height:58px;font-size:19px!important}
+.almlst b{font-size:22px}
+.almbtns .btn{min-height:72px!important;font-size:18px!important}
+.almok{font-size:21px}
+@media(max-width:430px){.almclock{font-size:42px!important}.almc h2{font-size:32px!important}
+ .almbtns{grid-template-columns:1fr}.almbtns .btn{min-height:68px!important}}
+@media(prefers-reduced-motion:reduce){
+ .tabbar button svg,.card,.hoy,.ceokpi,.almc,.btn svg.i,.cb svg.i,.chk,
+ .almbar div,.ceobar i,.rbar div{transition:none}
+ .tabbar button.on svg,.item.on .chk{transform:none}}
 </style>
 </head>
 <body>
