@@ -1434,6 +1434,32 @@ main>*{animation:v103in .5s cubic-bezier(.2,.8,.2,1) both}
 html[data-sol] .hoy.h103,html[data-sol] .almc{background:#fff!important;color:#000!important;border:2px solid #000!important}
 html[data-sol] .hoy.h103 .hev,html[data-sol] .almc h2{color:#000!important}
 
+
+/* ===== v104 · Panel CEO ===== */
+.ceohero{border-radius:26px;padding:22px;color:#fff;background:linear-gradient(145deg,#0a1730,#16294a 55%,#3a2c10);border:1px solid rgba(212,175,55,.45);margin-bottom:14px}
+.ceohero .lbl{letter-spacing:.14em;font-size:12px;font-weight:800;color:#e8c96a}
+.ceohero h2{font-size:34px;line-height:1.05;margin:6px 0}
+.ceosema{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:750}
+.ceodot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 5px rgba(255,255,255,.14)}
+.ceodot.verde{background:#35d07f}.ceodot.ambar{background:#ffb020}.ceodot.rojo{background:#ff5147}
+.ceogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ceokpi{background:var(--glass);border:1px solid var(--glass-b);border-radius:20px;padding:16px;min-width:0}
+.ceokpi small{display:block;color:var(--mut);font-weight:700;font-size:12.5px}
+.ceokpi b{display:block;font-size:27px;line-height:1.1;margin:4px 0;overflow-wrap:anywhere}
+.ceokpi span{color:var(--mut);font-size:13px}
+.ceokpi.mal b{color:var(--bad,#e5484d)}.ceokpi.bien b{color:#1d9d63}
+.ceofun{display:grid;gap:8px}
+.ceostep{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--glass);border:1px solid var(--glass-b);border-radius:16px;padding:13px 15px}
+.ceostep b{font-size:22px}.ceostep small{display:block;color:var(--mut)}
+.ceobar{height:10px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:6px}
+.ceobar i{display:block;height:100%;background:linear-gradient(90deg,#b98a1c,#e8c96a);border-radius:99px}
+.ceomes{display:grid;grid-template-columns:52px 1fr 76px;gap:10px;align-items:center;margin:10px 0;font-size:13.5px}
+.ceomes .doble{display:grid;gap:4px}.ceomes .ceobar{margin:0;height:8px}
+.ceomes .g i{background:#8a94a6}.ceomes .b i{background:#35d07f}
+.ceoleg{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px;font-weight:700}
+.ceoleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:#e8c96a}
+.ceoleg .g i{background:#8a94a6}.ceoleg .b i{background:#35d07f}
+@media (prefers-reduced-motion:reduce){.ceobar i{transition:none}}
 </style>
 </head>
 <body>
@@ -1692,7 +1718,7 @@ function vistaHoy(){
   if(!heroes && prox.length){ hero = heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
   const cargando = !S.presus.length && !S.listo;
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
+    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${esAdmin()?`<button class="card panelbtn" onclick="verCEO()">${ic('chart','s')}<span><b>Panel CEO</b><small>Dinero, embudo, operativa y alertas de un vistazo</small></span>${ic('chev','s')}</button>`:''}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
     ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div><div class="furg lcard rows">${resto.slice(0,5).map(filaBolo).join('')}</div>${resto.length>5?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
     ${!hero && !resto.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}`;
   return `<header class="top">${BRAND}
@@ -3881,6 +3907,7 @@ function abrirMenu(){
     ${it('camera','Fotos del material','verSesionFotos()','Haz las fotos que faltan en un momento')}
     ${it('alert','Averías por equipo','verAverias()','Qué equipos fallan más a menudo')}
     <div class="mgrp">Gestión</div>
+    ${it('chart','Panel CEO','verCEO()','Dinero, embudo, operativa, clientes y alertas')}
     ${it('nav','Panel del día','verPanel()','Quién ha salido, llegado o va con retraso')}
     ${it('alert','Revisión del día','verRevision()','Lo que no cuadra entre el Drive, el Calendar y la app')}
     ${it('box','Ocupación del material','verOcupacion()','Qué días está ocupado cada equipo')}
@@ -6633,7 +6660,7 @@ function render(){
   }
   render0();
 }
-function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen, ceo:vistaCEO }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
@@ -6699,6 +6726,130 @@ async function verSalud99(){
     <button class="btn" style="margin-top:12px" onclick="exportFacturacion2027()">Descargar CSV 2027</button>
     <button class="btn sec2" style="margin-top:8px" onclick="verCopias()">Copias de seguridad</button>`);
 }
+
+/* ===== v104 · Panel CEO (solo admin, datos reales o «sin datos») ===== */
+function datosCEO(presus, cobros, resumenes, recogidas, ahora){
+  ahora = ahora || Date.now();
+  presus = presus || []; cobros = cobros || []; resumenes = (resumenes || []).filter(Boolean); recogidas = recogidas || [];
+  const mes = resumenes[resumenes.length - 1] || null;
+  const impPorNum = {};
+  resumenes.forEach(r => (r.bolos || []).forEach(b => { if (b.importe) impPorNum[b.num] = b.importe; }));
+  const sumaImp = l => l.reduce((a,c) => a + (impPorNum[c.num] || 0), 0);
+  const conImp = l => l.filter(c => impPorNum[c.num]).length;
+  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado);
+  const porCobrar = cobros.filter(c => c.facturado && !c.cobrado);
+  const vencidos = porCobrar.filter(c => c.facturadoTs && (ahora - c.facturadoTs) > 30*864e5);
+  const cobrados = cobros.filter(c => c.cobrado);
+  const facturados = cobros.filter(c => c.facturado);
+  const rent = (mes && mes.rentabilidad) || [];
+  const impRent = rent.reduce((a,x) => a + (x.importe || 0), 0);
+  const margenReal = rent.reduce((a,x) => a + (x.margen || 0), 0);
+  const bolosMes = mes ? (mes.bolos || []) : [];
+  const conImporte = bolosMes.filter(b => b.importe);
+  const prox14 = presus.filter(p => !p.cerrado && !p.archivado && p.ts && p.ts >= ahora - 864e5 && p.ts < ahora + 14*864e5);
+  const sinEquipo = prox14.filter(p => !(p.tecnicos || []).length);
+  const recPend = recogidas.filter(t => !t.hecho);
+  const recSin = recPend.filter(t => !t.resp);
+  const horasMes = mes ? Object.values(mes.horas || {}).reduce((a,v) => a + (Number(v) || 0), 0) : 0;
+  const pct = (a,b) => b ? Math.round(a / b * 100) : null;
+  const margenPct = impRent ? Math.round(margenReal / impRent * 1000) / 10 : null;
+  const motivos = [];
+  if (vencidos.length) motivos.push(vencidos.length + ' cobro(s) vencido(s) +30 días');
+  if (margenPct != null && margenPct < 20) motivos.push('margen real del mes bajo (' + margenPct + '%)');
+  if (sinFacturar.length) motivos.push(sinFacturar.length + ' bolo(s) sin facturar');
+  if (sinEquipo.length) motivos.push(sinEquipo.length + ' bolo(s) próximos sin equipo');
+  if (recSin.length) motivos.push(recSin.length + ' recogida(s) sin asignar');
+  const semaforo = (vencidos.length || (margenPct != null && margenPct < 20)) ? 'rojo'
+    : (sinFacturar.length || sinEquipo.length || recSin.length || (margenPct != null && margenPct < 40)) ? 'ambar' : 'verde';
+  const top = bolosMes.filter(b => b.importe).sort((a,b) => b.importe - a.importe).slice(0,5);
+  return { mes, presupuestado: mes ? (mes.facturado || 0) : null, beneficio: mes ? (mes.beneficio || 0) : null,
+    gastos: mes ? (mes.totalGastos || 0) : null, margenReal: rent.length ? margenReal : null, margenPct,
+    bolosMes: bolosMes.length, ticket: conImporte.length ? Math.round(conImporte.reduce((a,b)=>a+b.importe,0) / conImporte.length) : null,
+    sinFacturar, porCobrar, vencidos, cobrados, facturados,
+    impPorCobrar: conImp(porCobrar) ? sumaImp(porCobrar) : null, impPorCobrarN: conImp(porCobrar),
+    impSinFacturar: conImp(sinFacturar) ? sumaImp(sinFacturar) : null, impSinFacturarN: conImp(sinFacturar),
+    embudo: { registrados: presus.length, proximos: presus.filter(p=>!p.cerrado && !p.archivado).length,
+      finalizados: cobros.filter(c=>c.cerrado).length, facturados: facturados.length, cobrados: cobrados.length,
+      convFact: pct(facturados.length, cobros.filter(c=>c.cerrado).length), convCobro: pct(cobrados.length, facturados.length) },
+    prox14, sinEquipo, recPend, recSin, horasMes, semaforo, motivos, top,
+    meses: resumenes.map(r => ({ mes: r.mes, presupuestado: r.facturado || 0, beneficio: r.beneficio || 0, gastos: r.totalGastos || 0, bolos: (r.bolos||[]).length })) };
+}
+async function verCEO(){
+  if(!esAdmin()) return;
+  S.vista = 'ceo'; S.ceo = S.ceo || { cargando:true }; render(); window.scrollTo(0,0);
+  try{
+    const meses = []; const hoy = new Date();
+    for(let i=5;i>=0;i--){ const d = new Date(hoy.getFullYear(), hoy.getMonth()-i, 1); meses.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+    const [resumenes, cobros] = await Promise.all([
+      Promise.all(meses.map(m => call('ckResumen', m).catch(()=>null))),
+      call('ckCobros').catch(()=>S.cobros || [])]);
+    S.cobros = cobros || [];
+    if(!S.recogidas || !S.recogidas.length) await cargarRecogidas().catch(()=>{});
+    S.ceo = { datos: datosCEO(S.presus, S.cobros, resumenes, S.recogidas) };
+  }catch(e){ S.ceo = { error: e.message }; }
+  if(S.vista==='ceo') render();
+}
+function vistaCEO(){
+  if(!esAdmin()) return `<main><div class="empty">Solo administrador.</div></main>`;
+  const c = S.ceo || {}, d = c.datos;
+  const sd = '<span>sin datos</span>';
+  let body;
+  if(c.cargando && !d) body = `<div class="loading"><div class="spin"></div>Calculando números…</div>`;
+  else if(c.error && !d) body = `<div class="empty">${esc(c.error)}</div>`;
+  else {
+    const av = avisos99(S.presus), conf = conflictosEquipo99(S.presus);
+    const alertas = []
+      .concat(d.vencidos.map(x=>({t:'Cobro vencido +30 días: '+(x.evento||x.num), f:"verCobros()"})))
+      .concat(d.sinFacturar.map(x=>({t:'Sin facturar: '+(x.evento||x.num), f:"verCobros()"})))
+      .concat(d.sinEquipo.map(p=>({t:'Sin equipo: '+nombreVisible(p.evento,p.lugar), f:"abrir('"+esc(p.num)+"')"})))
+      .concat(conf.map(x=>({t:x.persona+' tiene '+x.bolos.length+' bolos el '+x.dia, f:"irTab('equipo')"})))
+      .concat(av.map(a=>({t:a.txt, f:"abrir('"+esc(a.num)+"')"})));
+    const maxMes = Math.max(1, ...d.meses.map(m=>Math.max(m.presupuestado, m.gastos, Math.abs(m.beneficio))));
+    const mesTxt = m => { const [y,mm] = String(m||'').split('-'); return mm ? new Date(+y,+mm-1,1).toLocaleDateString('es-ES',{month:'short'}) : m; };
+    const paso = (t,n,sub) => `<div class="ceostep"><div><small>${t}</small><span>${sub||''}</span></div><b>${n}</b></div>`;
+    body = `
+    <section class="ceohero"><div class="lbl">PANEL CEO · ESTE MES</div>
+      <h2>${d.presupuestado!=null?eur(d.presupuestado):'sin datos'}</h2>
+      <div>presupuestado en ${d.bolosMes} bolo(s) · ticket medio ${d.ticket!=null?eur(d.ticket):'sin datos'}</div>
+      <div class="ceosema"><span class="ceodot ${d.semaforo}"></span><span>${d.semaforo==='verde'?'Va bien':d.semaforo==='ambar'?'Ojo, hay cosas a vigilar':'Atención, hay que actuar'}${d.motivos.length?' · '+esc(d.motivos.join(' · ')):''}</span></div>
+    </section>
+    <div class="sec">Dinero</div>
+    <div class="ceogrid">
+      <div class="ceokpi"><small>Beneficio (Drive)</small><b>${d.beneficio!=null?eur(d.beneficio):'sin datos'}</b><span>columna beneficio de Bolos</span></div>
+      <div class="ceokpi ${d.margenPct!=null&&d.margenPct<20?'mal':d.margenPct!=null&&d.margenPct>=40?'bien':''}"><small>Margen real</small><b>${d.margenReal!=null?eur(d.margenReal):'sin datos'}</b><span>${d.margenPct!=null?d.margenPct+'% tras gastos/horas apuntados':'sin rentabilidad calculable'}</span></div>
+      <div class="ceokpi"><small>Gastos del mes</small><b>${d.gastos!=null?eur(d.gastos):'sin datos'}</b><span>apuntados en la app</span></div>
+      <div class="ceokpi ${d.vencidos.length?'mal':''}"><small>Por cobrar</small><b>${d.impPorCobrar!=null?eur(d.impPorCobrar):d.porCobrar.length+' factura(s)'}</b><span>${d.porCobrar.length} por cobrar · ${d.vencidos.length} vencida(s) +30 días${d.impPorCobrar!=null&&d.impPorCobrarN<d.porCobrar.length?' · importe de '+d.impPorCobrarN+' con dato':''}</span></div>
+      <div class="ceokpi ${d.sinFacturar.length?'mal':''}"><small>Sin facturar</small><b>${d.impSinFacturar!=null?eur(d.impSinFacturar):d.sinFacturar.length+' bolo(s)'}</b><span>${d.sinFacturar.length} bolo(s) finalizado(s) sin factura</span></div>
+      <div class="ceokpi"><small>Cobrados</small><b>${d.cobrados.length}</b><span>de ${d.facturados.length} facturado(s)</span></div>
+    </div>
+    <div class="sec">Embudo</div>
+    <div class="ceofun">
+      ${paso('Leads','sin datos','la app no registra leads ni origen')}
+      ${paso('Bolos registrados',d.embudo.registrados,d.embudo.proximos+' próximos')}
+      ${paso('Finalizados',d.embudo.finalizados,'listos para facturar')}
+      ${paso('Facturados',d.embudo.facturados,d.embudo.convFact!=null?d.embudo.convFact+'% de finalizados':'sin datos')}
+      ${paso('Cobrados',d.embudo.cobrados,d.embudo.convCobro!=null?d.embudo.convCobro+'% de facturados':'sin datos')}
+    </div>
+    <div class="sec">Operativa · próximos 14 días</div>
+    <div class="ceogrid">
+      <div class="ceokpi"><small>Bolos próximos</small><b>${d.prox14.length}</b><span>${d.sinEquipo.length} sin equipo asignado</span></div>
+      <div class="ceokpi"><small>Subarriendo / recogidas</small><b>${d.recPend.length}</b><span>${d.recSin.length} sin asignar</span></div>
+      <div class="ceokpi"><small>Horas apuntadas (mes)</small><b>${d.horasMes?Math.round(d.horasMes*10)/10+' h':'sin datos'}</b><span>horas extra: sin datos por día en este resumen</span></div>
+      <div class="ceokpi ${conf.length?'mal':''}"><small>Conflictos equipo</small><b>${conf.length}</b><span>misma persona, 2 bolos/día</span></div>
+    </div>
+    <div class="sec">Últimos 6 meses</div>
+    <div class="furg"><div class="ceoleg"><span><i></i>Presupuestado</span><span class="g"><i></i>Gastos</span><span class="b"><i></i>Beneficio</span></div>
+    ${d.meses.map(m=>`<div class="ceomes"><span>${esc(mesTxt(m.mes))}<br><small>${m.bolos} bolos</small></span><span class="doble"><span class="ceobar"><i style="width:${Math.round(m.presupuestado/maxMes*100)}%"></i></span><span class="ceobar g"><i style="width:${Math.round(m.gastos/maxMes*100)}%"></i></span><span class="ceobar b"><i style="width:${Math.round(Math.abs(m.beneficio)/maxMes*100)}%"></i></span></span><b>${eur(m.presupuestado)}</b></div>`).join('')}</div>
+    <div class="sec">Clientes / ticket</div>
+    <div class="furg">${d.top.length?d.top.map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="num">${esc(b.num)}</span><b>${eur(b.importe)}</b></div><div class="ev">${esc(nombreVisible(b.evento,b.lugar))}</div><div class="meta">${esc(b.estado||b.montaje||'')}</div></button>`).join(''):'<div class="meta">sin datos de importes este mes</div>'}
+    <div class="meta" style="margin-top:8px">Cliente y origen (web/Instagram/prospección): sin datos en la app todavía.</div></div>
+    <div class="sec">Alertas (${alertas.length})</div>
+    ${alertas.length?alertas.slice(0,12).map(a=>`<button class="card alerta" onclick="${a.f}"><b>${ic('alert','s')} ${esc(a.t)}</b></button>`).join(''):'<div class="empty sm">'+ic('check')+'<div>Sin alertas. 👍</div></div>'}
+    <div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="verCobros()">Facturas</button><button class="btn sec2" onclick="verResumen()">Resumen del mes</button></div>`;
+  }
+  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Panel CEO<span class="sync" id="dot"></span></h1><button class="ref" onclick="S.ceo=null;verCEO()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+}
+
 </script>
 </body>
 </html>
