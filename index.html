@@ -1369,6 +1369,28 @@ let SALIDAS = {}; try{ SALIDAS = JSON.parse(localStorage.getItem('ck_salidas')||
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* URL segura para src/href/fondos: solo data:image, http(s) y blob; el resto se descarta */
+
+/* v102 · Nombres visibles cortos: nunca razón social completa en tarjetas/detalle.
+   Solo presentación; los datos de Drive/backend no se tocan. */
+function nombreVisible(evento, lugar){
+  const ev = String(evento||'').trim(), lug = String(lugar||'');
+  const todo = (ev+' '+lug).toLowerCase();
+  if(/candlelight|eventos singulares/.test(todo)){
+    if(/petit palau|palau de la m[uú]sica/.test(todo)) return 'CANDLELIGHT - PETIT PALAU';
+    if(/tarragona|seminari|\btgn\b/.test(todo)) return 'CANDLELIGHT - TGN';
+    if(/barcelona|parroquia|sant francesc|san francisco|\bbcn\b/.test(todo)) return 'CANDLELIGHT - BCN';
+    const m = ev.match(/candlelight\s*[-–]\s*([^-·]+)/i);
+    const cola = m ? m[1].trim() : '';
+    if(cola && !/concerts?|eventos singulares/i.test(cola)) return 'CANDLELIGHT - '+cola.toUpperCase();
+    const ciudad = lug.split(',').map(x=>x.trim()).filter(Boolean).pop();
+    return 'CANDLELIGHT'+(ciudad ? ' - '+ciudad.toUpperCase() : '');
+  }
+  let t = ev.split(/\s*·\s*/)[0].trim();
+  t = t.replace(/,?\s*(s\.?\s?l\.?\s?u\.?|s\.?\s?l\.?|s\.?\s?a\.?|s\.?\s?c\.?\s?p\.?)\s*$/i,'').trim();
+  return t || ev;
+}
+function normalizarPresus(l){ (l||[]).forEach(p=>{ if(p && p.evento && !p.eventoOrig){ p.eventoOrig=p.evento; } if(p) p.evento=nombreVisible(p.eventoOrig||p.evento, p.lugar); }); return l; }
+
 const escUrl = u => { const t = String(u ?? '').trim(); return /^(data:image\/|https?:\/\/|blob:)/i.test(t) ? esc(t) : ''; };
 /* Numeración por año: ID interno «2027-01», visible configurable ('01' por defecto, '01/27' si NUM_FMT='anio') */
 const NUM_FMT = (()=>{ try{ return localStorage.getItem('ck_num_fmt') || 'corto'; }catch(e){ return 'corto'; } })();
@@ -1523,9 +1545,9 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
 /* ---------- LISTA ---------- */
 async function cargarLista(){
   S.vista='lista'; S.num=null;
-  if(!S.presus.length){ const c = cacheGet('ckPresupuestos[]'); if(c && c.length){ S.presus = c; S.listo = true; } }
+  if(!S.presus.length){ const c = cacheGet('ckPresupuestos[]'); if(c && c.length){ S.presus = normalizarPresus(c); S.listo = true; } }
   render(); ocultarSplash();
-  try{ S.presus = await call('ckPresupuestos'); }catch(e){ if(!S.presus.length) toast('Error: '+e.message); }
+  try{ S.presus = normalizarPresus(await call('ckPresupuestos')); }catch(e){ if(!S.presus.length) toast('Error: '+e.message); }
   S.listo = true;
   if(S.vista==='lista') render();
   ocultarSplash();
@@ -1539,7 +1561,7 @@ function filtrados(){
   const lim = hoy.getTime() - 3*864e5;
   let l = S.presus.slice();
   if(S.filtro==='prox') l = l.filter(p => !terminado(p) && (!p.ts || p.ts >= lim || p.cargados > p.devueltos));
-  if(S.q){ const q=S.q.toLowerCase(); l = l.filter(p => (p.num+' '+p.evento+' '+(p.lugar||'')).toLowerCase().includes(q)); }
+  if(S.q){ const q=S.q.toLowerCase(); l = l.filter(p => (p.num+' '+p.evento+' '+(p.eventoOrig||'')+' '+(p.lugar||'')).toLowerCase().includes(q)); }
   l.sort((a,b)=> S.filtro==='prox' ? (a.ts||9e15)-(b.ts||9e15) : (b.ts||0)-(a.ts||0));
   return l;
 }
@@ -1548,14 +1570,14 @@ function tarjetaBolo(p){
   const [ec, et] = estadoBolo(p), pt = portada(p.num);
   return `<div class="card est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(&quot;${escUrl(pt)}&quot;)"></div>`:''}
     <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
-    <div class="ev">${esc(p.evento)}</div>
+    <div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>
     ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="bars">
       <div class="bar"><small><span>${ic('truck','xs')} Carga</span><b>${p.cargados}/${p.total}</b></small><div class="track"><div class="fill" style="width:${pc}%"></div></div></div>
       <div class="bar"><small><span>${ic('home','xs')} Vuelta</span><b>${p.devueltos}/${p.total}</b></small><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div>
     </div>`}
     <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div>`;
 }
-function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(x.evento)} · ${x.n} artículos</div></button>`).join(''); }
+function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))} · ${x.n} artículos</div></button>`).join(''); }
 function vistaLista(){
   if((S.tab||'hoy')==='hoy') return vistaHoy();
   if(S.tab==='logi' && esAdmin()) return vistaLogistica();
@@ -1608,7 +1630,7 @@ function cargarInvitaciones(l){
 function chipInv(t){ const v = INV_TXT[(S.inv||{})[claveInv(t)]]; if(!v) return ''; const corto = { YES:'Aceptada', NO:'No puede', MAYBE:'Quizás', INVITED:'Sin responder', SIN_CORREO:'Sin correo' }[(S.inv||{})[claveInv(t)]]; return `<span class="sqst ${v[0]}">${v[0]==='ok'?ic('check','xs'):''}${esc(corto)}</span>`; }
 function filaTarea(t){
   const i = (S.recogidas||[]).indexOf(t), ts = tsTarea(t), tarde = ts != null && ts < diaDe(Date.now()), r = respDe(t);
-  return `<div class="ltask ${tarde?'tarde':''}"><button class="lmain" onclick="abrirTarea(${i})"><span class="sqic ${t.fase}">${ic(t.fase==='rec'?'box':'refresh','s')}</span><span class="sqtx"><b>${esc(tareaTitulo(t))}</b><small>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''} · ${esc(t.evento||t.num)}</small>
+  return `<div class="ltask ${tarde?'tarde':''}"><button class="lmain" onclick="abrirTarea(${i})"><span class="sqic ${t.fase}">${ic(t.fase==='rec'?'box':'refresh','s')}</span><span class="sqtx"><b>${esc(tareaTitulo(t))}</b><small>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''} · ${esc(nombreVisible(t.evento,t.lugar)||t.num)}</small>
     <span class="lres">${r ? `<span class="who">${ic('user','xs')} ${esc(r)}</span>${chipInv(t)}` : '<span class="sqst pend">Sin asignar</span>'}${tarde?'<span class="sqst no">Atrasada</span>':''}</span></span></button>
     ${esAdmin() ? `<button class="lasg" onclick="abrirAsignarSq('${esc(t.num)}','${esc(t.id)}','${t.fase}')">${r?'Cambiar':'Asignar'}</button>` : ''}</div>`;
 }
@@ -1637,7 +1659,7 @@ function vistaEquipo(){
   const tareas = misRecogidas().filter(t=>!t.hecho);
   cargarInvitaciones(tareas.filter(t=>t.resp)); cargarConvocatorias(bolos.map(b=>b.num));
   const fila = p => { const tec = p.tecnicos || [], iso = fechaISO(p.ts), choque = tec.filter(n => (nd[n]||[]).includes(iso));
-    return `<button class="card ebolo" onclick="abrir('${esc(p.num)}')"><div class="top"><span class="date">${esc(p.montaje||'')}</span>${tec.length?'':'<span class="sqst no">Sin equipo</span>'}</div><div class="ev">${esc(p.evento)}</div>
+    return `<button class="card ebolo" onclick="abrir('${esc(p.num)}')"><div class="top"><span class="date">${esc(p.montaje||'')}</span>${tec.length?'':'<span class="sqst no">Sin equipo</span>'}</div><div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>
       <div class="chipsr">${tec.map(n=>{ const c = estConv(p.num, n); return `<span class="pchip ${choque.includes(n)?'mal':c[0]}"><i>${esc(iniciales(n))}</i>${esc(n.split(' ')[0])}${c[1]?`<em>${c[1]}</em>`:''}</span>`; }).join('')}</div>${choque.length?`<div class="meta inc" style="margin-top:6px">${ic('alert','xs')} ${esc(choque.join(', '))} ${choque.length>1?'marcaron':'marcó'} que no puede ese día</div>`:''}</button>`; };
   const gente = equipoAsig();
   const persona = p => { const mis = tareas.filter(t=>respDe(t)===p.nombre), nb = bolos.filter(b=>(b.tecnicos||[]).includes(p.nombre)).length, no = (nd[p.nombre]||[]).filter(d=>d>=fechaISO(hoy) && d<fechaISO(fin));
@@ -1676,7 +1698,7 @@ function cuandoTarea(t){ const ts = tsTarea(t), hoy = diaDe(Date.now()); if(ts =
 function bannerTarea(t){
   const i = (S.recogidas||[]).indexOf(t), c = cuandoTarea(t), furgo = t.tipo==='furgo';
   const que = t.fase==='rec' ? (furgo ? 'recoger la furgoneta' : 'ir a buscar material') : (furgo ? 'devolver la furgoneta' : 'devolver material');
-  return `<button class="rbanner ${c==='Atrasada'?'tarde':c==='Hoy'?'hoy':''}" onclick="abrirTarea(${i})"><span class="rbic">${ic(t.fase==='rec'?'truck':'refresh')}</span><span class="rbtx"><small>${esc(c.toUpperCase())}${t.hora?' · '+esc(t.hora):''}${t.resp?'':' · sin asignar'}</small><b>${c==='Atrasada'?'Pendiente: ':'Tienes que '}${esc(que)}${t.prov?' en '+esc(t.prov):''}</b><em>${esc(t.que||'')}${t.que?' · ':''}${esc(t.evento||t.num)}</em></span>${ic('chev','s')}</button>`;
+  return `<button class="rbanner ${c==='Atrasada'?'tarde':c==='Hoy'?'hoy':''}" onclick="abrirTarea(${i})"><span class="rbic">${ic(t.fase==='rec'?'truck':'refresh')}</span><span class="rbtx"><small>${esc(c.toUpperCase())}${t.hora?' · '+esc(t.hora):''}${t.resp?'':' · sin asignar'}</small><b>${c==='Atrasada'?'Pendiente: ':'Tienes que '}${esc(que)}${t.prov?' en '+esc(t.prov):''}</b><em>${esc(t.que||'')}${t.que?' · ':''}${esc(nombreVisible(t.evento,t.lugar)||t.num)}</em></span>${ic('chev','s')}</button>`;
 }
 function tarjetaRecogidasHoy(){
   const l = misProximasRecogidas(10); if(!l.length) return '';
@@ -1732,7 +1754,7 @@ function vistaHojaRuta(){
   const items = S.hrItems || [], editable = !!(S.bolo && S.bolo.ficha) && !p.archivado && !p.cerrado, nMod = items.filter(i=>cantCambiada(i)).length;
   const desdeLista = S.hrDesde === 'lista';
   const body = !S.bolo ? `<div class="loading"><div class="spin"></div>Cargando la hoja de ruta…</div>` : `
-    <div class="hrhero"><div class="lbl">Hoja de ruta · ${esc(p.num)}</div><h2>${esc(p.evento||'')}</h2><div class="hrdate">${esc(h.fMontaje ? fechaCorta(h.fMontaje) : (p.montaje||''))}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
+    <div class="hrhero"><div class="lbl">Hoja de ruta · ${esc(p.num)}</div><h2>${esc(nombreVisible(p.evento,p.lugar)||'')}</h2><div class="hrdate">${esc(h.fMontaje ? fechaCorta(h.fMontaje) : (p.montaje||''))}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       ${desdeLista && !p.archivado ? `<button class="btn hrgo noprint" onclick="abrir('${esc(p.num)}')">${esc(pasoBolo(p))} ${ic('chev','s')}</button>` : ''}</div>
     ${tl.length ? `<div class="furg hrcard"><div class="top"><b>${ic('today','s')} Horario</b></div><div class="hrtl">${tl.map(x=>`<div class="hrt"><b>${esc(x[1])}</b><span>${x[0]}${x[2]?`<small>${esc(x[2])}</small>`:''}</span></div>`).join('')}</div>${h.notas?`<div class="meta" style="margin-top:8px">${esc(h.notas)}</div>`:''}</div>` : ''}
     <div class="furg hrcard"><div class="top"><b>${ic('pin','s')} Lugar</b>${dir||p.lugar?`<a class="edit noprint" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">${ic('nav','xs')} Cómo llegar</a>`:''}</div>
@@ -1860,7 +1882,7 @@ function vistaOcupacion(){
         <div class="ocg">${['L','M','X','J','V','S','D'].map(x=>`<div class="cdh">${x}</div>`).join('')}${'<div></div>'.repeat(off)}${dias.map(cel).join('')}</div>
         <div class="ocleg"><span class="usa">En uso</span><span class="lleno">Todo el stock</span><span class="mal">Falta</span></div></div>
       <div class="sec sl">Bolos con ${esc(o.material)} <span class="cnt">${o.bolos.length}</span></div>
-      ${o.bolos.length ? o.bolos.map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="date">${new Date(b.ini).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}${b.fin>b.ini?' – '+new Date(b.fin).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''}</span><span class="pill ${st!=null && b.cant>st?'warn':''}">${b.cant} ud.</span></div><div class="ev" style="margin-bottom:0">${esc(b.evento)}</div></button>`).join('') : `<div class="empty sm">${ic('check')}<div>Libre: no está en ningún bolo en los próximos 60 días.</div></div>`}`;
+      ${o.bolos.length ? o.bolos.map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="date">${new Date(b.ini).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}${b.fin>b.ini?' – '+new Date(b.fin).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''}</span><span class="pill ${st!=null && b.cant>st?'warn':''}">${b.cant} ud.</span></div><div class="ev" style="margin-bottom:0">${esc(nombreVisible(b.evento,b.lugar))}</div></button>`).join('') : `<div class="empty sm">${ic('check')}<div>Libre: no está en ningún bolo en los próximos 60 días.</div></div>`}`;
   }
   const cat = (S.catalogo||[]).map(c=>c.nombre).filter(Boolean);
   return `<header><div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Ocupación del material</h1></div>
@@ -1879,7 +1901,7 @@ async function verAlmacen(){
 }
 function bolosAlmacen(){ const hoy = diaDe(Date.now()), man = hoy + 864e5; return (S.presus||[]).filter(p => !p.cerrado && rangoBolo(p)[0] != null && rangoBolo(p)[0] >= hoy && rangoBolo(p)[0] <= man).sort((a,b)=>rangoBolo(a)[0]-rangoBolo(b)[0]); }
 async function refrescarAlmacen(){
-  try{ S.presus = await call('ckPresupuestos') || S.presus; }catch(e){}
+  try{ S.presus = normalizarPresus(await call('ckPresupuestos')) || S.presus; }catch(e){}
   const l = bolosAlmacen().slice(0, 6);
   await Promise.all(l.map(async p => { try{ const [b, m] = await Promise.all([call('ckBolo', p.num), call('ckMaterial', p.num)]); S.alm[p.num] = { b, items: (m||{}).items || [] }; }catch(e){} }));
   S.almT = hora(); if(S.vista==='almacen' && !$('#sheet').classList.contains('open')) render();
@@ -1889,7 +1911,7 @@ function vistaAlmacen(){
   const col = p => { const a = (S.alm||{})[p.num] || {}, b = a.b || {}, f = b.ficha || {}, h = b.horarioB || {}, its = a.items || [];
     const fu = (b.furgonetas||[]).find(x=>x.id===f.furgo) || null, pend = its.filter(i=>!i.cargado), pc = p.total ? Math.round(p.cargados/p.total*100) : 0, esHoy = rangoBolo(p)[0] === hoy;
     return `<div class="almc ${esHoy?'hoy':''}"><div class="almtop"><span class="almdia">${esHoy?'HOY':'MAÑANA'}</span><span class="almh">${esc(f.anticipado ? (h.hMontaje ? 'Montaje ' + h.hMontaje : 'En el lugar') : h.hCarga ? 'Carga ' + h.hCarga : (p.montaje||''))}</span></div>
-      <h2>${esc(p.evento||p.num)}</h2><div class="almsub">${esc(p.num)}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
+      <h2>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</h2><div class="almsub">${esc(p.num)}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       <div class="almrow">${fu&&fu.matricula?`<span class="plate">${esc(fu.matricula)}</span>`:'<span class="almsin">Sin furgoneta</span>'}<span class="almeq">${ic('users','s')} ${esc((f.tecnicos||p.tecnicos||[]).join(', ') || 'Sin equipo')}</span></div>
       <div class="almbar"><div style="width:${pc}%"></div></div><div class="almpc"><b>${p.cargados||0}/${p.total||0}</b> cargado · ${pc}%</div>
       ${f.anticipado ? `<div class="almok">${ic('check')} Material ya en el lugar</div>` : a.items ? (pend.length ? `<div class="almlst">${pend.slice(0,14).map(i=>`<div><b>${esc(cantEf(i, f))}</b><span>${esc(i.material)}</span></div>`).join('')}${pend.length>14?`<div class="almmas">y ${pend.length-14} más</div>`:''}</div>` : `<div class="almok">${ic('check')} Todo cargado</div>`) : '<div class="almsub">Cargando material…</div>'}</div>`; };
@@ -2126,7 +2148,7 @@ function vistaDet(){
       <div class="sub hnum">${esc(p.num)}${p.montaje?'<br>'+esc(p.montaje):''}</div>
       <button class="ref urg" onclick="abrirUrgente()" aria-label="Problema urgente">${ic('alert')}</button><button class="ref" onclick="abrirMas()" aria-label="Más opciones del bolo">${ic('more')}</button>
       <button class="ref" onclick="abrir(S.num,true)" aria-label="Actualizar">${ic('refresh')}</button></div>
-    <div class="htrow"><h1 class="htit">${esc(p.evento||p.num)}<span class="sync" id="dot"></span></h1>${tot && !soloT ? anilloPaso(pctBoloDet(tot), 100) : ''}</div>
+    <div class="htrow"><h1 class="htit">${esc(nombreVisible(p.evento,p.lugar)||p.num)}<span class="sync" id="dot"></span></h1>${tot && !soloT ? anilloPaso(pctBoloDet(tot), 100) : ''}</div>
     ${tot && !soloT ? stepper(tot) : ''}
   </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaFinalizar(p)}${tarjetaAnticipado()}${dockBolo(p)}${body}</main>${foot}`;
 }
@@ -2583,7 +2605,7 @@ function tarjetaRecogidas(){
   const hoyT = diaDe(Date.now());
   const l = misRecogidas().filter(t=>!t.hecho && tsTarea(t) === hoyT); if(!l.length) return '';
   const fila = (t) => { const i = (S.recogidas||[]).indexOf(t); const d = (String(t.fecha).match(/^(\d{2})\/(\d{2})\/(\d{4})$/)||[]); const ts = d.length ? new Date(+d[3], +d[2]-1, +d[1]).getTime() : null; const tarde = ts != null && ts < hoyT;
-    return `<button class="sqtask ${t.fase} ${tarde?'tarde':''}" onclick="abrirTarea(${i})"><span class="sqic">${ic(t.fase==='rec'?'box':'refresh','s')}</span><span class="sqtx"><b>${esc(tareaTitulo(t))}</b><small>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''} · ${esc(t.evento||t.num)}</small>${t.resp?`<small class="sqresp">${ic('user','xs')} ${esc(String(t.resp).split(' · ').pop())}</small>`:'<small class="sqlibre">Sin asignar · tócala para aceptarla</small>'}</span>${tarde?'<span class="sqtag">Atrasada</span>':''}</button>`; };
+    return `<button class="sqtask ${t.fase} ${tarde?'tarde':''}" onclick="abrirTarea(${i})"><span class="sqic">${ic(t.fase==='rec'?'box':'refresh','s')}</span><span class="sqtx"><b>${esc(tareaTitulo(t))}</b><small>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''} · ${esc(nombreVisible(t.evento,t.lugar)||t.num)}</small>${t.resp?`<small class="sqresp">${ic('user','xs')} ${esc(String(t.resp).split(' · ').pop())}</small>`:'<small class="sqlibre">Sin asignar · tócala para aceptarla</small>'}</span>${tarde?'<span class="sqtag">Atrasada</span>':''}</button>`; };
   return `<div class="furg sqcard"><div class="top"><b>${ic('truck','s')} Recogidas y devoluciones</b><span class="meta">${l.length}</span></div>${l.slice(0,8).map(fila).join('')}${l.length>8?`<div class="meta">y ${l.length-8} más</div>`:''}</div>`;
 }
 /* ---------- v50 · Quién va a recoger / devolver (admin) ---------- */
@@ -2680,7 +2702,7 @@ function abrirTareaSq(num, id, fase){
        <input type="file" id="sqFotoIn" accept="image/*" capture="environment" hidden onchange="confirmarTareaSq(this,'${esc(num)}','${esc(id)}','${fase}')">
        <button class="link" style="padding:10px 0 0" onclick="confirmarTareaSq(null,'${esc(num)}','${esc(id)}','${fase}')">Confirmar sin foto</button>`;
   abrirSheet(`<h3>${ic(fase==='rec'?'box':'refresh')} ${esc(tareaTitulo(t))}</h3>
-    <div class="meta" style="margin-bottom:10px">Para ${esc(t.evento||num)} · ${esc(num)}</div>
+    <div class="meta" style="margin-bottom:10px">Para ${esc(nombreVisible(t.evento,t.lugar)||num)} · ${esc(num)}</div>
     <div class="hgr2">
       <div><small>Cuándo</small><b>${t.fecha?fechaCorta(t.fecha):'Sin fecha'}${t.hora?' · '+esc(t.hora):''}</b>${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="modificarSq('${esc(num)}','${esc(id)}','${fase}')">${ic('edit','xs')} ${t.hecho ? 'Modificar' : 'Cambiar día y hora'}</button>` : ''}</div>
       <div><small>Proveedor</small><b>${esc(t.prov||'—')}</b>${esAdmin() ? `<button class="link" style="padding:4px 0 0;text-align:left" onclick="editarSubalqDe('${esc(num)}','${esc(id)}')">${ic('edit','xs')} Editar subalquiler</button>` : ''}</div>
@@ -2709,7 +2731,7 @@ function cambiarCuandoSq(num, id, fase){
   const t = datosTarea(num, id, fase) || {};
   const rec = fase==='rec', furgo = t.tipo==='furgo';
   abrirSheet(`<h3>${ic(rec?'box':'refresh')} ${rec ? (furgo?'Cuándo recoger la furgoneta':'Cuándo recoger el material') : (furgo?'Cuándo devolver la furgoneta':'Cuándo devolver el material')}</h3>
-    <div class="meta" style="margin-bottom:12px">${esc(t.prov||'Proveedor')} · ${esc(t.evento||num)}. Se cambia en la app, en el Drive y en el Calendar${t.resp?' de quien va':''}.</div>
+    <div class="meta" style="margin-bottom:12px">${esc(t.prov||'Proveedor')} · ${esc(nombreVisible(t.evento,t.lugar)||num)}. Se cambia en la app, en el Drive y en el Calendar${t.resp?' de quien va':''}.</div>
     <div class="hgrid"><label><small>Día</small><input type="date" id="cqF" value="${aISO(t.fecha)}"></label><label><small>Hora</small><input type="time" id="cqH" value="${esc(t.hora||'')}" step="300"></label></div>
     <div class="row2" style="margin-top:14px"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="cqBtn" onclick="guardarCuandoSq('${esc(num)}','${esc(id)}','${fase}')">Guardar</button></div>`);
 }
@@ -3344,7 +3366,7 @@ function bloqueTecnicos(r){
   const l = S.resTec.tecnicos || [];
   return `<div class="furg"><b>Por técnico</b>${!l.length?'<div class="meta" style="margin-top:8px">Nadie ha trabajado este mes.</div>':''}
     ${l.map((t,i)=>`<details class="tecd" style="margin-top:10px"><summary><b>${esc(t.nombre)}</b><span class="meta">${t.bolos} bolo${t.bolos>1?'s':''} · ${String(t.horas).replace('.',',')} h · ${Math.round(t.km)} km${t.val!=null?' · ★ '+String(t.val).replace('.',','):''}</span></summary>
-      ${t.lista.map(b=>`<div class="meta" style="margin:4px 0 0 4px">${esc(b.num)} · ${esc(b.evento||'')} · ${String(b.horas).replace('.',',')} h · ${Math.round(b.km)} km${b.kmEst?' (aprox.)':''}${b.nota?' · ★ '+b.nota:''}</div>`).join('')}</details>`).join('')}
+      ${t.lista.map(b=>`<div class="meta" style="margin:4px 0 0 4px">${esc(b.num)} · ${esc(nombreVisible(b.evento,b.lugar)||'')} · ${String(b.horas).replace('.',',')} h · ${Math.round(b.km)} km${b.kmEst?' (aprox.)':''}${b.nota?' · ★ '+b.nota:''}</div>`).join('')}</details>`).join('')}
     <div class="meta" style="margin-top:8px;font-size:12px">Horas del fichaje (o del resumen del bolo). Km: los que apunta cada uno o, si no, ida y vuelta desde el almacén (aprox.).</div>
     ${l.length?`<button class="link" style="padding:8px 0 0;text-align:left" onclick="copiar(textoTecnicos())">Copiar resumen para pagar</button>`:''}</div>`;
 }
@@ -3365,7 +3387,7 @@ function tarjetaMismoDia(){
     const txt = x.tipo==='despues' ? `Se monta el ${diaTxt(x.dia)}${h!=null?' a las '+hhmm(h):''}: lo que coincide <b>no hace falta descargarlo en el almacén</b>`
       : x.tipo==='antes' ? `Se desmonta el mismo día${h!=null?' a las '+hhmm(h):''}: parte del material puede venir de allí`
       : `Se monta el mismo día${h!=null?' a las '+hhmm(h):''}: comprobad que hay material para los dos y el orden de carga`;
-    return `<div style="margin-top:8px"><b>${esc(x.num)} · ${esc(x.evento||'')}</b>${x.lugar?`<div class="meta">${esc(destino(x.lugar))}</div>`:''}<div class="meta">${txt}</div>${x.comunes.length?`<div class="meta" style="margin-top:2px">En común (${x.comunes.length}): ${esc(x.comunes.slice(0,8).join(', '))}${x.comunes.length>8?'…':''}</div>`:''}</div>`;
+    return `<div style="margin-top:8px"><b>${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar)||'')}</b>${x.lugar?`<div class="meta">${esc(destino(x.lugar))}</div>`:''}<div class="meta">${txt}</div>${x.comunes.length?`<div class="meta" style="margin-top:2px">En común (${x.comunes.length}): ${esc(x.comunes.slice(0,8).join(', '))}${x.comunes.length>8?'…':''}</div>`:''}</div>`;
   };
   return `<div class="furg" style="border:1.5px solid var(--gold)"><div class="top"><b>${ic('truck','s')} ${vuelta ? 'Este material sale después hacia otro bolo' : 'Otros bolos el mismo día'}</b></div>${sel.map(fila).join('')}</div>`;
 }
@@ -3416,7 +3438,7 @@ async function vigilarFichaje(){
       const fc = (cacheGet('ckBolo'+JSON.stringify([p.num]))||{}).ficha || {}, l = ((fc.fichajes||{})[yo]) || [], ab = l.length && !l[l.length-1].s;
       if(ab) continue;
       try{ localStorage.setItem(clave, '1'); }catch(e){}
-      abrirSheet(`<h3>${ic('clock')} ¿Fichas la entrada?</h3><div class="meta" style="margin-bottom:12px">Estás ${esc(donde)}. Hoy ${fase==='tecnico' ? 'haces de técnico en' : 'tienes el '+fase+' de'} <b>${esc(p.evento||p.num)}</b>.</div>
+      abrirSheet(`<h3>${ic('clock')} ¿Fichas la entrada?</h3><div class="meta" style="margin-bottom:12px">Estás ${esc(donde)}. Hoy ${fase==='tecnico' ? 'haces de técnico en' : 'tienes el '+fase+' de'} <b>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</b>.</div>
         <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Ahora no</button><button class="btn okb" onclick="cerrarSheet();ficharDesdeAviso('${esc(p.num)}','${fase}')">Fichar entrada</button></div>`);
       vib([40,30,40]);
       return;
@@ -3818,7 +3840,7 @@ function heroBolo(p, lbl, cls){
   const paso = pasoBolo(p);
   const pt = portada(p.num);
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
- return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}>${anilloBolo(p)}<div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(p.evento)}</div>
+ return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}>${anilloBolo(p)}<div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
     ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
     ${(p.tecnicos||[]).length?`<div class="htec">${ic('users','xs')} ${esc(p.tecnicos.join(', '))}</div>`:''}
@@ -3837,7 +3859,7 @@ function kpisHoy(){
 function filaBolo(p){
   const m = String(p.montaje||'').match(/(\d{1,2})\/(\d{1,2})/), mes = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
   const dia = String(p.montaje||'').match(/^(\w{3})/);
-  return `<button class="frow2" onclick="abrir('${esc(p.num)}')"><span class="fdate"><small>${m?mes[(+m[2]-1)%12]:''}</small><b>${m?+m[1]:'–'}</b></span><span class="ftx"><b>${esc(p.evento||p.num)}</b><small>${esc([dia?dia[1]:'', p.lugar?destino(p.lugar).split(',')[0]:''].filter(Boolean).join(' · '))}</small></span>${p.total?`<span class="fpc">${p.cargados}/${p.total}</span>`:''}${ic('chev','s')}</button>`;
+  return `<button class="frow2" onclick="abrir('${esc(p.num)}')"><span class="fdate"><small>${m?mes[(+m[2]-1)%12]:''}</small><b>${m?+m[1]:'–'}</b></span><span class="ftx"><b>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</b><small>${esc([dia?dia[1]:'', p.lugar?destino(p.lugar).split(',')[0]:''].filter(Boolean).join(' · '))}</small></span>${p.total?`<span class="fpc">${p.cargados}/${p.total}</span>`:''}${ic('chev','s')}</button>`;
 }
 /* v79 · % de todo el bolo: cada paso (carga, ruta, descarga, montaje, desmontaje, recoger, almacén) cuenta igual; si un paso posterior ya ha empezado, los anteriores cuentan como hechos */
 function pctPasos(d){
@@ -4024,7 +4046,7 @@ function heroTecnico(p, lbl, cls, pt){
   const f = fichaDe(p.num), hoy = diaDe(Date.now()), d = diasLista(p), n = d.indexOf(hoy) + 1;
   const l = ((f.fichajes||{})[yoNombre()]) || [], a = l.length && !l[l.length-1].s ? l[l.length-1] : null, hh = segsDia(l, hoy).reduce((s,x)=>s+horasSeg(x),0);
   const tot = l.reduce((s,x)=>s+horasSeg(x),0);
-  return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(rangoTxt(p))}</div><div class="hev">${esc(p.evento)}</div>
+  return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(rangoTxt(p))}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
     ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
     <div class="hst"><div><span>${n ? (d.length>1 ? 'Día '+n+' de '+d.length : 'Hoy') : 'Solo técnico'}</span><b>${a ? 'Trabajando' : n ? fmtH(hh) : d.length+(d.length>1?' días':' día')}</b></div><div><span>Total del bolo</span><b>${fmtH(tot)}</b></div></div>
     <div class="hbtns"><button class="btn ${a?'salgo':''}" onclick="abrir('${esc(p.num)}')">${ic('clock','s')} ${a ? 'Fichar salida o pausa' : lbl==='HOY' ? 'Fichar entrada' : 'Abrir el bolo'} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div></div>`;
@@ -4196,7 +4218,7 @@ function vistaHistorial(){
     <div class="tiles">${h.stock?`<div class="tile"><b>${esc(h.stock.stock)}</b><span>en stock</span></div>`:''}<div class="tile"><b>${(h.usos||[]).length}</b><span>bolos</span></div><div class="tile ${h.incidencias?'warn':''}"><b>${h.incidencias||0}</b><span>incidencias</span></div></div>
     ${(h.fotos||[]).length?`<div class="sec">Fotos</div><div class="fgrid">${h.fotos.map(f=>`<img loading="lazy" decoding="async" src="${escUrl(f.img)}" alt="${esc(f.num)}">`).join('')}</div>`:''}
     <div class="sec">Bolos</div>
-    ${(h.usos||[]).map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(u.evento)}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds · ${u.devuelto?'Devuelto':u.cargado?'<span class="inc">Fuera del almacén</span>':'Sin cargar'}</div>${u.incidencia?`<div class="meta inc">⚠ ${esc(u.incidencia)}${u.nota?': '+esc(u.nota):''}</div>`:''}</div></div>`).join('') || '<div class="meta">Aún no ha salido en ningún bolo.</div>'}`;
+    ${(h.usos||[]).map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(nombreVisible(u.evento,u.lugar))}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds · ${u.devuelto?'Devuelto':u.cargado?'<span class="inc">Fuera del almacén</span>':'Sin cargar'}</div>${u.incidencia?`<div class="meta inc">⚠ ${esc(u.incidencia)}${u.nota?': '+esc(u.nota):''}</div>`:''}</div></div>`).join('') || '<div class="meta">Aún no ha salido en ningún bolo.</div>'}`;
   return `<header><div class="brand"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>
     <div class="hrow"><button class="back" onclick="volverDeHist()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>${esc(h.nombre||'')}</h1><div class="sub">${esc(h.codigo||'Historial del equipo')}</div></div></div></header><main>${body}</main>`;
 }
@@ -4298,7 +4320,7 @@ function vistaResumen(){
     <div class="furg"><b>Material más usado</b><div style="margin-top:10px">${barras(Object.fromEntries((r.top||[]).map(x=>[x.material,x.cant])), v=>v+' uds')}</div></div>
     ${(r.incidencias||[]).length?`<div class="furg"><b>Incidencias</b>${r.incidencias.map(i=>`<div class="hrow2"><div><b>${esc(i.material)}</b><div class="meta inc">⚠ ${esc(i.incidencia)}${i.nota?': '+esc(i.nota):''} · ${esc(i.num)}</div></div></div>`).join('')}</div>`:''}
     <div class="sec">Bolos del mes</div>
-    ${(r.bolos||[]).map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="num">${esc(b.num)}</span><span class="date">${esc(b.montaje)}</span></div><div class="ev">${esc(b.evento)}</div><div class="meta">${b.importe?eur(b.importe)+' · ':''}${esc(b.cerrado?'Listo para facturar':(b.estado||''))}${b.firma?' · ✍ firmado':''}</div></button>`).join('') || '<div class="meta">No hay bolos este mes.</div>'}`;
+    ${(r.bolos||[]).map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="num">${esc(b.num)}</span><span class="date">${esc(b.montaje)}</span></div><div class="ev">${esc(nombreVisible(b.evento,b.lugar))}</div><div class="meta">${b.importe?eur(b.importe)+' · ':''}${esc(b.cerrado?'Listo para facturar':(b.estado||''))}${b.firma?' · ✍ firmado':''}</div></button>`).join('') || '<div class="meta">No hay bolos este mes.</div>'}`;
   return `<header><div class="brand"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>
     <div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Resumen</h1></div>
     <div class="mesnav"><button onclick="moverMes(-1)" aria-label="Mes anterior">‹</button><b>${esc(nombreMes)}</b><button onclick="moverMes(1)" aria-label="Mes siguiente">›</button></div></header><main>${body}</main>`;
@@ -4334,7 +4356,7 @@ function abrirMas(){
   const it = (ico, t, f, sub) => `<button class="mitem" onclick="${f}"><span class="ic">${ic(ico)}</span><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
   const lista = esLista() && S.items.length;
   const k = KM().k, todoHecho = lista && S.items.every(i=>i[k]);
-  abrirSheet(`<h3>${esc(p.evento||'')}</h3><div class="meta" style="margin-bottom:6px">${esc(p.num||'')}${p.montaje?' · '+esc(p.montaje):''}</div>
+  abrirSheet(`<h3>${esc(nombreVisible(p.evento,p.lugar)||'')}</h3><div class="meta" style="margin-bottom:6px">${esc(p.num||'')}${p.montaje?' · '+esc(p.montaje):''}</div>
     ${lista ? it('checkall', todoHecho ? 'Desmarcar todo' : 'Marcar todo como '+KM().como, `cerrarSheet();todo(${!todoHecho})`, 'Pide confirmación antes de guardar') : ''}
     ${it('msg','Notas del equipo','abrirNotas()','Avisos y mensajes de este bolo')}
     ${it('nav','Modo en ruta',`cerrarSheet();abrirEnRuta('${esc(p.num||S.num)}')`,'Hora, dirección y llamadas en grande')}
@@ -4385,7 +4407,7 @@ async function cambiarNumBolo(){
       Object.keys(localStorage).forEach(kk => { if(kk.includes(viejo)) localStorage.removeItem(kk); }); }catch(e){}
     S.num = nuevo; vib(20);
     toast(`Nº cambiado a ${numVisible(nuevo, anio)}` + (r.celdas!=null ? ` · ${r.celdas} celdas` : '') + (r.eventos ? ` · ${r.eventos} eventos` : ''));
-    try{ S.presus = await call('ckPresupuestos') || S.presus; }catch(e){}
+    try{ S.presus = normalizarPresus(await call('ckPresupuestos')) || S.presus; }catch(e){}
     abrir(nuevo);
   }catch(e){ toast(e.red ? 'Necesitas conexión para cambiar el nº' : 'Error: '+e.message); }
 }
@@ -4439,13 +4461,13 @@ function avisarRecordatorios(){
   const cuando = p => diaDe(p.ts) === dia ? 'Hoy' : 'Mañana';
   try{
     if('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker)
-      navigator.serviceWorker.ready.then(r => nuevos.forEach(p => r.showNotification(`${cuando(p)}: ${p.evento||'Bolo'}`, { body: [p.montaje, destino(p.lugar)].filter(Boolean).join(' · '), icon:'icon-192.png', badge:'icon-192.png', tag:'rec-'+p.num, data:{ num:p.num } }))).catch(()=>{});
+      navigator.serviceWorker.ready.then(r => nuevos.forEach(p => r.showNotification(`${cuando(p)}: ${nombreVisible(p.evento,p.lugar)||'Bolo'}`, { body: [p.montaje, destino(p.lugar)].filter(Boolean).join(' · '), icon:'icon-192.png', badge:'icon-192.png', tag:'rec-'+p.num, data:{ num:p.num } }))).catch(()=>{});
   }catch(e){}
   if($('#sheet').classList.contains('open') || !['lista'].includes(S.vista)) return;
   const pedir = ('Notification' in window) && Notification.permission === 'default';
   vib([20,60,20]);
   abrirSheet(`<h3>${ic('bell')} Recordatorio</h3><div class="meta" style="margin-bottom:12px">${nuevos.length>1?'Tienes estos bolos':'Tienes este bolo'} a la vista. Repasa la ficha, el material y la furgoneta.</div>
-    ${nuevos.map(p=>`<button class="card" onclick="cerrarSheet();abrir('${esc(p.num)}')"><div class="top"><span class="num">${cuando(p).toUpperCase()} · ${esc(p.num)}</span><span class="date">${esc(p.montaje||'')}</span></div><div class="ev">${esc(p.evento||'')}</div>${p.lugar?`<div class="meta">${esc(destino(p.lugar))}</div>`:''}</button>`).join('')}
+    ${nuevos.map(p=>`<button class="card" onclick="cerrarSheet();abrir('${esc(p.num)}')"><div class="top"><span class="num">${cuando(p).toUpperCase()} · ${esc(p.num)}</span><span class="date">${esc(p.montaje||'')}</span></div><div class="ev">${esc(nombreVisible(p.evento,p.lugar)||'')}</div>${p.lugar?`<div class="meta">${esc(destino(p.lugar))}</div>`:''}</button>`).join('')}
     ${pedir?`<button class="btn sec2" style="margin-top:6px" onclick="activarNotis()">${ic('bell','s')} Activar avisos en el móvil</button>`:''}
     <button class="btn" style="margin-top:10px" onclick="cerrarSheet()">Entendido</button>`);
 }
@@ -4461,7 +4483,7 @@ function avisarRecogidas(){
   const tit = t => { const c = cuandoTarea(t); return (c==='Atrasada' ? 'Pendiente' : c) + ': ' + tareaTitulo(t).replace(' · ', ' en '); };
   try{
     if('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker)
-      navigator.serviceWorker.ready.then(r => nuevos.forEach(t => r.showNotification(tit(t), { body: [t.hora, t.que, t.evento||t.num].filter(Boolean).join(' · '), icon:'icon-192.png', badge:'icon-192.png', tag:'sq-'+claveInv(t), data:{ num:t.num } }))).catch(()=>{});
+      navigator.serviceWorker.ready.then(r => nuevos.forEach(t => r.showNotification(tit(t), { body: [t.hora, t.que, nombreVisible(t.evento,t.lugar)||t.num].filter(Boolean).join(' · '), icon:'icon-192.png', badge:'icon-192.png', tag:'sq-'+claveInv(t), data:{ num:t.num } }))).catch(()=>{});
   }catch(e){}
   const mostrar = (n) => {
     if(S.vista!=='lista' || $('#sheet').classList.contains('open')){ if(n < 20) setTimeout(()=>mostrar(n+1), 1500); return; }
@@ -4513,7 +4535,7 @@ function textoFactura(f){
 function vistaFactura(){
   const f = S.fac;
   const body = !f ? `<div class="loading"><div class="spin"></div>Preparando…</div>` : f.error ? `<div class="empty">${esc(f.error)}</div>` : `
-    <div class="furg"><dl class="kv" style="margin:0"><dt>Cliente</dt><dd>${esc(f.cliente)}</dd><dt>CIF</dt><dd class="sel">${esc(f.cif||'—')}</dd>${f.poblacion?`<dt>Población</dt><dd>${esc(f.poblacion)}</dd>`:''}<dt>Evento</dt><dd>${esc(f.evento)} · ${esc(f.fecha)}</dd></dl></div>
+    <div class="furg"><dl class="kv" style="margin:0"><dt>Cliente</dt><dd>${esc(f.cliente)}</dd><dt>CIF</dt><dd class="sel">${esc(f.cif||'—')}</dd>${f.poblacion?`<dt>Población</dt><dd>${esc(f.poblacion)}</dd>`:''}<dt>Evento</dt><dd>${esc(nombreVisible(f.evento,f.lugar))} · ${esc(f.fecha)}</dd></dl></div>
     <div class="furg"><b>Conceptos</b>${f.lineas.map(l=>`<div class="grow"><div style="flex:1;min-width:0"><b>${esc(l.cant)} × ${esc(l.material)}</b><div class="meta">${esc(l.a3?'A3: '+l.a3:l.codigo)}${l.precio?' · '+eur2(l.precio)+' / ud':' · sin precio en catálogo'}</div></div><div class="gimp"><b>${l.precio?eur2(l.importe):'—'}</b></div></div>`).join('')}</div>
     ${bloqueExtrasFactura()}<div class="furg tot"><div><span>Base (presupuesto)</span><b>${eur2(f.base)}</b></div><div><span>IVA 21 %</span><b>${eur2(f.iva)}</b></div><div class="big2"><span>Total</span><b>${eur2(f.total)}</b></div>
       ${Math.abs(f.sumaCatalogo-f.base)>0.5?`<div class="meta" style="margin-top:8px">Los precios de catálogo suman ${eur2(f.sumaCatalogo)}. Manda la base del presupuesto aceptado (con descuentos y servicios).</div>`:''}</div>`;
@@ -4614,7 +4636,7 @@ function bloqueRentabilidad(r){
   if(!l.length) return '';
   const sinPrecio = l.some(x=>x.horasSinPrecio);
   return `<div class="furg"><b>Rentabilidad real</b><div class="meta" style="margin:4px 0 8px">Importe del presupuesto menos lo gastado de verdad (horas y gastos apuntados).</div>
-    ${l.map(x=>`<div class="rent"><div style="min-width:0"><b>${esc(x.num)} · ${esc(x.evento)}</b><div class="meta">${eur(x.importe)} − ${eur(x.real)}${x.horas?' · '+x.horas+' h':''}${x.previsto?' · previsto '+eur(x.previsto):''}</div></div><div class="pct ${x.pct<20?'bajo':x.pct<40?'medio':''}">${x.pct}%<small>${eur(x.margen)}</small></div></div>`).join('')}
+    ${l.map(x=>`<div class="rent"><div style="min-width:0"><b>${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))}</b><div class="meta">${eur(x.importe)} − ${eur(x.real)}${x.horas?' · '+x.horas+' h':''}${x.previsto?' · previsto '+eur(x.previsto):''}</div></div><div class="pct ${x.pct<20?'bajo':x.pct<40?'medio':''}">${x.pct}%<small>${eur(x.margen)}</small></div></div>`).join('')}
     ${sinPrecio?`<div class="aviso" style="margin:10px 0 0">Hay horas sin valorar: pon el €/hora de cada persona en la pestaña Equipo.</div>`:''}</div>`;
 }
 
@@ -4976,7 +4998,7 @@ function abrirResumenBolo(){
   const dev = S.items.filter(i=>i.devuelto).length, inc = S.items.filter(i=>i.incidencia).length;
   const hitos = [['Salida', SALIDAS[S.num]||f.salida], ['Llegada', f.llegada], ['Fin de montaje', f.finMontaje], ['Firma', f.firma ? f.firma+(f.firmaHora?' · '+f.firmaHora:'') : ''], ['Vuelta', f.vuelta]];
   const otros = Object.entries(f.resumen||{}).filter(([n])=>n!==yo);
-  abrirSheet(`<h3>${ic('checksq')} Resumen del bolo</h3><div class="meta">${esc(p.evento||'')} · ${esc(S.num)}</div>
+  abrirSheet(`<h3>${ic('checksq')} Resumen del bolo</h3><div class="meta">${esc(nombreVisible(p.evento,p.lugar)||'')} · ${esc(S.num)}</div>
     <dl class="kv" style="margin:12px 0">${hitos.map(([a,b])=>`<dt>${a}</dt><dd>${b?esc(b):'<span class="meta">—</span>'}</dd>`).join('')}
       <dt>Material</dt><dd>${dev}/${S.items.length} devuelto${inc?` · <span class="inc">${inc} con incidencia</span>`:''}</dd>
       <dt>Gastos</dt><dd>${g.length ? g.length+' apuntes'+(total?' · '+total.toFixed(2).replace('.',',')+' €':'') : 'Ninguno'}</dd></dl>
@@ -5060,7 +5082,7 @@ function vistaEnRuta(){
   const b = (ico, t, sub, extra) => `<${extra.href?'a':'button'} class="rbtn ${extra.cls||''}" ${extra.href?`href="${extra.href}" target="_blank" rel="noopener"`:''} ${extra.on?`onclick="${extra.on}"`:''}><span class="ic">${ic(ico)}</span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</${extra.href?'a':'button'}>`;
   return `<div class="enruta"><div class="rtop"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><span>MODO EN RUTA</span><button class="back" onclick="abrir('${esc(S.num)}')" aria-label="Ver bolo">${ic('list')}</button></div>
     <div class="rhora">${esc(f.horario || p.montaje || '')}</div>
-    <div class="rev">${esc(p.evento||'')}</div>
+    <div class="rev">${esc(nombreVisible(p.evento,p.lugar)||'')}</div>
     ${p.lugar?`<div class="rlug">${ic('pin','s')} ${esc(destino(p.lugar))}</div>`:''}
     ${!S.bolo ? `<div class="meta" style="color:#a9b6ca;margin:6px 0">Cargando ficha…</div>` : ''}
     <div class="rgrid">
@@ -5297,12 +5319,12 @@ function vistaPanel(){
   const pasos = f => [['Salida', f.salida], ['Llegada', f.llegada], ['Montaje', f.finMontaje], ['Firma', f.firma ? (f.firmaHora||'✓') : ''], ['Vuelta', f.vuelta]];
   const tarjeta = p => {
     const b = S.panel[p.num], f = b ? b.ficha : null;
-    if(!f) return `<div class="furg"><b>${esc(p.evento)}</b><div class="meta">Cargando…</div></div>`;
+    if(!f) return `<div class="furg"><b>${esc(nombreVisible(p.evento,p.lugar))}</b><div class="meta">Cargando…</div></div>`;
     const h = horaDe(f.horario), tarde = hoyV && h != null && min > h && !f.llegada;
     const tecs = f.tecnicos || [], conf = f.conf || {};
     const [ec, et] = estadoBolo(p);
     return `<button class="furg pcard ${tarde?'tarde':''}" onclick="abrir('${esc(p.num)}')">
-      <div class="top"><b>${esc(p.evento)}</b><span class="est est-${ec}">${et}</span></div>
+      <div class="top"><b>${esc(nombreVisible(p.evento,p.lugar))}</b><span class="est est-${ec}">${et}</span></div>
       <div class="meta">${esc(p.num)}${f.horario?' · '+esc(f.horario):''}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       ${tarde ? `<div class="aviso" style="margin:10px 0 0">${ic('alert','s')} Retraso: era a las ${String(Math.floor(h/60)).padStart(2,'0')}:${String(h%60).padStart(2,'0')} y aún no han llegado</div>` : ''}
       <div class="pline">${pasos(f).map(([t,v])=>`<span class="ps ${v?'ok':''}"><i></i><b>${t}</b><small>${v?esc(String(v).slice(-5)):'—'}</small></span>`).join('')}</div>
@@ -5320,7 +5342,7 @@ function abrirCopiar(){
   const l = (S.presus||[]).filter(p=>p.num!==S.num).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,40);
   abrirSheet(`<h3>${ic('clip')} Copiar de otro bolo</h3><div class="meta" style="margin-bottom:10px">Se añade a este bolo el material del bolo que elijas (lo que no esté ya). Si este bolo no tiene equipo, también se copia quién va.</div>
     <input class="search" style="background:var(--card2);color:var(--txt);border:1.5px solid var(--line)" placeholder="Buscar bolo" oninput="document.querySelectorAll('.cprow').forEach(b=>b.hidden=!b.dataset.t.includes(this.value.toUpperCase()))">
-    <div class="replist" style="margin-top:10px">${l.map(p=>`<button class="reprow cprow" data-t="${esc(UP(p.num+' '+p.evento+' '+(p.lugar||'')))}" onclick="copiarDe('${esc(p.num)}')"><span class="rm"><b>${esc(p.evento)}</b><br><span class="meta">${esc(p.num)} · ${esc(p.montaje||'')}</span></span><span class="rp">${p.total} art.</span></button>`).join('')}</div>`);
+    <div class="replist" style="margin-top:10px">${l.map(p=>`<button class="reprow cprow" data-t="${esc(UP(p.num+' '+p.evento+' '+(p.eventoOrig||'')+' '+(p.lugar||'')))}" onclick="copiarDe('${esc(p.num)}')"><span class="rm"><b>${esc(nombreVisible(p.evento,p.lugar))}</b><br><span class="meta">${esc(p.num)} · ${esc(p.montaje||'')}</span></span><span class="rp">${p.total} art.</span></button>`).join('')}</div>`);
 }
 async function copiarDe(origen){
   const o = S.presus.find(p=>p.num===origen) || {};
@@ -5356,7 +5378,7 @@ function vistaQrBolo(){
   const l = S.items.concat(((ficha().extra)||[]).map(e=>({ material:e.nombre, cant:e.cant })));
   const body = typeof qrcode === 'undefined' ? `<div class="loading"><div class="spin"></div>Preparando…</div>`
     : `<div class="labels">${l.map(i=>{ const c = codigoDe(i.material); return `<div class="label"><div class="qr">${qr('DS|'+c+'|'+String(i.material).replace(/\s*\(extra\)$/,''))}</div><div class="lt"><b>${esc(i.material)}</b><small>${esc(cantEf(i))} uds${c?' · '+esc(c):''}</small><span>${esc(p.num)}</span></div></div>`; }).join('')}</div>`;
-  return `<header class="noprint"><div class="hrow"><button class="back" onclick="S.vista='det';render()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>QR del bolo</h1><div class="sub">${esc(p.evento||'')} · ${l.length} etiquetas</div></div><button class="ref" onclick="window.print()" aria-label="Imprimir">${ic('download')}</button></div>
+  return `<header class="noprint"><div class="hrow"><button class="back" onclick="S.vista='det';render()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>QR del bolo</h1><div class="sub">${esc(nombreVisible(p.evento,p.lugar)||'')} · ${l.length} etiquetas</div></div><button class="ref" onclick="window.print()" aria-label="Imprimir">${ic('download')}</button></div>
     <div class="sub" style="margin-top:8px;white-space:normal">Imprímela y llévala en la carga: si una etiqueta está gastada o falta, escanea el QR de esta hoja.</div></header><main class="etiq">${body}</main>`;
 }
 
@@ -5404,7 +5426,7 @@ function tarjetaStock(){
 function verStock(){
   const l = S.stock || [];
   abrirSheet(`<h3>${ic('alert')} Falta stock</h3><div class="meta" style="margin-bottom:10px">Material que no llega en los próximos 14 días porque está en otro bolo a la vez o en reparación. Mejor resolverlo ahora que el día de la carga.</div>
-    ${l.map(b=>`<div class="furg"><div class="top"><b>${esc(b.evento||b.num)}</b><span class="meta">${esc(b.montaje||'')}</span></div>
+    ${l.map(b=>`<div class="furg"><div class="top"><b>${esc(nombreVisible(b.evento,b.lugar)||b.num)}</b><span class="meta">${esc(b.montaje||'')}</span></div>
       ${b.falta.map(f=>`<div class="hrow2" style="padding:6px 0"><div><b>${esc(f.material)}</b>${f.sqPend?`<div class="meta" style="font-weight:700">Subalquilado · se suma al stock del bolo al recogerlo</div>`:`<div class="meta inc">Necesitas ${f.usado} · hay ${f.stock}${(f.otros||[]).length?' · también en '+esc(f.otros.join(', ')):''}</div>`}</div></div>`).join('')}
       <div class="row2" style="margin-top:8px">${esAdmin()?`<button class="btn" onclick="subalquilarFalta('${esc(b.num)}')">${ic('box','s')} Subalquilar</button>`:''}<button class="btn sec2" onclick="cerrarSheet();abrir('${esc(b.num)}')">Abrir el bolo</button></div></div>`).join('') || '<div class="meta">Todo el material llega. 👍</div>'}`);
 }
@@ -5790,7 +5812,7 @@ function vistaMapa(){
   return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Mapa de bolos</h1></div>
     <div class="seg"><button class="${S.mapaDias===7?'on':''}" onclick="S.mapaDias=7;render();pintarMapa()">7 días</button><button class="${S.mapaDias===30?'on':''}" onclick="S.mapaDias=30;render();pintarMapa()">30 días</button></div></header>
     <main><div id="mapa" class="mapa"></div>
-    ${l.map((p,i)=>`<button class="card mrow" onclick="abrir('${esc(p.num)}')"><span class="mnum">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(p.evento)}</b><div class="meta">${esc(new Date(p.ts).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))} · ${esc(destino(p.lugar))}</div></span>${ic('chev','s')}</button>`).join('') || `<div class="empty">${ic('pin')}<div>No hay bolos en estos días.</div></div>`}</main>`;
+    ${l.map((p,i)=>`<button class="card mrow" onclick="abrir('${esc(p.num)}')"><span class="mnum">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(nombreVisible(p.evento,p.lugar))}</b><div class="meta">${esc(new Date(p.ts).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))} · ${esc(destino(p.lugar))}</div></span>${ic('chev','s')}</button>`).join('') || `<div class="empty">${ic('pin')}<div>No hay bolos en estos días.</div></div>`}</main>`;
 }
 let MAPA = null;
 async function pintarMapa(){
@@ -5806,7 +5828,7 @@ async function pintarMapa(){
     const p = l[i], g = await geoBolo(p); if(!g || !MAPA || S.vista!=='mapa') continue;
     const [ec] = estadoBolo(p);
     L.marker([g.lat, g.lon], { icon: L.divIcon({ className:'', html:`<div class="mpin est-${ec}"><b>${i+1}</b></div>`, iconSize:[30,30], iconAnchor:[15,15] }) }).addTo(MAPA)
-      .bindPopup(`<b>${esc(p.evento)}</b><br>${esc(new Date(p.ts).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}<br><a href="#" onclick="abrir('${esc(p.num)}');return false">Abrir el bolo ›</a>`);
+      .bindPopup(`<b>${esc(nombreVisible(p.evento,p.lugar))}</b><br>${esc(new Date(p.ts).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}<br><a href="#" onclick="abrir('${esc(p.num)}');return false">Abrir el bolo ›</a>`);
     pts.push([g.lat, g.lon]);
     if(pts.length > 1) MAPA.fitBounds(pts, { padding:[30,30], maxZoom: 13 }); else MAPA.setView(pts[0], 12);
   }
@@ -5889,7 +5911,7 @@ function vistaCalendario(){
   return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Calendario</h1></div>
     <div class="mesnav"><button onclick="moverCal(-1)" aria-label="Mes anterior">‹</button><b>${esc(tit)}</b><button onclick="moverCal(1)" aria-label="Mes siguiente">›</button></div></header>
     <main><div class="calg">${['L','M','X','J','V','S','D'].map(x=>`<div class="cdh">${x}</div>`).join('')}${celdas}</div>
-    ${sel ? `<div class="sec">${esc(new Date(S.calDia).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))} <span class="cnt">${sel.length}</span></div>${(()=>{ const nd = Object.entries(S.nodisp||{}).filter(([n,l])=>l.includes(fechaISO(S.calDia))).map(([n])=>n); return nd.length ? `<div class="aviso" style="margin:0 0 10px">No pueden: ${esc(nd.join(', '))}</div>` : ''; })()}${selT.length?`<div class="furg lcard">${selT.map(filaTarea).join('')}</div>`:''}${selF.length ? `<div class="meta" style="margin:0 4px 10px">📦 Material fuera (sin trabajo este día): ${esc(selF.map(p=>p.evento||p.num).join(', '))}</div>` : ''}${sel.map(p=>`<button class="card est-${estadoBolo(p)[0]}" onclick="abrir('${esc(p.num)}')"><div class="top"><span class="num">${esc(p.num)}</span><span class="date">${esc(p.montaje||'')}</span></div><div class="ev">${esc(p.evento)}</div><div class="meta">${ic('users','xs')} ${esc((p.tecnicos||[]).join(', ')||'Sin equipo')}${p.furgo?` · ${ic('truck','xs')} ${esc(p.furgo)}`:''}</div></button>`).join('') || (selT.length || selF.length ? '' : '<div class="meta" style="margin:0 4px">Sin bolos este día.</div>')}` : ''}
+    ${sel ? `<div class="sec">${esc(new Date(S.calDia).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))} <span class="cnt">${sel.length}</span></div>${(()=>{ const nd = Object.entries(S.nodisp||{}).filter(([n,l])=>l.includes(fechaISO(S.calDia))).map(([n])=>n); return nd.length ? `<div class="aviso" style="margin:0 0 10px">No pueden: ${esc(nd.join(', '))}</div>` : ''; })()}${selT.length?`<div class="furg lcard">${selT.map(filaTarea).join('')}</div>`:''}${selF.length ? `<div class="meta" style="margin:0 4px 10px">📦 Material fuera (sin trabajo este día): ${esc(selF.map(p=>p.evento||p.num).join(', '))}</div>` : ''}${sel.map(p=>`<button class="card est-${estadoBolo(p)[0]}" onclick="abrir('${esc(p.num)}')"><div class="top"><span class="num">${esc(p.num)}</span><span class="date">${esc(p.montaje||'')}</span></div><div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div><div class="meta">${ic('users','xs')} ${esc((p.tecnicos||[]).join(', ')||'Sin equipo')}${p.furgo?` · ${ic('truck','xs')} ${esc(p.furgo)}`:''}</div></button>`).join('') || (selT.length || selF.length ? '' : '<div class="meta" style="margin:0 4px">Sin bolos este día.</div>')}` : ''}
     ${Object.keys(ocup).length ? `<div class="sec">Ocupación del mes</div><div class="furg">${Object.entries(ocup).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="bar2"><span>${esc(n)}</span><div class="bt"><div style="width:${Math.min(100,c/Math.max(...Object.values(ocup))*100)}%"></div></div><b>${c} ${c>1?'bolos':'bolo'}</b></div>`).join('')}</div>` : ''}</main>`;
 }
 
@@ -6005,7 +6027,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && KEY
 setInterval(() => { if(!document.hidden && KEY && S.vista==='lista' && S.tab==='fact') refrescarCobros(); }, 60000);
 function vistaCobros(){
   const l = S.cobros;
-  const fila = (c, acc) => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>${esc(c.evento||c.num)}</b><div class="meta">${esc(c.num)} · ${esc(c.montaje||'')}${c.facturado?` · <b>${esc(c.facturado)}</b>`:''}${c.cobrado?` · cobrado ${esc(c.cobrado)}`:''}${!c.facturado && !c.cerrado?' · sin finalizar':''}</div>
+  const fila = (c, acc) => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>${esc(nombreVisible(c.evento,c.lugar)||c.num)}</b><div class="meta">${esc(c.num)} · ${esc(c.montaje||'')}${c.facturado?` · <b>${esc(c.facturado)}</b>`:''}${c.cobrado?` · cobrado ${esc(c.cobrado)}`:''}${!c.facturado && !c.cerrado?' · sin finalizar':''}</div>
       ${c.facturado && !c.cobrado && c.facturadoTs ? `<div class="meta ${diasDesde(c.facturadoTs)>30?'inc':''}" style="font-weight:700">Facturado hace ${diasDesde(c.facturadoTs)} días</div>` : ''}</div></div>
     ${acc ? `<div class="row2" style="margin-top:10px">${acc}</div>` : ''}</div>`;
   const b = (num, campo, val, txt, cls) => `<button class="btn ${cls||''}" onclick="marcarCobro('${esc(num)}','${campo}',${val})">${txt}</button>`;
@@ -6062,7 +6084,7 @@ async function facturarBolo(num){
   const ex = S.num===num ? (((S.bolo||{}).ficha||{}).extrasCli || []) : [];
   const c = (S.cobros||[]).find(x=>x.num===num) || {};
   abrirSheet(`<h3>${ic('receipt','s')} Factura enviada</h3>
-    <div class="meta" style="margin-bottom:12px"><b>${esc(c.evento||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}<br>Base ${eur2(f.base)} · IVA 21 % ${eur2(f.iva)} · <b>Total ${eur2(f.total)}</b></div>
+    <div class="meta" style="margin-bottom:12px"><b>${esc(nombreVisible(c.evento,c.lugar)||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}<br>Base ${eur2(f.base)} · IVA 21 % ${eur2(f.iva)} · <b>Total ${eur2(f.total)}</b></div>
     <div class="meta" style="font-weight:800;margin-bottom:6px">Nº de factura</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-weight:800;font-size:22px;white-space:nowrap">F${anio}-</span><input id="nfac" type="number" inputmode="numeric" min="1" step="1" value="${esc(String((sig && sig.sig) || ''))}" style="flex:1;min-width:0;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div>
     <div class="meta" style="margin-bottom:14px">Pon el número de la factura que has hecho. Si ya está en el Drive (p. ej. pasada desde A3), se vincula a este bolo. Si no, se añade a «${anio} FACTURACIÓN» con emisión hoy, vencimiento a 1 mes y estado PENDIENTE.${ex.length?`<br><b>⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.</b>`:''}</div>
@@ -6102,12 +6124,12 @@ async function cargarFactAviso(){
 }
 function tarjetaFactAviso(){
   const l = (S.factAv||[]); if(!l.length) return '';
-  return `<div class="furg avisos factav"><div class="top"><b>${ic('receipt','s')} ${l.length>1?l.length+' facturas pendientes':'Factura pendiente'}</b></div>${l.map(x=>`<button class="arow" onclick="preguntarFactura('${esc(x.num)}')">${ic('euro','s')}<span>${esc(x.evento||x.num)}<small style="display:block;opacity:.7;font-weight:600">Envía la factura para que se pague el servicio</small></span>${ic('chev','s')}</button>`).join('')}</div>`;
+  return `<div class="furg avisos factav"><div class="top"><b>${ic('receipt','s')} ${l.length>1?l.length+' facturas pendientes':'Factura pendiente'}</b></div>${l.map(x=>`<button class="arow" onclick="preguntarFactura('${esc(x.num)}')">${ic('euro','s')}<span>${esc(nombreVisible(x.evento,x.lugar)||x.num)}<small style="display:block;opacity:.7;font-weight:600">Envía la factura para que se pague el servicio</small></span>${ic('chev','s')}</button>`).join('')}</div>`;
 }
 function preguntarFactura(num){
   const x = (S.factAv||[]).find(y=>y.num===num) || { num, evento:num, aviso:{} };
   abrirSheet(`<h3>${ic('receipt','s')} ¿Has enviado la factura?</h3>
-    <div class="meta" style="margin-bottom:14px"><b>${esc(x.evento||num)}</b> · ${esc(num)}${x.montaje?' · '+esc(x.montaje):''}<br>El bolo ha terminado: envía la factura para que se pague el servicio.</div>
+    <div class="meta" style="margin-bottom:14px"><b>${esc(nombreVisible(x.evento,x.lugar)||num)}</b> · ${esc(num)}${x.montaje?' · '+esc(x.montaje):''}<br>El bolo ha terminado: envía la factura para que se pague el servicio.</div>
     <button class="btn okb" onclick="cerrarSheet();facturarBolo('${esc(num)}')">${ic('receipt','s')} Ya la he enviado · pasar al Drive</button>
     <button class="btn sec2" style="margin-top:10px" onclick="facturaEnviada('${esc(num)}')">${ic('check','s')} Ya la he enviado (sin tocar el Drive)</button>
     <button class="btn sec2" style="margin-top:10px" onclick="facturaMasTarde('${esc(num)}')">Más tarde</button>`);
@@ -6376,7 +6398,7 @@ function vistaMiMes(){
   const body = r.cargando ? `<div class="loading"><div class="spin"></div>Calculando tus horas…</div>`
     : r.error ? `<div class="empty">${esc(r.error)}</div>`
     : `<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><b>${t.bolos||0}</b><span>bolo${(t.bolos||0)===1?'':'s'}</span></div><div class="tile"><b>${n(t.horas)} h</b><span>trabajadas</span></div><div class="tile"><b>${Math.round(t.km||0)}</b><span>km</span></div></div>
-      ${(t.lista||[]).length ? `<div class="sec">Tus bolos del mes</div>${t.lista.map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="num">${esc(b.num)}</span><span class="date">${n(b.horas)} h</span></div><div class="ev">${esc(b.evento||'')}</div><div class="meta">${Math.round(b.km||0)} km${b.kmEst?' (aprox.)':''}${b.nota?' · ★ '+esc(b.nota):''}</div></button>`).join('')}` : `<div class="empty">${ic('clock')}<div>Este mes todavía no tienes horas fichadas.</div></div>`}
+      ${(t.lista||[]).length ? `<div class="sec">Tus bolos del mes</div>${t.lista.map(b=>`<button class="card" onclick="abrir('${esc(b.num)}')"><div class="top"><span class="num">${esc(b.num)}</span><span class="date">${n(b.horas)} h</span></div><div class="ev">${esc(nombreVisible(b.evento,b.lugar)||'')}</div><div class="meta">${Math.round(b.km||0)} km${b.kmEst?' (aprox.)':''}${b.nota?' · ★ '+esc(b.nota):''}</div></button>`).join('')}` : `<div class="empty">${ic('clock')}<div>Este mes todavía no tienes horas fichadas.</div></div>`}
       <div class="meta" style="margin:12px 4px">Horas del fichaje de la app (o del resumen del bolo). Si ves algo raro, avisa a Dreamscape.</div>`;
   return `<header><div class="brand"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>
     <div class="hrow"><button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button><h1>Mi mes</h1></div>
@@ -6470,9 +6492,9 @@ function htmlBusqueda(){
   }
   const { bolos, facts, fdeBolo, mats, accs } = r, n = bolos.length + facts.length + mats.length + accs.length;
   if(!n) return `<div class="empty">${ic('search')}<div>Nada encontrado con «${esc(q)}».</div></div>`;
-  const filaB = p => { const f = esAdmin() ? fdeBolo(p.num) : ''; return `<button class="gres" onclick="abrir('${esc(p.num)}')"><span class="gi">${ic('list','s')}</span><span class="gt"><b>${esc(p.evento||p.num)}</b><small>${esc(p.num)} · ${esc(p.montaje||'')}${p.lugar?' · '+esc(p.lugar):''}</small></span>${f?`<span class="gtag ${f==='Sin facturar'?'warn':f==='Cobrado'?'ok':''}">${esc(f)}</span>`:''}${ic('chev','s')}</button>`; };
+  const filaB = p => { const f = esAdmin() ? fdeBolo(p.num) : ''; return `<button class="gres" onclick="abrir('${esc(p.num)}')"><span class="gi">${ic('list','s')}</span><span class="gt"><b>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</b><small>${esc(p.num)} · ${esc(p.montaje||'')}${p.lugar?' · '+esc(p.lugar):''}</small></span>${f?`<span class="gtag ${f==='Sin facturar'?'warn':f==='Cobrado'?'ok':''}">${esc(f)}</span>`:''}${ic('chev','s')}</button>`; };
   return `${bolos.length ? `<div class="sec">Bolos <span class="cnt">${bolos.length}</span></div><div class="furg lcard gl">${bolos.map(filaB).join('')}</div>` : ''}
-    ${facts.length ? `<div class="sec">Facturas <span class="cnt">${facts.length}</span></div><div class="furg lcard gl">${facts.map(c => `<button class="gres" onclick="abrir('${esc(c.num)}')"><span class="gi">${ic('receipt','s')}</span><span class="gt"><b>${esc(String(c.facturado).split(' (')[0])}</b><small>${esc(c.evento||'')} · ${esc(c.num)}</small></span><span class="gtag ${c.cobrado?'ok':''}">${c.cobrado?'Cobrado':'Por cobrar'}</span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
+    ${facts.length ? `<div class="sec">Facturas <span class="cnt">${facts.length}</span></div><div class="furg lcard gl">${facts.map(c => `<button class="gres" onclick="abrir('${esc(c.num)}')"><span class="gi">${ic('receipt','s')}</span><span class="gt"><b>${esc(String(c.facturado).split(' (')[0])}</b><small>${esc(nombreVisible(c.evento,c.lugar)||'')} · ${esc(c.num)}</small></span><span class="gtag ${c.cobrado?'ok':''}">${c.cobrado?'Cobrado':'Por cobrar'}</span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
     ${mats.length ? `<div class="sec">Material <span class="cnt">${mats.length}</span></div><div class="furg lcard gl">${mats.map(x => `<button class="gres" onclick="verOcupacion(${esc(JSON.stringify(String(x.nombre)))})"><span class="gi">${ic(icoMat(x.nombre)||'box','s')}</span><span class="gt"><b>${esc(x.nombre)}</b><small>${esc([x.cat, x.codigo].filter(Boolean).join(' · ') || 'Ver qué días está ocupado')}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
     ${accs.length ? `<div class="sec">Pantallas</div><div class="furg lcard gl">${accs.map(a => `<button class="gres" onclick="${a[3]}"><span class="gi">${ic(a[0],'s')}</span><span class="gt"><b>${esc(a[1])}</b><small>${esc(a[2])}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}`;
 }
@@ -6508,8 +6530,8 @@ window.addEventListener('popstate', ()=>{ if(S.vista==='hruta' && S.hrDesde==='d
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(COLA.length) vaciarCola(); if(S.pend || !KEY || SCAN || !['lista','det'].includes(S.vista) || $('#sheet').classList.contains('open')) return; S.vista==='det' ? abrir(S.num,true) : cargarLista(); } });
 setInterval(() => {
   if(document.hidden || !KEY || S.pend || SCAN || S.enviando || COLA.length || $('#sheet').classList.contains('open')) return;
-  if(S.vista==='lista'){ call('ckPresupuestos').then(l => { if(JSON.stringify(l) !== JSON.stringify(S.presus)){ S.presus = l; if(S.vista==='lista') render(); } }).catch(()=>{}); }
-  else if(S.vista==='det' && S.num){ call('ckPresupuestos').then(l => { S.presus = l; }).catch(()=>{}); }
+  if(S.vista==='lista'){ call('ckPresupuestos').then(l => { l = normalizarPresus(l); if(JSON.stringify(l) !== JSON.stringify(S.presus)){ S.presus = l; if(S.vista==='lista') render(); } }).catch(()=>{}); }
+  else if(S.vista==='det' && S.num){ call('ckPresupuestos').then(l => { S.presus = normalizarPresus(l); }).catch(()=>{}); }
 }, 30000);
 if('serviceWorker' in navigator){
   const avisoVersion = () => { if($('#nuevaVer')) return; const d = document.createElement('button'); d.id='nuevaVer'; d.className='redbar'; d.style.background='#1f6f4a'; d.textContent='✨ Hay una versión nueva de la app · toca para actualizar'; d.onclick=()=>location.reload(); document.body.appendChild(d); };
