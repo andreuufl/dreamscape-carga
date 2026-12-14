@@ -1350,6 +1350,90 @@ html[data-sol] body{background:#fff}
 :root[data-theme="light"] .tabbar button.on{color:#101826!important}
 :root[data-theme="light"] .sheet{background:var(--card)}
 @media (prefers-reduced-motion:no-preference){body,.card,.item,.tabbar,header{transition:background-color .25s ease,color .25s ease,border-color .25s ease}}
+
+/* ===== v103 · REDISEÑO BRUTAL: centro de mando, editorial, almacén ===== */
+:root{--st-pend:#94a3b8;--st-prep:#d4af6e;--st-curso:#5ea0ff;--st-vuelta:#f5a524;--st-listo:#34d17f;--st-fin:#64748b;--st-antic:#38bdf8}
+body{background:radial-gradient(110% 46% at 50% -6%,rgba(212,175,110,.24),transparent 55%),radial-gradient(80% 40% at 105% 8%,rgba(56,110,190,.28),transparent 60%),var(--bg)!important;background-attachment:fixed!important}
+header{border-radius:0 0 34px 34px!important;padding-bottom:20px!important}
+main{padding-top:18px!important}
+/* --- HÉROE: centro de mando tipo escenario --- */
+.hoy.h103{border-radius:34px!important;padding:22px 20px 20px!important;margin-bottom:18px!important;color:#fff!important;border:1px solid rgba(240,217,168,.5)!important;background:radial-gradient(120% 90% at 50% 118%,rgba(255,186,92,.42),transparent 58%),radial-gradient(90% 70% at 92% -10%,rgba(72,122,199,.55),transparent 60%),repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 30px),linear-gradient(168deg,#20385e 0%,#0d1930 52%,#050a16 100%)!important;box-shadow:0 34px 70px -28px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14)!important;overflow:hidden;position:relative}
+.hoy.h103::before{content:"";position:absolute;inset:auto -20% -46% -20%;height:62%;background:radial-gradient(50% 100% at 50% 100%,rgba(255,205,120,.34),transparent 70%);pointer-events:none}
+.hoy.h103.conpt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,10,22,.28),rgba(5,10,22,.78) 62%),var(--pt) center/cover;opacity:.5;pointer-events:none}
+.hoy.h103>*{position:relative;z-index:1}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.hlbl{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.24em;color:var(--gold2);text-transform:uppercase;border:1px solid rgba(240,217,168,.45);padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.28)}
+.hcount{font-weight:850;font-size:14px;color:#14100a;background:linear-gradient(180deg,#f6e3ba,var(--gold));padding:7px 13px;border-radius:999px;box-shadow:0 10px 24px -10px rgba(212,175,110,.9);white-space:nowrap}
+.hoy.h103 .hev{font-family:Fraunces,Georgia,serif!important;font-size:clamp(34px,9.5vw,46px)!important;font-weight:560!important;line-height:1.02!important;letter-spacing:.005em!important;padding-right:74px!important;margin:2px 0 12px!important;text-wrap:balance}
+.hoy.h103 .ring{position:absolute!important;top:64px;right:18px;width:62px;height:62px}
+.hoy.h103 .ring text{font-size:13px;font-weight:800;fill:#fff}
+.hmeta{display:grid;gap:9px;margin:4px 0 16px}
+.hmeta a,.hmeta .hm{display:flex;align-items:center;gap:9px;color:#e8eef8;text-decoration:none;font-size:15.5px;font-weight:620;min-height:26px}
+.hmeta svg{color:var(--gold2);flex:none}
+.havs{display:inline-flex;margin-right:2px}
+.havs i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:850;color:#171208;background:linear-gradient(180deg,#f6e3ba,var(--gold));border:2px solid #0d1930;margin-left:-7px}
+.havs i:first-child{margin-left:0}
+.htl{background:rgba(3,7,15,.42);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:16px 14px 8px;margin-bottom:16px;backdrop-filter:blur(8px)}
+.htl .tl{margin:4px 6px 2px}
+.hoy.h103 .hst{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.hoy.h103 .hst>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px 14px}
+.hoy.h103 .hst span{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#b9c7dd;font-weight:750}
+.hoy.h103 .hst b{display:block;font-size:24px;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+.hoy.h103 .track{height:9px;background:rgba(255,255,255,.16)}
+.hoy.h103 .hbtns{display:grid;grid-template-columns:1.55fr 1fr;gap:10px}
+.hoy.h103 .hbtns .btn{min-height:68px!important;font-size:18px!important;border-radius:22px!important}
+.hoy.h103 .btn.verb{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
+.hoy.h103 .rutab{width:100%;margin-top:10px;min-height:56px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:none!important}
+.hestado{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#dbe7f7}
+.hestado i{width:9px;height:9px;border-radius:50%;background:var(--st-pend);box-shadow:0 0 12px currentColor}
+.hd-prep .hestado i{background:var(--st-prep)}.hd-curso .hestado i{background:var(--st-curso)}.hd-vuelta .hestado i{background:var(--st-vuelta)}.hd-listo .hestado i{background:var(--st-listo)}.hd-antic .hestado i{background:var(--st-antic)}
+/* --- Siguiente paso: banda de mando --- */
+.sig{border-radius:28px!important;padding:20px!important;border:1px solid rgba(240,217,168,.55)!important}
+.sig .sigt b{font-size:21px!important}.sig .sigc{font-size:17px!important}
+/* --- Tarjetas bolo editoriales --- */
+.card.c103{border-radius:30px!important;padding:0!important;overflow:hidden}
+.card.c103::before{width:7px;background:var(--st-pend)}
+.card.c103.est-prep::before{background:linear-gradient(180deg,var(--gold2),var(--st-prep))}
+.card.c103.est-curso::before{background:linear-gradient(180deg,#9cc4ff,var(--st-curso))}
+.card.c103.est-vuelta::before{background:linear-gradient(180deg,#ffd08a,var(--st-vuelta))}
+.card.c103.est-listo::before{background:linear-gradient(180deg,#8ff0bc,var(--st-listo))}
+.card.c103.est-antic::before{background:linear-gradient(180deg,#a5e3ff,var(--st-antic))}
+.cin{padding:18px 18px 16px 22px;position:relative;z-index:1}
+.card.c103 .cover{height:132px!important;border-radius:0!important;margin:0!important}
+.card.c103 .ev{font-size:27px!important;margin:12px 0 6px!important}
+.clug{display:flex;align-items:center;gap:7px;color:var(--mut);font-size:14.5px;font-weight:620;margin-bottom:14px}
+.clug svg{color:var(--gold);flex:none}
+.cpie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.cpc{font-family:Fraunces,Georgia,serif;font-size:30px;font-weight:560;line-height:1}
+.cpc small{display:block;font-family:Inter,system-ui,sans-serif;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-top:4px}
+.card.c103 .cbtns{margin-top:14px}
+.card.c103 .cb{min-height:58px!important;border-radius:18px!important;font-size:16.5px!important}
+.card.c103 .cb.go{font-weight:850!important}
+/* --- Almacén pantalla grande --- */
+.almacen{padding:18px 16px calc(env(safe-area-inset-bottom) + 30px)!important}
+.almhead{margin-bottom:8px}.almclock{font-family:Fraunces,Georgia,serif;font-size:44px!important}
+.almtit{font-family:Fraunces,Georgia,serif;font-size:30px!important;margin:8px 0 18px!important}
+.almgrid{gap:18px!important}
+.almc{border-radius:30px!important;padding:22px!important;border:1px solid rgba(240,217,168,.35)!important;background:radial-gradient(110% 80% at 50% 120%,rgba(255,186,92,.22),transparent 60%),linear-gradient(165deg,#16263f,#0a1322)!important;color:#fff}
+.almc h2{font-family:Fraunces,Georgia,serif;font-size:34px!important;line-height:1.05!important;margin:12px 0 8px!important}
+.almbar{height:18px!important;border-radius:999px!important;overflow:hidden}
+.almpc{font-size:20px!important;margin:10px 0 14px!important}.almpc b{font-size:34px}
+.almlst>div{min-height:52px;font-size:18px!important}
+.almbtns{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:16px}
+.almbtns .btn{min-height:64px!important;border-radius:20px!important}
+.almbtns .btn.sec2{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
+/* --- Navegación y cabecera más grandes --- */
+.tabbar{border-radius:34px!important;padding:9px!important}
+.tabbar button{min-height:66px!important;font-size:13px!important;font-weight:750}
+.gsearch{min-height:58px!important;border-radius:20px!important;font-size:16px!important}
+.kpi{border-radius:24px!important;padding:18px 12px!important}.kpi b{font-size:34px!important}
+.sec{font-size:12.5px!important}
+@keyframes v103in{from{opacity:0;transform:translateY(18px) scale(.99)}to{opacity:1;transform:none}}
+main>*{animation:v103in .5s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){main>*{animation:none}.hoy.h103 .btn,.card.c103 .cb,.almbtns .btn{transition:none}}
+html[data-sol] .hoy.h103,html[data-sol] .almc{background:#fff!important;color:#000!important;border:2px solid #000!important}
+html[data-sol] .hoy.h103 .hev,html[data-sol] .almc h2{color:#000!important}
+
 </style>
 </head>
 <body>
@@ -1568,14 +1652,17 @@ function filtrados(){
 function tarjetaBolo(p){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
   const [ec, et] = estadoBolo(p), pt = portada(p.num);
-  return `<div class="card est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(&quot;${escUrl(pt)}&quot;)"></div>`:''}
+  const pct103 = p.total ? Math.round((p.devueltos===p.total?100:(p.cargados/p.total*50 + p.devueltos/p.total*50))) : 0;
+  return `<div class="card c103 est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(&quot;${escUrl(pt)}&quot;)"></div>`:''}<div class="cin">
     <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
     <div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>
+    ${p.lugar?`<div class="clug">${ic('pin','xs')}<span>${esc(destino(p.lugar))}</span></div>`:''}
     ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="bars">
       <div class="bar"><small><span>${ic('truck','xs')} Carga</span><b>${p.cargados}/${p.total}</b></small><div class="track"><div class="fill" style="width:${pc}%"></div></div></div>
       <div class="bar"><small><span>${ic('home','xs')} Vuelta</span><b>${p.devueltos}/${p.total}</b></small><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div>
     </div>`}
-    <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div>`;
+    ${p.archivado?'':`<div class="cpie"><span class="cpc">${pct103}%<small>del bolo</small></span>${(p.tecnicos||[]).length?`<span class="hm" style="display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:650;font-size:14px">${avataresEquipo(p.tecnicos)}${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
+    <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div></div>`;
 }
 function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))} · ${x.n} artículos</div></button>`).join(''); }
 function vistaLista(){
@@ -1914,7 +2001,7 @@ function vistaAlmacen(){
       <h2>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</h2><div class="almsub">${esc(p.num)}${p.lugar?' · '+esc(destino(p.lugar)):''}</div>
       <div class="almrow">${fu&&fu.matricula?`<span class="plate">${esc(fu.matricula)}</span>`:'<span class="almsin">Sin furgoneta</span>'}<span class="almeq">${ic('users','s')} ${esc((f.tecnicos||p.tecnicos||[]).join(', ') || 'Sin equipo')}</span></div>
       <div class="almbar"><div style="width:${pc}%"></div></div><div class="almpc"><b>${p.cargados||0}/${p.total||0}</b> cargado · ${pc}%</div>
-      ${f.anticipado ? `<div class="almok">${ic('check')} Material ya en el lugar</div>` : a.items ? (pend.length ? `<div class="almlst">${pend.slice(0,14).map(i=>`<div><b>${esc(cantEf(i, f))}</b><span>${esc(i.material)}</span></div>`).join('')}${pend.length>14?`<div class="almmas">y ${pend.length-14} más</div>`:''}</div>` : `<div class="almok">${ic('check')} Todo cargado</div>`) : '<div class="almsub">Cargando material…</div>'}</div>`; };
+      ${f.anticipado ? `<div class="almok">${ic('check')} Material ya en el lugar</div>` : a.items ? (pend.length ? `<div class="almlst">${pend.slice(0,14).map(i=>`<div><b>${esc(cantEf(i, f))}</b><span>${esc(i.material)}</span></div>`).join('')}${pend.length>14?`<div class="almmas">y ${pend.length-14} más</div>`:''}</div>` : `<div class="almok">${ic('check')} Todo cargado</div>`) : '<div class="almsub">Cargando material…</div>'}<div class="almbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${ic('truck','s')} Abrir y cargar</button><button class="btn sec2" onclick="abrir('${esc(p.num)}');setTimeout(()=>{try{abrirScan()}catch(e){}},450)">${ic('qr','s')} Escanear QR</button></div></div>`; };
   const ahora = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   return `<div class="almacen"><div class="almhead">${BRAND}<div class="almclock">${ahora}</div><button class="back" onclick="S.vista='lista';render()" aria-label="Salir">${ic('x')}</button></div>
     <div class="almtit">Almacén · hoy y mañana <span>${S.almT?'actualizado '+esc(S.almT):'cargando…'}</span></div>
@@ -3835,15 +3922,42 @@ function ayudaInstalar(){
    ========================================================= */
 function diaDe(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
 function pasoBolo(p){ return !p.total ? 'Abrir el bolo' : p.cargados < p.total ? (p.cargados ? 'Seguir cargando' : 'Empezar a cargar') : p.devueltos === 0 ? (esAdmin() ? 'Ir al evento' : 'Marcar la descarga') : p.devueltos < p.total ? 'Terminar la vuelta' : 'Abrir el bolo'; }
+
+/* v103 · Centro de mando: cuenta atrás, equipo y línea de tiempo reales */
+function avataresEquipo(tec){ return (tec||[]).length ? `<span class="havs" aria-hidden="true">${tec.slice(0,4).map(n=>`<i>${esc(iniciales(n))}</i>`).join('')}</span>` : ''; }
+function cuentaHero(p){
+  const hs = hitosBolo((S.hb||{})[p.num], p), ahora = Date.now(), sig = hs.find(x=>x.ts > ahora - 30*6e4);
+  if(sig) return sig.n + ' ' + cuenta(sig.ts - ahora);
+  const t = proxTrabajo(p, diaDe(ahora));
+  if(t != null){ const d = Math.round((t - diaDe(ahora))/864e5); return d===0 ? 'Hoy' : d===1 ? 'Mañana' : 'En ' + d + ' días'; }
+  return esc(p.montaje||'');
+}
+function horarioHero(p){
+  S.hb = S.hb || {};
+  if(S.hb[p.num] !== undefined) return;
+  S.hb[p.num] = null;
+  call('ckBolo', p.num).then(b => { S.hb[p.num] = (b||{}).horarioB || {}; refrescarHoy(); }).catch(()=>{ delete S.hb[p.num]; });
+}
+function lineaHero(p){
+  horarioHero(p);
+  const hs = hitosBolo((S.hb||{})[p.num], p);
+  if(hs.length < 2) return '';
+  const foco = hs.find(x=>x.ts > Date.now() - 30*6e4);
+  return `<div class="htl">${lineaBolo(hs, foco, true)}</div>`;
+}
+function metaHero(p){
+  const lug = destino(p.lugar||''), tec = p.tecnicos||[];
+  return `<div class="hmeta">${lug?`<a href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener">${ic('pin','s')}<span>${esc(lug)}</span>${ic('nav','xs')}</a>`:''}${tec.length?`<span class="hm">${avataresEquipo(tec)}<span>${esc(tec.join(', '))}</span></span>`:''}</div>`;
+}
 function heroBolo(p, lbl, cls){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
   const paso = pasoBolo(p);
   const pt = portada(p.num);
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
- return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}>${anilloBolo(p)}<div class="lbl">${lbl} · ${esc(p.montaje)}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
-    ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
+ const [ec103, et103] = estadoBolo(p);
+ return `<div class="hoy h103 ${cls||''} hd-${ec103} ${pt?'conpt':''}" ${pt?`style="--pt:url(${escUrl(pt)})"`:''}>${anilloBolo(p)}<div class="htop"><span class="hlbl">${lbl} · ${esc(p.montaje)}</span><span class="hcount">${esc(cuentaHero(p))}</span></div><div class="hestado"><i></i>${esc(et103)} · ${esc(p.num)}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
+    ${metaHero(p)}${lineaHero(p)}
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
-    ${(p.tecnicos||[]).length?`<div class="htec">${ic('users','xs')} ${esc(p.tecnicos.join(', '))}</div>`:''}
     ${offHoy().includes(p.num)?`<div class="offok">${ic('check','xs')} Listo para trabajar sin cobertura</div>`:''}
     <div class="hbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
 }
@@ -4008,7 +4122,7 @@ function tarjetaSiguiente(){
   const dB = diaDe(best.x.ts), cuando = dB === diaDe(ahora) ? '' : `${DSEM[new Date(best.x.ts).getDay()]} ${new Date(best.x.ts).getDate()} · `;
   return `<button class="sig" onclick="abrir('${esc(best.p.num)}')">
     <div class="sigt"><span class="sigi">${ic(best.x.i,'s')}</span><span><small>Lo siguiente</small><b>${esc(best.x.n)} · ${cuando}${esc(best.x.hh)}</b></span><span class="sigc">${cuenta(best.x.ts - ahora)}</span></div>
-    <div class="sige">${esc(best.p.evento||best.p.num)}${lug ? ' · ' + esc(lug) : ''}</div>
+    <div class="sige">${esc(nombreVisible(best.p.evento,best.p.lugar)||best.p.num)}${lug ? ' · ' + esc(lug) : ''}</div>
     ${lineaBolo(hs, best.x)}
   </button>`;
 }
@@ -4046,8 +4160,8 @@ function heroTecnico(p, lbl, cls, pt){
   const f = fichaDe(p.num), hoy = diaDe(Date.now()), d = diasLista(p), n = d.indexOf(hoy) + 1;
   const l = ((f.fichajes||{})[yoNombre()]) || [], a = l.length && !l[l.length-1].s ? l[l.length-1] : null, hh = segsDia(l, hoy).reduce((s,x)=>s+horasSeg(x),0);
   const tot = l.reduce((s,x)=>s+horasSeg(x),0);
-  return `<div class="hoy ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${pt})"`:''}><div class="lbl">${lbl} · ${esc(rangoTxt(p))}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
-    ${p.lugar?`<div class="hlug">${ic('pin','xs')}<span>${esc(p.lugar)}</span></div>`:''}
+  return `<div class="hoy h103 ${cls||''} hd-${estadoBolo(p)[0]} ${pt?'conpt':''}" ${pt?`style="--pt:url(${escUrl(pt)})"`:''}><div class="htop"><span class="hlbl">${lbl} · ${esc(rangoTxt(p))}</span><span class="hcount">${esc(cuentaHero(p))}</span></div><div class="hestado"><i></i>Solo técnico · ${esc(p.num)}</div><div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
+    ${metaHero(p)}${lineaHero(p)}
     <div class="hst"><div><span>${n ? (d.length>1 ? 'Día '+n+' de '+d.length : 'Hoy') : 'Solo técnico'}</span><b>${a ? 'Trabajando' : n ? fmtH(hh) : d.length+(d.length>1?' días':' día')}</b></div><div><span>Total del bolo</span><b>${fmtH(tot)}</b></div></div>
     <div class="hbtns"><button class="btn ${a?'salgo':''}" onclick="abrir('${esc(p.num)}')">${ic('clock','s')} ${a ? 'Fichar salida o pausa' : lbl==='HOY' ? 'Fichar entrada' : 'Abrir el bolo'} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div></div>`;
 }
