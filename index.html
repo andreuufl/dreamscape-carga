@@ -1587,6 +1587,7 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
  .ceocaja .ceokpi span{flex:1 1 100%;order:4;text-align:left!important}}
 @media(prefers-reduced-motion:reduce){
  .furg.pre108 .arow:active,.ceoaccion .ceostep:active{transform:none}}
+.sis110{padding:14px}.sis110 .top{display:flex;justify-content:space-between;gap:8px}.sis110row{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;padding:11px 2px;border:0;border-top:1px solid var(--line,#ddd);background:none;color:inherit;font:inherit;cursor:pointer}.sis110row small{display:block;opacity:.75;margin-top:2px}.sis110row b{white-space:nowrap}.sis110 .mal{color:#c0392b}.sis110 .ok{color:#1e8449}
 </style>
 </head>
 <body>
@@ -1854,7 +1855,7 @@ function vistaHoy(){
   if(!heroes && prox.length){ hero = heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
   const cargando = !S.presus.length && !S.listo;
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${tarjetaPreBolo108()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${esAdmin()?`<button class="card panelbtn" onclick="verCEO()">${ic('chart','s')}<span><b>Panel CEO</b><small>Dinero, embudo, operativa y alertas de un vistazo</small></span>${ic('chev','s')}</button>`:''}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
+    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${tarjetaPreBolo108()}${tarjetaSistema110()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${esAdmin()?`<button class="card panelbtn" onclick="verCEO()">${ic('chart','s')}<span><b>Panel CEO</b><small>Dinero, embudo, operativa y alertas de un vistazo</small></span>${ic('chev','s')}</button>`:''}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
     ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div><div class="furg lcard rows">${resto.slice(0,5).map(filaBolo).join('')}</div>${resto.length>5?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
     ${!hero && !resto.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}`;
   return `<header class="top">${BRAND}
@@ -1982,6 +1983,37 @@ function tarjetaPreBolo108(){
   const altas = l.filter(a => a.sev === 'alta').length;
   const fila = a => `<button class="arow ${a.sev}" onclick="abrir('${esc(a.num)}')" aria-label="${a.sev === 'alta' ? 'Urgente' : 'Aviso'}: ${esc(a.tipo)} · ${esc(a.txt)} · ${esc(nombreVisible(a.evento, a.lugar) || a.num)}">${ic('alert','s')}<span><b>${esc(a.tipo)} · ${esc(nombreVisible(a.evento, a.lugar) || a.num)}</b><small>${esc(a.txt)} — ${esc(a.accion)} ›</small></span><span class="sev108 ${a.sev}">${a.sev === 'alta' ? 'ALTA' : 'MEDIA'}</span></button>`;
   return `<div class="furg avisos pre108"><div class="top"><b>${ic('alert','s')} Pre-bolo · qué falta</b><span class="meta">${l.length} aviso${l.length > 1 ? 's' : ''}${altas ? ' · ' + altas + ' urgente' + (altas > 1 ? 's' : '') : ''}</span></div>${l.slice(0, 6).map(fila).join('')}${l.length > 6 ? `<div class="meta" style="width:100%;padding:2px 2px 6px">y ${l.length - 6} aviso${l.length - 6 > 1 ? 's' : ''} más en los bolos</div>` : ''}</div>`;
+}
+
+// v110 · Sistema Dreamscape: resumen operativo sin llamadas nuevas (datos ya cargados)
+function sistema110(presus,cobros,recogidas,stock,nodisp,ahora){
+  ahora=ahora||Date.now(); const DIA=864e5;
+  presus=(presus||[]).filter(p=>p&&!p.cerrado&&!p.archivado);
+  const prox=presus.filter(p=>p.ts&&p.ts>=ahora-DIA&&p.ts<ahora+14*DIA).sort((a,b)=>a.ts-b.ts);
+  const sinEquipo=prox.filter(p=>!((p.tecnicos||p.equipo||[]).length));
+  const matInc=prox.filter(p=>p.total>0&&(p.cargados||0)<p.total);
+  const faltas=(stock||[]).reduce((a,b)=>a+((b&&b.falta)||[]).filter(f=>!f.sqPend).length,0);
+  const recPend=(recogidas||[]).filter(t=>t&&!t.hecho), recSin=recPend.filter(t=>!t.resp);
+  const iso=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  let choques=0; prox.forEach(p=>{const f=iso(p.ts);(p.tecnicos||p.equipo||[]).forEach(n=>{if(((nodisp||{})[n]||[]).includes(f))choques++;});});
+  cobros=cobros||[];
+  const sinFacturar=cobros.filter(c=>c.cerrado&&!c.facturado);
+  const porCobrar=cobros.filter(c=>c.facturado&&!c.cobrado);
+  const vencidos=porCobrar.filter(c=>c.facturadoTs&&(ahora-c.facturadoTs)>30*DIA);
+  const avisos=sinEquipo.length+matInc.length+faltas+recSin.length+choques+vencidos.length+sinFacturar.length;
+  return {prox:prox.length,sinEquipo:sinEquipo.length,matInc:matInc.length,faltas,recPend:recPend.length,recSin:recSin.length,choques,sinFacturar:sinFacturar.length,porCobrar:porCobrar.length,vencidos:vencidos.length,avisos,
+    siguiente:prox[0]?{num:prox[0].num,evento:prox[0].evento,lugar:prox[0].lugar,ts:prox[0].ts}:null};
+}
+function tarjetaSistema110(){
+  if(!S.listo||!esAdmin())return '';
+  const d=sistema110(S.presus,S.cobros,S.recogidas,S.stock,S.nodisp,Date.now());
+  const fila=(t,sub,n,fn)=>`<button class="sis110row" onclick="${fn}"><span><b>${t}</b><small>${sub}</small></span><b class="${n?'mal':'ok'}">${n?n+' pendiente'+(n>1?'s':''):'OK'} ›</b></button>`;
+  return `<div class="furg sis110"><div class="top"><b>Sistema · próximos 14 días</b><span class="meta">${d.prox} bolo(s) · ${d.avisos} aviso(s)</span></div>
+  ${fila('Flujo lead → bolo',d.siguiente?('Siguiente: '+esc(nombreVisible(d.siguiente.evento,d.siguiente.lugar)||d.siguiente.num)):'Sin bolos próximos',d.sinEquipo+d.matInc,"irTab('bolos')")}
+  ${fila('Trabajadores','Disponibilidad y equipo asignado',d.sinEquipo+d.choques,"irTab('equipo')")}
+  ${fila('Material','Carga, falta de stock y recogidas',d.matInc+d.faltas+d.recSin,"irTab('logi')")}
+  ${fila('Cobros y margen',d.porCobrar+' por cobrar · '+d.vencidos+' vencido(s) +30 días',d.sinFacturar+d.vencidos,"verCobros()")}
+  ${fila('Panel CEO','Caja 30/60/90, margen y alertas',0,"verCEO()")}</div>`;
 }
 // Hoy: solo las recogidas que te tocan (y, si eres administrador, las sin asignar de los próximos 2 días)
 // v60 · Recogidas y devoluciones que te tocan: aviso grande hoy/mañana y lista informativa de los próximos días
