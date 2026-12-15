@@ -4028,7 +4028,7 @@ const IDEM = {}; /* anti doble-escritura: misma acción+args en <4 s = un solo e
 function claveIdem(fn, args){ try{ return fn + '|' + JSON.stringify(args); }catch(e){ return fn; } }
 function enCola(fn, args){ const k = claveIdem(fn, args); return COLA.some(t => claveIdem(t.fn, t.args) === k); }
 async function enviar(fn, ...args){
-  const post = SENSIBLES.test(fn) || ['ckSalida','ckFirma','ckFoto','ckGasto','ckFirmaRecogida','ckExtra','ckUrgente','ckExtraCliente','ckGuardarLugar','ckValoracionInterna'].includes(fn);
+  const post = SENSIBLES.test(fn) || ['ckSalida','ckFirma','ckFoto','ckGasto','ckFirmaRecogida','ckExtra','ckUrgente','ckExtraCliente','ckGuardarLugar','ckValoracionInterna','ckAnadirPresupuesto'].includes(fn);
   const k = claveIdem(fn, args), ahora = Date.now();
   if(IDEM[k] && ahora - IDEM[k] < 4000) return null; /* doble toque / reintento: ya va en camino */
   IDEM[k] = ahora;
@@ -4051,13 +4051,13 @@ async function vaciarCola(forzar){
     while(COLA.length){
       const t = COLA[0];
       try{ t.post ? await callPost(t.fn, ...t.args) : await call(t.fn, ...t.args); }
-      catch(e){ if(esRed109(e)){ S.offline = true; colaIntentos109++; colaProximo109 = Date.now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, colaIntentos109))); break; } toast('Un cambio no se pudo guardar: '+e.message); }
+      catch(e){ if(esRed109(e)){ S.offline = true; colaIntentos109++; colaProximo109 = Date.now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, colaIntentos109))); break; } t.intentos111 = (t.intentos111||0)+1; if(t.intentos111 < 3){ colaProximo109 = Date.now() + 15000; guardarCola(); break; } toast('Un cambio no se pudo guardar y se descarta: '+e.message); }
       COLA.shift(); guardarCola();
     }
     if(!COLA.length){ if(S.offline) toast('Conexión recuperada: todo guardado'); S.offline = false; colaIntentos109 = 0; colaProximo109 = 0; }
   } finally { vaciando = false; pintarRed(); }
 }
-const NOMBRE_ACCION = { ckFichar:'Fichaje', ckMarcar:'Marcar material', ckMarcarTodo:'Marcar todo', ckIncidencia:'Incidencia', ckGuardarFicha:'Ficha del bolo', ckHito:'Hora (llegada / fin)', ckSalida:'Correo de salida', ckVuelta:'Resumen de vuelta', ckFirma:'Firma del albarán', ckFirmaRecogida:'Firma de recogida', ckFoto:'Foto', ckGasto:'Gasto', ckExtra:'Material extra', ckFase:'Descarga / recogida en el lugar', ckFaseTodo:'Marcar todo (lugar)', ckCuenta:'Unidades contadas', ckUrgente:'🚨 Aviso urgente', ckExtraCliente:'Extra del cliente', ckGuardarLugar:'Ficha del lugar', ckValoracionInterna:'Valoración', ckNota:'Nota', ckConfirmar:'Confirmación', ckCheck:'Checklist' };
+const NOMBRE_ACCION = { ckFichar:'Fichaje', ckMarcar:'Marcar material', ckMarcarTodo:'Marcar todo', ckIncidencia:'Incidencia', ckGuardarFicha:'Ficha del bolo', ckHito:'Hora (llegada / fin)', ckSalida:'Correo de salida', ckVuelta:'Resumen de vuelta', ckFirma:'Firma del albarán', ckFirmaRecogida:'Firma de recogida', ckFoto:'Foto', ckGasto:'Gasto', ckExtra:'Material extra', ckFase:'Descarga / recogida en el lugar', ckFaseTodo:'Marcar todo (lugar)', ckCuenta:'Unidades contadas', ckUrgente:'🚨 Aviso urgente', ckExtraCliente:'Extra del cliente', ckGuardarLugar:'Ficha del lugar', ckValoracionInterna:'Valoración', ckNota:'Nota', ckConfirmar:'Confirmación', ckCheck:'Checklist', ckAnadirPresupuesto:'Añadir al presupuesto' };
 function verCola(){
   if(!COLA.length){ vaciarCola(); return; }
   abrirSheet(`<h3>📶 Pendiente de enviar</h3><div class="meta" style="margin-bottom:10px">Está guardado en el móvil y se envía solo en cuanto haya cobertura. No cierres sesión.</div>
@@ -5129,11 +5129,13 @@ async function anadirPresupuesto(){
   const cant = String((($('#fqC')||{}).value||'1')).trim() || '1', num = S.num;
   cerrarSheet(); toast('Añadiendo al presupuesto en el Drive…');
   try{
-    const r = await call('ckAnadirPresupuesto', num, pf.nombre, cant);
+    const r = await enviar('ckAnadirPresupuesto', num, pf.nombre, cant);
     S.pendFuera = null; vib(30);
-    toast(`Añadido al presupuesto: ${cant} × ${pf.nombre}` + (r && r.suma ? ` · +${eur2(r.suma)}` + (r.importe!=null ? ` (importe ${eur2(r.importe)})` : '') : ' · sin precio en el catálogo'));
+    if(!r){ toast('Sin cobertura: se añadirá al Drive al volver la conexión'); return; }
+    try{ localStorage.removeItem('ck_c_ckMaterial'+JSON.stringify([num])); localStorage.removeItem('ck_c_ckPresupuestos[]'); }catch(e){}
+    toast(`Añadido al presupuesto: ${cant} × ${pf.nombre}` + (r.suma ? ` · +${eur2(r.suma)}` + (r.importe!=null ? ` (importe ${eur2(r.importe)})` : '') : ' · sin precio en el catálogo') + (r.plantilla ? ' · Presupuesto del Drive actualizado' : ''));
     if(S.num===num) abrir(num, true);
-  }catch(e){ toast(e.red ? 'Necesitas conexión para cambiar el presupuesto' : 'No se añadió: '+e.message); }
+  }catch(e){ toast('No se añadió: '+e.message); }
 }
 async function anadirFuera(cantFija){
   const pf = S.pendFuera; if(!pf || !S.bolo) return;
