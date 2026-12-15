@@ -214,9 +214,18 @@ const $ = s => document.querySelector(s);
 const escUrl = u => { const x = String(u ?? '').trim(); return /^(data:image\/|https?:\/\/|blob:)/i.test(x) ? esc(x) : ''; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D = null, nota = 0;
+/* v109 · timeout + último dato guardado: el portal no se queda colgado sin cobertura */
+async function fetch109(url, opts, ms){
+  if(typeof AbortController === 'undefined') return fetch(url, opts);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 12000);
+  try{ return await fetch(url, Object.assign({}, opts || {}, { signal:c.signal })); } finally{ clearTimeout(t); }
+}
+const CK_CLI109 = 'ck_cli_' + [...String(T)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);
+function cacheCli109(d){ try{ if(d) localStorage.setItem(CK_CLI109, JSON.stringify({ t:Date.now(), d })); else { const x=JSON.parse(localStorage.getItem(CK_CLI109)||'null'); return x && x.d ? x : null; } }catch(e){ return null; } }
 async function api(a, args, post){
-  const r = post ? await fetch(API, { method:'POST', body: JSON.stringify({ a, p:args }), credentials:'omit' })
-                 : await fetch(API + '?a=' + a + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now(), { credentials:'omit' });
+  const r = post ? await fetch109(API, { method:'POST', body: JSON.stringify({ a, p:args }), credentials:'omit' }, 20000)
+                 : await fetch109(API + '?a=' + a + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now(), { credentials:'omit' }, 12000);
+  if(!r.ok) throw new Error('Sin conexión');
   const j = await r.json(); if(!j.ok) throw new Error(j.e || 'Error'); return j.r;
 }
 const PASOS = [['preparando','Preparando el material','En nuestro almacén'],['cargado','Material cargado','Listo para salir'],['camino','De camino','Salida'],['montando','Montando','Llegada'],['montado','Montaje terminado','Todo listo para tu evento'],['terminado','Evento terminado','Material recogido']];
@@ -323,7 +332,7 @@ async function refrescar(){
   try{
     const nuevo = await api('ckCliente', [T]);
     const com = $('#com'), texto = com ? com.value : '', foco = com && document.activeElement === com;
-    D = nuevo;
+    D = nuevo; cacheCli109(D);
     ultimoOk = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
     pinta(); informe();
     const com2 = $('#com');
@@ -335,8 +344,9 @@ setInterval(() => { if(D && D.estado !== 'terminado') refrescar(); }, 45000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden && D && D.estado !== 'terminado') refrescar(); });
 (async () => {
   if(!T){ $('#app').innerHTML = '<div class="card center">Este enlace no es válido. Pide uno nuevo a Dreamscape Events.</div>'; return; }
-  try{ D = await api('ckCliente', [T]); ultimoOk = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' }); pinta(); informe(); }
-  catch(e){ $('#app').innerHTML = `<div class="card center">${/conexi|fetch/i.test(e.message)?'No hay conexión. Vuelve a intentarlo en un momento.':'Este enlace no es válido. Pide uno nuevo a Dreamscape Events.'}</div>`; }
+  const guardado109 = cacheCli109(); if(guardado109){ D = guardado109.d; ultimoOk = new Date(guardado109.t).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }); pinta(); pintarUpd('Sin conexión · último dato ' + ultimoOk + ' · reintentando solo'); }
+  try{ D = await api('ckCliente', [T]); cacheCli109(D); ultimoOk = new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' }); pinta(); informe(); }
+  catch(e){ if(!D) $('#app').innerHTML = `<div class="card center">${/conexi|fetch|abort/i.test(e.message)?'No hay conexión. Vuelve a intentarlo en un momento.':'Este enlace no es válido. Pide uno nuevo a Dreamscape Events.'}</div>`; else pintarUpd('Sin conexión · último dato ' + (ultimoOk || '—') + ' · reintentando solo'); }
 })();
 </script>
 <script>(function(){function aplicar(){var t=window.__ckTemaPref||"auto";if(t!=="auto")return;var r="light";try{r=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}var d=document.documentElement;d.setAttribute("data-theme",r);d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",r==="dark"?"#060b14":"#16243a");}try{var mq=matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",aplicar);else if(mq.addListener)mq.addListener(aplicar);}catch(e){}})();</script>

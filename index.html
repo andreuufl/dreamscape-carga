@@ -1689,6 +1689,15 @@ const BRAND = `<div class="brand" aria-label="Dreamscape Events & Productions"><
 
 
 const API = 'https://script.google.com/macros/s/AKfycbwEQlNLMpsPbUDbgc3p12dKbyeVm17cIY_-XH3YmIzadhPqSUu12ZoHwxZ4xAfff45-/exec';
+/* v109 · blindaje offline: ninguna petición cuelga la app con poca cobertura */
+async function fetch109(url, opts, ms){
+  opts = opts || {};
+  if(typeof AbortController === 'undefined') return fetch(url, opts);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 12000);
+  try{ return await fetch(url, Object.assign({}, opts, { signal:c.signal })); }
+  finally{ clearTimeout(t); }
+}
+function esRed109(e){ return !e || e.red || e.name === 'AbortError' || /fetch|network|conexi|timeout|abort/i.test(e.message || ''); }
 /* Escrituras en serie: dos cambios del mismo móvil nunca pisan la ficha del bolo a la vez */
 const SERIE = ['ckConfirmar','ckConfirmarPor','ckCheck','ckFichar','ckGuardarFicha','ckHito','ckFase','ckFaseTodo','ckNota','ckSalida','ckVuelta','ckFirma','ckFirmaRecogida','ckGuardarLugar','ckValoracionInterna','ckUrgente','ckExtraCliente','ckIncidencia','ckGasto','ckExtra'];
 const ESCRIBE = SERIE.concat(['ckMarcar','ckMarcarTodo','ckCuenta','ckFoto']);
@@ -1746,7 +1755,7 @@ async function _call(fn, ...args){
   try{
     const u = API + '?k=' + encodeURIComponent(KEY) + '&a=' + fn + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now();
     let j;
-    try{ const r = await fetch(u, { credentials: 'omit', cache: 'no-store' }); j = await r.json(); }
+    try{ const r = await fetch109(u, { credentials: 'omit', cache: 'no-store' }, 12000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
     catch(e){ const ck = LECT.includes(fn) ? cacheGet(fn+JSON.stringify(args)) : undefined; if(ck !== undefined){ if(fn==='ckBolo') aplicarMarcas(args[0], ck, 0, false); S.offline = true; pintarRed(); return ck; } const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
     if(fn==='ckBolo') aplicarMarcas(args[0], j.r, t0, true);
@@ -1761,7 +1770,7 @@ async function _callPost(fn, ...args){
   S.pend++; S.wpend = (S.wpend||0) + 1; S.werr = ''; dot(); let okW = false;
   try{
     let j;
-    try{ const r = await fetch(API, { method:'POST', body: JSON.stringify({ k:KEY, a:fn, p:args }), credentials:'omit' }); j = await r.json(); }
+    try{ const r = await fetch109(API, { method:'POST', body: JSON.stringify({ k:KEY, a:fn, p:args }), credentials:'omit' }, JSON.stringify(args).length > 60000 ? 45000 : 20000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
     catch(e){ const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
     okW = true; return j.r;
@@ -2313,7 +2322,7 @@ function fusionarItems(num, srv){
 }
 async function leerVivo(fn, ...args){
   const u = API + '?k=' + encodeURIComponent(KEY) + '&a=' + fn + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now();
-  const r = await fetch(u, { credentials:'omit', cache:'no-store' }); const j = await r.json();
+  const r = await fetch109(u, { credentials:'omit', cache:'no-store' }, 10000); if(!r.ok) throw new Error('Sin conexión'); const j = await r.json();
   if(!j.ok) throw new Error(j.e || 'Error');
   if(fn==='ckBolo') aplicarMarcas(args[0], j.r, Date.now(), false);
   cacheSet(fn+JSON.stringify(args), j.r);
@@ -3978,9 +3987,11 @@ async function guardarInc(quitar){
 const LECT = ['ckCalendario','ckStockAvisos','ckZonas','ckCatalogo','ckPresupuestos','ckMaterial','ckBolo','ckYo','ckFurgonetas','ckGastos','ckPendientes','ckAvisos','ckMantenimiento','ckReparaciones'];
 function cacheGet(k){ try{ const v = localStorage.getItem('ck_c_'+k); return v ? JSON.parse(v) : undefined; }catch(e){ return undefined; } }
 function cacheSet(k, v){ const t = JSON.stringify(v); try{ localStorage.setItem('ck_c_'+k, t); }catch(e){ limpiarCache(); try{ localStorage.setItem('ck_c_'+k, t); }catch(e2){} } }
-function limpiarCache(){ try{ Object.keys(localStorage).filter(k=>k.indexOf('ck_c_ckMaterial')===0||k.indexOf('ck_c_ckBolo')===0).slice(0,-6).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
-let COLA = []; try{ COLA = JSON.parse(localStorage.getItem('ck_cola')||'[]'); }catch(e){}
-function guardarCola(){ const t = JSON.stringify(COLA); try{ localStorage.setItem('ck_cola', t); }catch(e){ limpiarCache(); try{ localStorage.setItem('ck_cola', t); }catch(e2){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } } pintarRed(); dot(); }
+function limpiarCache(){ try{ const ks=Object.keys(localStorage).filter(k=>k.indexOf('ck_c_')===0 && !/^ck_c_(ckYo|ckPresupuestos)/.test(k)); ks.slice(0, Math.max(0, ks.length-12)).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
+function colaValida109(l){ return Array.isArray(l) ? l.filter(t=>t && typeof t.fn==='string' && Array.isArray(t.args)) : []; }
+function leerCola109(){ for(const k of ['ck_cola','ck_cola_bak']){ try{ const l=colaValida109(JSON.parse(localStorage.getItem(k)||'[]')); if(l.length) return l; }catch(e){} } return []; }
+let COLA = leerCola109(); let colaIntentos109 = 0, colaProximo109 = 0;
+function guardarCola(){ const t = JSON.stringify(COLA); try{ localStorage.setItem('ck_cola', t); localStorage.setItem('ck_cola_bak', t); }catch(e){ limpiarCache(); try{ localStorage.setItem('ck_cola', t); localStorage.setItem('ck_cola_bak', t); }catch(e2){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } } pintarRed(); dot(); }
 const IDEM = {}; /* anti doble-escritura: misma acción+args en <4 s = un solo envío (evita duplicar Seguimiento) */
 function claveIdem(fn, args){ try{ return fn + '|' + JSON.stringify(args); }catch(e){ return fn; } }
 function enCola(fn, args){ const k = claveIdem(fn, args); return COLA.some(t => claveIdem(t.fn, t.args) === k); }
@@ -3989,7 +4000,7 @@ async function enviar(fn, ...args){
   const k = claveIdem(fn, args), ahora = Date.now();
   if(IDEM[k] && ahora - IDEM[k] < 4000) return null; /* doble toque / reintento: ya va en camino */
   IDEM[k] = ahora;
-  if(COLA.length){ if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); vaciarCola(); return null; }
+  if(COLA.length || navigator.onLine === false){ if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); S.offline = navigator.onLine === false; pintarRed(); vaciarCola(); return null; }
   try{ return post ? await callPost(fn, ...args) : await call(fn, ...args); }
   catch(e){
     if(!e.red) throw e;
@@ -3999,18 +4010,19 @@ async function enviar(fn, ...args){
   }
 }
 let vaciando = false;
-async function vaciarCola(){
-  if(vaciando || !COLA.length || !navigator.onLine && navigator.onLine !== undefined && false) return;
+async function vaciarCola(forzar){
+  if(vaciando || !COLA.length || navigator.onLine === false) return;
+  if(!forzar && Date.now() < colaProximo109) return;
   vaciando = true;
   const vistos = new Set(); COLA = COLA.filter(t => { const k = t.idem || claveIdem(t.fn, t.args); if(vistos.has(k)) return false; vistos.add(k); return true; }); guardarCola();
   try{
     while(COLA.length){
       const t = COLA[0];
       try{ t.post ? await callPost(t.fn, ...t.args) : await call(t.fn, ...t.args); }
-      catch(e){ if(e.red){ S.offline = true; break; } toast('Un cambio no se pudo guardar: '+e.message); }
+      catch(e){ if(esRed109(e)){ S.offline = true; colaIntentos109++; colaProximo109 = Date.now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, colaIntentos109))); break; } toast('Un cambio no se pudo guardar: '+e.message); }
       COLA.shift(); guardarCola();
     }
-    if(!COLA.length){ if(S.offline) toast('Conexión recuperada: todo guardado'); S.offline = false; }
+    if(!COLA.length){ if(S.offline) toast('Conexión recuperada: todo guardado'); S.offline = false; colaIntentos109 = 0; colaProximo109 = 0; }
   } finally { vaciando = false; pintarRed(); }
 }
 const NOMBRE_ACCION = { ckFichar:'Fichaje', ckMarcar:'Marcar material', ckMarcarTodo:'Marcar todo', ckIncidencia:'Incidencia', ckGuardarFicha:'Ficha del bolo', ckHito:'Hora (llegada / fin)', ckSalida:'Correo de salida', ckVuelta:'Resumen de vuelta', ckFirma:'Firma del albarán', ckFirmaRecogida:'Firma de recogida', ckFoto:'Foto', ckGasto:'Gasto', ckExtra:'Material extra', ckFase:'Descarga / recogida en el lugar', ckFaseTodo:'Marcar todo (lugar)', ckCuenta:'Unidades contadas', ckUrgente:'🚨 Aviso urgente', ckExtraCliente:'Extra del cliente', ckGuardarLugar:'Ficha del lugar', ckValoracionInterna:'Valoración', ckNota:'Nota', ckConfirmar:'Confirmación', ckCheck:'Checklist' };
@@ -4018,7 +4030,7 @@ function verCola(){
   if(!COLA.length){ vaciarCola(); return; }
   abrirSheet(`<h3>📶 Pendiente de enviar</h3><div class="meta" style="margin-bottom:10px">Está guardado en el móvil y se envía solo en cuanto haya cobertura. No cierres sesión.</div>
     ${COLA.map((t,i)=>`<div class="grow"><div style="flex:1;min-width:0"><b>${esc(NOMBRE_ACCION[t.fn]||t.fn)}</b><div class="meta">${esc((t.args||[]).filter(a=>typeof a==='string'||typeof a==='number').slice(0,3).join(' · ').slice(0,90))}</div></div><button class="more" onclick="quitarCola(${i})" aria-label="Descartar">${ic('x','s')}</button></div>`).join('')}
-    <div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="cerrarSheet()">Cerrar</button><button class="btn" onclick="cerrarSheet();vaciarCola().then(()=>toast(COLA.length?'Sigue sin cobertura':'Todo enviado'))">Reintentar ahora</button></div>`);
+    <div class="row2" style="margin-top:12px"><button class="btn sec2" onclick="cerrarSheet()">Cerrar</button><button class="btn" onclick="cerrarSheet();vaciarCola(true).then(()=>toast(COLA.length?'Sigue sin cobertura':'Todo enviado'))">Reintentar ahora</button></div>`);
 }
 function quitarCola(i){ if(!confirm('¿Descartar este cambio? No se enviará.')) return; COLA.splice(i,1); guardarCola(); pintarRed(); verCola(); }
 function pintarRed(){
@@ -4028,7 +4040,9 @@ function pintarRed(){
   if(!b){ b = document.createElement('div'); b.id='redbar'; b.className='redbar'; b.onclick = verCola; document.body.appendChild(b); }
   b.textContent = txt + (COLA.length ? ' · ver' : '');
 }
-window.addEventListener('online', ()=>{ S.offline=false; vaciarCola(); });
+window.addEventListener('online', ()=>{ S.offline=false; colaProximo109=0; vaciarCola(true); });
+window.addEventListener('offline', ()=>{ S.offline=true; pintarRed(); dot(); });
+window.addEventListener('pageshow', ()=>{ if(COLA.length) vaciarCola(true); });
 setInterval(()=>{ if(COLA.length) vaciarCola(); }, 20000);
 function guardarMatCache(){ if(S.num) cacheSet('ckMaterial'+JSON.stringify([S.num]), { items:S.items, opciones:S.opciones }); }
 function guardarBoloCache(){ if(S.num && S.bolo) cacheSet('ckBolo'+JSON.stringify([S.num]), S.bolo); }

@@ -1,8 +1,8 @@
 // Dreamscape · Carga — funciona sin cobertura
-const V = 'carga-v108';
+const V = 'carga-v109';
 const BASE = ['./', 'index.html', 'cliente.html', 'jsqr.js', 'qrcode.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.indexOf('carga-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // los datos van siempre a internet
@@ -12,7 +12,9 @@ self.addEventListener('fetch', e => {
   if (esPagina) {
     // La página: primero internet (para tener siempre la última versión), si no hay, la guardada
     // La página: sale al momento la guardada y, a la vez, se descarga la última versión para la próxima vez
-    const red = fetch(e.request, { cache:'no-store' }).then(async r => {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tempor = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    const red = fetch(e.request, Object.assign({ cache:'no-store' }, ctrl ? { signal:ctrl.signal } : {})).finally(() => { if(tempor) clearTimeout(tempor); }).then(async r => {
       if (r && r.ok) {
         const c = await caches.open(V), viejo = await c.match(pagina), nuevo = r.clone();
         const tv = viejo ? await viejo.clone().text() : '', tn = await r.clone().text();
