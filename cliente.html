@@ -186,6 +186,22 @@ h1{font-family:Fraunces,Georgia,serif!important;font-size:34px!important;line-he
 .tl li.now small{font-weight:650}
 .tl li.ok::before{background:var(--ok)}
 @media(prefers-reduced-motion:reduce){.vivo{animation:none}.progbar i{transition:none}}
+/* ===== v108 · portal cliente: estado, progreso y en vivo más legibles =====
+   Mismos datos del backend (ckCliente/ckInformeCliente), refresco 45 s intacto.
+   Claro/oscuro del sistema, Sol/Sala por variables; reduced-motion respetado. */
+.paso108{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;
+  font-size:14.5px;font-weight:700}
+.paso108 .pct{font-size:19px;font-variant-numeric:tabular-nums}
+.vivoLbl{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+.upd.fin .vivo{background:var(--mut);animation:none;box-shadow:none}
+.tl li.now{background:rgba(201,166,107,.12);border-radius:14px;padding:10px 12px 12px;margin:0 -12px 8px}
+.tl li.now::before{left:25px;top:44px}
+.tl li small{display:block;margin-top:1px}
+.tl li.ok b{font-weight:650}
+.mat .q{font-size:17px}
+.sindatos108{color:var(--mut);font-size:15px;margin:0}
+html[data-sol] .tl li.now{background:#fff;outline:2px solid #000}
+@media(prefers-reduced-motion:reduce){.upd .vivo{animation:none}.progbar i{transition:none}}
 </style>
 </head>
 <body>
@@ -238,8 +254,8 @@ function pinta(){
         <textarea id="com" placeholder="Cuéntanos algo (opcional)"></textarea><button class="btn" id="valBtn" onclick="valorar()" disabled>Enviar valoración</button></div>` : '');
   const pr = progreso105(D.estado), ct = contacto105(D);
   $('#app').innerHTML = `
-    <div class="card"><div class="lbl">Estado de tu evento</div><div class="estadoBig">${esc(pr.actual || 'En preparación')}</div>${pr.siguiente?`<div class="mut">Siguiente paso: ${esc(pr.siguiente)}</div>`:''}<div class="progbar" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del montaje"><i style="width:${pr.pct}%"></i></div><div class="upd"><span class="vivo"></span><span id="updTxt"></span></div></div>
-    <div class="card"><div class="lbl">Estado</div><ul class="tl">${PASOS.map((p,n)=>`<li class="${n<i||(n===i&&n===PASOS.length-1)?'ok':n===i?'now':''}"><span class="dot">${n<i||(n===i&&n===PASOS.length-1)?'✓':''}</span><span><b>${p[1]}</b><small>${n<=i && hora[p[0]] ? p[2] + ' · ' + esc(hora[p[0]]) : n===i ? p[2] : ''}</small></span></li>`).join('')}</ul></div>
+    <div class="card"><div class="lbl">Estado de tu evento</div><div class="estadoBig" aria-live="polite">${esc(pr.actual || 'En preparación')}</div>${pr.siguiente?`<div class="mut">Siguiente paso: ${esc(pr.siguiente)}</div>`:''}<div class="paso108"><span>${pr.i>=0?'Paso '+(pr.i+1)+' de '+PASOS.length:'En preparación'}</span><span class="pct">${pr.pct}%</span></div><div class="progbar" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del montaje"><i style="width:${pr.pct}%"></i></div><div class="upd ${D.estado==='terminado'?'fin':''}"><span class="vivo"></span><span class="vivoLbl">${D.estado==='terminado'?'Finalizado':'En vivo'}</span><span id="updTxt" aria-live="polite"></span></div></div>
+    <div class="card"><div class="lbl">Estado</div><ul class="tl">${PASOS.map((p,n)=>`<li class="${n<i||(n===i&&n===PASOS.length-1)?'ok':n===i?'now':''}"><span class="dot">${n<i||(n===i&&n===PASOS.length-1)?'✓':''}</span><span><b>${p[1]}</b><small>${n<i ? (hora[p[0]] ? p[2] + ' · ' + esc(hora[p[0]]) : 'Hecho') : n===i ? (n===PASOS.length-1 ? 'Hecho' : 'Ahora · ' + p[2] + (hora[p[0]] ? ' · ' + esc(hora[p[0]]) : '')) : p[2]}</small></span></li>`).join('')}</ul></div>
     ${D.firma ? `<div class="card"><div class="lbl">Albarán de entrega</div><p style="margin:0 0 12px">Firmado por <b>${esc(D.firma)}</b>${D.firmaHora?' · '+esc(D.firmaHora):''}.</p><button class="btn gold" id="albBtn" onclick="albaran('entrega',this)">Descargar albarán (PDF)</button></div>` : ''}
     ${D.recogida ? `<div class="card"><div class="lbl">Albarán de recogida</div><p style="margin:0 0 12px">Firmado por <b>${esc(D.recogida)}</b>${D.recogidaHora?' · '+esc(D.recogidaHora):''}.</p><button class="btn gold" onclick="albaran('recogida',this)">Descargar recogida (PDF)</button></div>` : ''}
     ${D.dossier ? `<div class="card"><div class="lbl">Dossier de tu evento</div><p style="margin:0 0 12px">Fotos del montaje, el día y el material, en un PDF para guardar.</p><button class="btn" onclick="dossier(this)">Descargar dossier (PDF)</button></div>` : ''}
@@ -247,7 +263,7 @@ function pinta(){
     ${ct.length?`<div class="card"><div class="lbl">Contacto durante el evento</div><div class="contacto">${ct.map(x=>`<a class="btn gold" href="${esc(x.href)}" ${x.tipo==='WhatsApp'?'target="_blank" rel="noopener"':''}>${esc(x.tipo)} · ${esc(x.txt)}</a>`).join('')}</div></div>`:''}
     <div id="inf"></div>
     ${val}
-    <div class="card"><div class="lbl">Material confirmado (${D.material.length})</div>${D.material.map(m=>`<div class="mat"><span class="q">${esc(m.cant)}</span><span>${esc(m.material)}</span></div>`).join('')}</div>
+    <div class="card"><div class="lbl">Material confirmado (${(D.material||[]).length})</div>${(D.material||[]).length?(D.material||[]).map(m=>`<div class="mat"><span class="q">${esc(m.cant)}</span><span>${esc(m.material)}</span></div>`).join(''):'<p class="sindatos108">Sin datos de material en este enlace.</p>'}</div>
     <footer>Dreamscape Events &amp; Productions · <a href="https://eventsandproductionsap.com" target="_blank" rel="noopener">eventsandproductionsap.com</a></footer>`;
   pintarUpd();
 }

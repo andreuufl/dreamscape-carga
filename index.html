@@ -1539,6 +1539,54 @@ svg.i{stroke-width:2.15}
  .ceosema .ceodot.rojo,.ceosema .ceodot.ambar{animation:none}
  .ceoal:active,.furg.avisos .arow:active{transform:none}
  .tlp.on i{transform:none}}
+/* ===== v108 · pre-bolo accionable en Hoy + caja CEO clara =====
+   Solo datos ya cargados (presus/recogidas/stock/horarios, ckResumen/ckCobros).
+   Severidad siempre con texto (ALTA/MEDIA), no solo color. Variables de tema:
+   claro/oscuro del sistema, Sol (html[data-sol]) y Sala (data-theme=sala). */
+.furg.pre108{padding:6px 14px}
+.furg.pre108>.top{width:100%;padding:8px 0 2px}
+.furg.pre108 .arow{flex:1 1 100%;width:auto;border:1px solid var(--line);border-left:5px solid var(--warn);
+  border-radius:14px;padding:11px 12px;gap:10px;font-size:14.5px;line-height:1.35;align-items:flex-start;
+  background:var(--warnbg);min-height:52px}
+.furg.pre108 .arow.alta{border-left-color:var(--bad);background:var(--badbg)}
+.furg.pre108 .arow>span{flex:1;min-width:0}
+.furg.pre108 .arow b{display:block;font-size:15px}
+.furg.pre108 .arow small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.furg.pre108 .arow:active{transform:scale(.99)}
+.sev108{flex:none;font-size:11px;font-weight:850;letter-spacing:.07em;padding:4px 8px;border-radius:999px;
+  border:1.5px solid var(--warn);color:var(--warn)}
+.sev108.alta{border-color:var(--bad);color:var(--bad)}
+.preok108{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.preok108 b{font-size:15px}.preok108 small{display:block;color:var(--mut);font-size:13px}
+.preok108 svg{color:var(--ok)}
+/* CEO: semáforo con motivos en lista, no en una frase larga */
+.ceomotivos{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.ceomotivos li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;font-weight:650;line-height:1.35}
+.ceomotivos li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:#ffb020}
+.ceohero .ceomotivos li::before{background:#ffb020}
+.ceomotivos.ok li::before{background:#35d07f}
+/* CEO: composición cobros/bolos de cada horizonte + incremento */
+.ceocaja .comp{display:flex;height:9px;border-radius:99px;overflow:hidden;background:rgba(127,127,127,.25);margin:8px 0 6px}
+.ceocaja .comp i{display:block;height:100%}
+.ceocaja .comp .cc{background:#35d07f}.ceocaja .comp .cb{background:linear-gradient(90deg,#b98a1c,#e8c96a)}
+.ceocaja .delta{font-weight:800;color:var(--ok)}
+/* CEO: filas accionables vencidos / sin facturar / sin fecha */
+.ceoaccion{display:grid;gap:8px;margin-bottom:14px}
+.ceoaccion .ceostep{border-left:5px solid var(--warn);min-height:56px}
+.ceoaccion .ceostep.alta{border-left-color:var(--bad);background:var(--badbg)}
+.ceoaccion .ceostep small{font-weight:850;letter-spacing:.05em;text-transform:uppercase;font-size:11.5px}
+.ceoaccion .ceostep.alta small{color:var(--bad)}
+.ceoaccion .ceostep:not(.alta) small{color:var(--warn)}
+.ceoaccion .ceostep:active{transform:scale(.99)}
+.ceoresumen{font-size:14px;font-weight:700;margin:0 4px 10px}
+html[data-sol] .furg.pre108 .arow,html[data-sol] .ceoaccion .ceostep{background:#fff!important;border:2px solid #000!important;color:#000}
+html[data-sol] .sev108{border-color:#000;color:#000}
+html[data-sol] .ceocaja .comp{border:1.5px solid #000}
+@media(max-width:430px){.ceocaja .ceokpi{flex-wrap:wrap}
+ .ceocaja .comp{flex:1 1 100%;order:3;margin:4px 0 2px}
+ .ceocaja .ceokpi span{flex:1 1 100%;order:4;text-align:left!important}}
+@media(prefers-reduced-motion:reduce){
+ .furg.pre108 .arow:active,.ceoaccion .ceostep:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1797,7 +1845,7 @@ function vistaHoy(){
   if(!heroes && prox.length){ hero = heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
   const cargando = !S.presus.length && !S.listo;
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${esAdmin()?`<button class="card panelbtn" onclick="verCEO()">${ic('chart','s')}<span><b>Panel CEO</b><small>Dinero, embudo, operativa y alertas de un vistazo</small></span>${ic('chev','s')}</button>`:''}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
+    ${tarjetaSiguiente()}${hero}${esAdmin()?'':tarjetasPendientes()}${tarjetaPreBolo108()}${resumenAvisosHoy()}${tarjetaRecogidasHoy()}${kpisHoy()}${esAdmin()?`<button class="card panelbtn" onclick="verCEO()">${ic('chart','s')}<span><b>Panel CEO</b><small>Dinero, embudo, operativa y alertas de un vistazo</small></span>${ic('chev','s')}</button>`:''}${semana()}${widgetHoy()}${esAdmin() && heroes ? `<button class="card panelbtn" onclick="verPanel()">${ic('today','s')}<span><b>Panel del día</b><small>Quién ha salido, llegado o va con retraso</small></span>${ic('chev','s')}</button>` : ''}
     ${resto.length ? `<div class="sec">Próximos bolos <span class="cnt">${resto.length}</span></div><div class="furg lcard rows">${resto.slice(0,5).map(filaBolo).join('')}</div>${resto.length>5?`<button class="link" onclick="irTab('bolos')">Ver los ${resto.length} bolos ›</button>`:''}` : ''}
     ${!hero && !resto.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}`;
   return `<header class="top">${BRAND}
@@ -1877,6 +1925,54 @@ function resumenAvisosHoy(){
   const r = (on, ico, txt, f) => on ? `<button class="arow" onclick="${f}">${ic(ico,'s')}<span>${txt}</span>${ic('chev','s')}</button>` : '';
   const h = r(pe, 'home', `Material sin devolver en ${pe} ${pe>1?'bolos':'bolo'}`, "irTab('logi')") + r(sin, 'user', `${sin} ${sin>1?'recogidas':'recogida'} sin asignar`, "irTab('logi')") + r(nst, 'alert', `Falta stock: ${nst} ${nst>1?'equipos':'equipo'} en ${st.length} ${st.length>1?'bolos':'bolo'}`, 'verStock()') + r(fa, 'box', `${fa} ${fa>1?'faltas':'falta'} de material sin resolver`, 'verFaltas()') + r(mv, 'wrench', `${mv} ${mv>1?'mantenimientos vencidos':'mantenimiento vencido'}`, 'verMant()') + r(av, 'wrench', `${av} ${av>1?'equipos fallan':'equipo falla'} a menudo`, 'verAverias()') + r(ncob, 'euro', `Cobros: ${[co.sinFacturar.length?co.sinFacturar.length+' sin facturar':'', co.vencidos.length?co.vencidos.length+' vencidos':''].filter(Boolean).join(' · ')}`, 'verCobros()');
   return tarjetaFactAviso() + (h ? `<div class="furg avisos"><div class="top"><b>${ic('check','s')} Para hacer</b></div>${h}</div>` : '');
+}
+/* ===== v108 · Avisos pre-bolo accionables en Hoy (solo datos ya cargados) =====
+   Bolos de las próximas 72 h: qué falta (equipo/horario/material/recogida),
+   severidad y enlace directo al bolo. Si un dato no está cargado (horario aún
+   sin traer, material sin lista) no se afirma nada: nada inventado. */
+function avisosPreBolo108(presus, recogidas, stock, hb, ahora, admin){
+  ahora = ahora || Date.now();
+  const DIA = 864e5, out = [];
+  const tsFecha = f => { const m = String(f || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? new Date(+m[3], +m[2] - 1, +m[1]).getTime() : null; };
+  (presus || []).filter(p => p && !p.cerrado && !p.archivado && p.ts && p.ts >= ahora - DIA && p.ts <= ahora + 3 * DIA)
+    .sort((a, b) => a.ts - b.ts).forEach(p => {
+      const falta24 = p.ts - ahora <= DIA;
+      const sev = falta24 ? 'alta' : 'media';
+      const base = { num: p.num, evento: p.evento, lugar: p.lugar, ts: p.ts };
+      const tec = p.tecnicos || p.equipo || [];
+      if (admin && !tec.length)
+        out.push({ ...base, sev, tipo: 'Equipo', txt: 'Sin equipo asignado', accion: 'Asignar equipo en el bolo' });
+      const h = hb ? hb[p.num] : undefined;
+      if (h && typeof h === 'object' && !h.hCarga && !h.hMontaje && !h.hEvento)
+        out.push({ ...base, sev: 'media', tipo: 'Horario', txt: 'Horario sin poner (carga/montaje/evento)', accion: 'Poner el horario en el bolo' });
+      if (p.total > 0 && p.cargados < p.total)
+        out.push({ ...base, sev, tipo: 'Material', txt: 'Material sin confirmar: ' + (p.cargados || 0) + '/' + p.total + ' cargado', accion: 'Revisar la carga del bolo' });
+      const st = (stock || []).find(b => b && b.num === p.num);
+      const faltas = st ? (st.falta || []).filter(f => !f.sqPend) : [];
+      if (faltas.length)
+        out.push({ ...base, sev: 'alta', tipo: 'Material', txt: 'Falta stock: ' + faltas.map(f => f.material).filter(Boolean).join(', '), accion: 'Subalquilar o cambiar el material' });
+      (recogidas || []).filter(t => t && !t.hecho && t.num === p.num && !t.resp).forEach(t => {
+        const tt = tsFecha(t.fecha);
+        out.push({ ...base, sev: (tt != null && tt <= ahora + DIA) ? 'alta' : 'media', tipo: 'Recogida',
+          txt: 'Recogida sin asignar' + (t.prov ? ' en ' + t.prov : '') + (t.fecha ? ' · ' + t.fecha : '') + (t.hora ? ' ' + t.hora : ''),
+          accion: 'Asignar la recogida en Logística' });
+      });
+    });
+  const peso = { alta: 0, media: 1 };
+  return out.sort((a, b) => peso[a.sev] - peso[b.sev] || a.ts - b.ts);
+}
+function tarjetaPreBolo108(){
+  if (!S.listo) return '';
+  const ahora = Date.now();
+  const proximos = (S.presus || []).filter(p => !p.cerrado && !p.archivado && p.ts && p.ts >= ahora - 864e5 && p.ts <= ahora + 3 * 864e5);
+  if (!proximos.length) return '';
+  const l = avisosPreBolo108(S.presus, S.recogidas, S.stock, S.hb, ahora, esAdmin());
+  if (!l.length)
+    return `<div class="furg preok108">${ic('check','s')}<span><b>Pre-bolo: sin avisos</b><small>Equipo, material y recogidas sin pendientes con los datos cargados · próximos 3 días</small></span></div>`;
+  const altas = l.filter(a => a.sev === 'alta').length;
+  const fila = a => `<button class="arow ${a.sev}" onclick="abrir('${esc(a.num)}')" aria-label="${a.sev === 'alta' ? 'Urgente' : 'Aviso'}: ${esc(a.tipo)} · ${esc(a.txt)} · ${esc(nombreVisible(a.evento, a.lugar) || a.num)}">${ic('alert','s')}<span><b>${esc(a.tipo)} · ${esc(nombreVisible(a.evento, a.lugar) || a.num)}</b><small>${esc(a.txt)} — ${esc(a.accion)} ›</small></span><span class="sev108 ${a.sev}">${a.sev === 'alta' ? 'ALTA' : 'MEDIA'}</span></button>`;
+  return `<div class="furg avisos pre108"><div class="top"><b>${ic('alert','s')} Pre-bolo · qué falta</b><span class="meta">${l.length} aviso${l.length > 1 ? 's' : ''}${altas ? ' · ' + altas + ' urgente' + (altas > 1 ? 's' : '') : ''}</span></div>${l.slice(0, 6).map(fila).join('')}${l.length > 6 ? `<div class="meta" style="width:100%;padding:2px 2px 6px">y ${l.length - 6} aviso${l.length - 6 > 1 ? 's' : ''} más en los bolos</div>` : ''}</div>`;
 }
 // Hoy: solo las recogidas que te tocan (y, si eres administrador, las sin asignar de los próximos 2 días)
 // v60 · Recogidas y devoluciones que te tocan: aviso grande hoy/mañana y lista informativa de los próximos días
@@ -6971,7 +7067,8 @@ function vistaCEO(){
     <section class="ceohero"><div class="lbl">PANEL CEO · ESTE MES</div>
       <h2>${d.presupuestado!=null?eur(d.presupuestado):'sin datos'}</h2>
       <div>presupuestado en ${d.bolosMes} bolo(s) · ticket medio ${d.ticket!=null?eur(d.ticket):'sin datos'}</div>
-      <div class="ceosema"><span class="ceodot ${d.semaforo}"></span><span>${d.semaforo==='verde'?'Va bien':d.semaforo==='ambar'?'Ojo, hay cosas a vigilar':'Atención, hay que actuar'}${d.motivos.length?' · '+esc(d.motivos.join(' · ')):''}</span></div>
+      <div class="ceosema"><span class="ceodot ${d.semaforo}"></span><span>${d.semaforo==='verde'?'Va bien':d.semaforo==='ambar'?'Ojo, hay cosas a vigilar':'Atención, hay que actuar'}</span></div>
+      ${d.motivos.length?`<ul class="ceomotivos">${d.motivos.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'<ul class="ceomotivos ok"><li>Sin motivos de alerta con los datos cargados</li></ul>'}
     </section>
     <div class="sec">Dinero</div>
     <div class="ceogrid">
@@ -6983,9 +7080,16 @@ function vistaCEO(){
       <div class="ceokpi"><small>Cobrados</small><b>${d.cobrados.length}</b><span>de ${d.facturados.length} facturado(s)</span></div>
     </div>
     <div class="sec">Previsión de caja · entradas 30/60/90</div>
-    <div class="ceocaja">${d.caja.horizontes.map(h=>`<div class="ceokpi"><small>≤ ${h.dias} días</small><b>${eur(h.total)}</b><span>cobros ${eur(h.impCobros)} (${h.cobros}) · bolos previstos ${eur(h.impBolos)} (${h.bolos})${(h.cobrosSinImp+h.bolosSinImp)?' · '+(h.cobrosSinImp+h.bolosSinImp)+' sin importe en Drive':''}</span></div>`).join('')}</div>
-    <div class="meta" style="margin:-2px 4px 14px">Cobros: facturas por cobrar con vencimiento estimado a ${d.caja.plazo} días de la factura, el plazo que ya usa la app${d.caja.vencidos?' ('+d.caja.vencidos+' ya vencida(s), entran en ≤30)':''}. Bolos previstos: presupuestado de bolos futuros con importe en Drive, aún sin facturar. ${d.caja.sinFacturar.n?d.caja.sinFacturar.n+' bolo(s) finalizado(s) sin facturar ('+eur(d.caja.sinFacturar.importe)+' de '+d.caja.sinFacturar.conImp+' con importe) no entran hasta facturarlos. ':''}${d.caja.sinFecha.n?d.caja.sinFecha.n+' factura(s) por cobrar sin fecha no entran en la previsión. ':''}Solo entradas: los gastos futuros no están en la app. Numeración: A3 hasta 2026 · Odoo desde 2027.</div>
+    <div class="ceocaja">${d.caja.horizontes.map((h,i)=>{const prev=i?d.caja.horizontes[i-1].total:0,pc=h.total?Math.round(h.impCobros/h.total*100):0;return `<div class="ceokpi"><small>≤ ${h.dias} días</small><b>${eur(h.total)}</b>${h.total?`<div class="comp" role="img" aria-label="Cobros ${pc}% y bolos previstos ${100-pc}%"><i class="cc" style="width:${pc}%"></i><i class="cb" style="width:${100-pc}%"></i></div>`:'<div class="comp"></div>'}<span>cobros ${eur(h.impCobros)} (${h.cobros}) · bolos previstos ${eur(h.impBolos)} (${h.bolos})${(h.cobrosSinImp+h.bolosSinImp)?' · '+(h.cobrosSinImp+h.bolosSinImp)+' sin importe en Drive':''}${i&&h.total>prev?` · <span class="delta">+${eur(h.total-prev)} vs ≤${d.caja.horizontes[i-1].dias} días</span>`:''}</span></div>`;}).join('')}</div>
+    <div class="ceoaccion">
+      ${d.caja.vencidos?`<button class="ceostep alta" onclick="verCobros()"><div><small>Cobros vencidos · actuar</small><span>${d.caja.vencidos} factura(s) vencida(s) a +${d.caja.plazo} días: reclamar el cobro</span></div><b>${d.caja.vencidos}</b></button>`:''}
+      ${d.caja.sinFacturar.n?`<button class="ceostep" onclick="verCobros()"><div><small>Sin facturar · no entra en caja</small><span>${d.caja.sinFacturar.n} bolo(s) finalizado(s) · ${d.caja.sinFacturar.conImp?eur(d.caja.sinFacturar.importe)+' de '+d.caja.sinFacturar.conImp+' con importe':'sin importe en Drive'}: emitir la factura</span></div><b>${d.caja.sinFacturar.n}</b></button>`:''}
+      ${d.caja.sinFecha.n?`<button class="ceostep" onclick="verCobros()"><div><small>Por cobrar sin fecha · fuera de previsión</small><span>${d.caja.sinFecha.n} factura(s) · ${d.caja.sinFecha.conImp?eur(d.caja.sinFecha.importe)+' de '+d.caja.sinFecha.conImp+' con importe':'sin importe en Drive'}: poner fecha de factura</span></div><b>${d.caja.sinFecha.n}</b></button>`:''}
+      ${!d.caja.vencidos&&!d.caja.sinFacturar.n&&!d.caja.sinFecha.n?'<div class="ceostep"><div><small>Cobros</small><span>Sin vencidos, sin facturar ni facturas sin fecha</span></div><b>✓</b></div>':''}
+    </div>
+    <div class="meta" style="margin:-2px 4px 14px">Cobros: facturas por cobrar con vencimiento estimado a ${d.caja.plazo} días de la factura, el plazo que ya usa la app${d.caja.vencidos?' ('+d.caja.vencidos+' ya vencida(s), entran en ≤30)':''}. Bolos previstos: presupuestado de bolos futuros con importe en Drive, aún sin facturar. ${d.caja.sinFacturar.n?d.caja.sinFacturar.n+' bolo(s) finalizado(s) sin facturar ('+(d.caja.sinFacturar.conImp?eur(d.caja.sinFacturar.importe)+' de '+d.caja.sinFacturar.conImp+' con importe':'sin importe en Drive')+') no entran hasta facturarlos. ':''}${d.caja.sinFecha.n?d.caja.sinFecha.n+' factura(s) por cobrar sin fecha no entran en la previsión. ':''}Solo entradas: los gastos futuros no están en la app. Numeración: A3 hasta 2026 · Odoo desde 2027.</div>
     <div class="sec">Bolos a pérdida / margen bajo (&lt;20%)</div>
+    <div class="ceoresumen">${d.alertasMargen.perdidas.length} a pérdida · ${d.alertasMargen.bajos.length} con margen &lt;20% · ${d.alertasMargen.revisados} revisados con coste apuntado</div>
     ${(d.alertasMargen.perdidas.length||d.alertasMargen.bajos.length)?`<div class="ceofun">${d.alertasMargen.perdidas.concat(d.alertasMargen.bajos).slice(0,8).map(x=>`<button class="ceostep ceoal ${x.margen<0?'perdida':'bajo'}" onclick="abrir('${esc(x.num)}')"><div><small>${x.margen<0?'A pérdida':'Margen bajo'} · ${esc(x.mes||'')}</small><span>${esc(nombreVisible(x.evento,x.lugar)||x.num)} · ${eur(x.importe)} − ${eur(x.real)} gastado${x.horasSinPrecio?' · horas sin precio: coste incompleto':''}</span></div><b>${eur(x.margen)}<small>${x.pct}%</small></b></button>`).join('')}</div><div class="meta" style="margin:8px 4px 14px">Últimos 6 meses, solo bolos con importe y coste apuntado (${d.alertasMargen.revisados} revisados). Toca un bolo para abrirlo.</div>`:`<div class="furg"><div class="meta">${d.alertasMargen.revisados?'Ningún bolo con coste apuntado baja del 20% de margen ('+d.alertasMargen.revisados+' revisados, últimos 6 meses).':'Sin datos: ningún bolo con importe y coste apuntado en los últimos 6 meses.'}</div></div>`}
     <div class="sec">Precio recomendado · histórico</div>
     ${d.precio?`<div class="furg ceoprecio ${d.precio.cerrado?'':'nocerrado'}"><div class="meta">${d.precio.cerrado?'Precio para repetir tu margen histórico con el coste medio apuntado':'Precio orientativo, NO cerrado'}</div><div class="grande">${d.precio.precio!=null?(d.precio.cerrado?'':'≈ ')+eur(d.precio.precio):'sin recomendación'}</div><div class="meta">Ticket medio ${eur(d.precio.ticketMedio)} · mediana ${eur(d.precio.ticketMediana)} · rango ${eur(d.precio.ticketMin)}–${eur(d.precio.ticketMax)} · coste medio apuntado ${eur(d.precio.costeMedio)} · margen histórico ${d.precio.margenPct}% · ${d.precio.n} bolo(s) con coste, últimos 6 meses.</div>${d.precio.cerrado?'':'<div class="ceoaviso">No cerrar este precio: '+esc(d.precio.motivosNoCierre.join(' · ')||'margen histórico no positivo, no se puede recomendar desde el histórico')+'.</div>'}</div>`:'<div class="furg"><div class="meta">Sin datos: ningún bolo con importe y coste apuntado en los últimos 6 meses, no se recomienda precio.</div></div>'}
