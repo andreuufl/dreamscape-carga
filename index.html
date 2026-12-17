@@ -1750,13 +1750,17 @@ function aplicarMarcas(num, bolo, t0, reenviar){
   return bolo;
 }
 const SENSIBLES=/^ck(Guardar|Cancelar|Facturar|Cambiar|Usuario|Acceso|Backup|Borrar|Eliminar|Config|Precio|Tarifa|Cobro|Pago)/;
-function call(fn, ...args){ if(SENSIBLES.test(fn)) return callPost(fn, ...args); return enSerie(fn, () => _call(fn, ...args)); }
+/* v113 · Lecturas de fondo de 4 en 4: el servidor (Apps Script) atiende pocas a la vez y, si se le piden 30 juntas, todo va lento y salía «Sin conexión» */
+const LECT_LIM = /^ck(Bolo|Material|Gastos|Presupuestos|Fotos|FotosMat|StockAvisos|Averias|SyncEmitidas|FacturasAviso|FacturaVerificar|NoDisp|Faltas|Recogidas|Avisos|Lugar|Calendario|Zonas|Catalogo|Furgonetas|Pendientes|Mantenimiento|Reparaciones|Historial|Resumen|MiMes|Revision|Notas|Usuarios|Plantillas|Reparto|Dossier)$/;
+let LECT_VUELO = 0; const LECT_COLA = [];
+function limLect(run){ return new Promise((res, rej) => { const go = () => { LECT_VUELO++; Promise.resolve().then(run).then(res, rej).finally(() => { LECT_VUELO--; const n = LECT_COLA.shift(); if(n) n(); }); }; if(LECT_VUELO < 4) go(); else LECT_COLA.push(go); }); }
+function call(fn, ...args){ if(SENSIBLES.test(fn)) return callPost(fn, ...args); if(LECT_LIM.test(fn)) return limLect(() => _call(fn, ...args)); return enSerie(fn, () => _call(fn, ...args)); }
 async function _call(fn, ...args){
   S.pend++; const esc0 = ESCRIBE.includes(fn); if(esc0){ S.wpend = (S.wpend||0) + 1; S.werr = ''; } dot(); const t0 = Date.now(); let okW = false;
   try{
     const u = API + '?k=' + encodeURIComponent(KEY) + '&a=' + fn + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now();
     let j;
-    try{ const r = await fetch109(u, { credentials: 'omit', cache: 'no-store' }, 12000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
+    try{ const r = await fetch109(u, { credentials: 'omit', cache: 'no-store' }, ESCRIBE.includes(fn) ? 45000 : 30000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
     catch(e){ const ck = LECT.includes(fn) ? cacheGet(fn+JSON.stringify(args)) : undefined; if(ck !== undefined){ if(fn==='ckBolo') aplicarMarcas(args[0], ck, 0, false); S.offline = true; pintarRed(); return ck; } const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
     if(fn==='ckBolo') aplicarMarcas(args[0], j.r, t0, true);
@@ -1771,7 +1775,7 @@ async function _callPost(fn, ...args){
   S.pend++; S.wpend = (S.wpend||0) + 1; S.werr = ''; dot(); let okW = false;
   try{
     let j;
-    try{ const r = await fetch109(API, { method:'POST', body: JSON.stringify({ k:KEY, a:fn, p:args }), credentials:'omit' }, JSON.stringify(args).length > 60000 ? 45000 : 20000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
+    try{ const r = await fetch109(API, { method:'POST', body: JSON.stringify({ k:KEY, a:fn, p:args }), credentials:'omit' }, JSON.stringify(args).length > 60000 ? 90000 : 45000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
     catch(e){ const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
     okW = true; return j.r;
@@ -3226,7 +3230,7 @@ async function vuelta(){
   if(nv && !confirm(`Quedan ${nv} pasos de «Antes de guardar» sin marcar. ¿Seguir igualmente?`)) return;
   if(!confirm(falt ? `Faltan ${falt} artículos por devolver. ¿Terminar el bolo igualmente? Te llegará un único correo con el resumen y las incidencias.` : '¿Terminar el bolo? Te llegará un único correo con el resumen y las incidencias.')) return;
   S.enviando = true; render();
-  try{ const h = await enviar('ckVuelta', S.num); if(S.bolo){ S.bolo.ficha.vuelta = h || hora().slice(6); S.bolo.ficha.finalizado = S.bolo.ficha.finalizado || hora(); guardarBoloCache(); } marcarPresu(S.num, true); vib(30); if(h) toast('Bolo terminado · resumen enviado a tu correo'); S.enviando = false; render(); if(!((ficha().resumen||{})[yoNombre()])) setTimeout(abrirResumenBolo, 400); return; }
+  try{ const h = await enviar('ckVuelta', S.num); if(S.bolo){ S.bolo.ficha.vuelta = h || hora().slice(6); S.bolo.ficha.finalizado = S.bolo.ficha.finalizado || hora(); guardarBoloCache(); } marcarPresu(S.num, true); vib(30); toast('Bolo terminado'); S.enviando = false; render(); if(!((ficha().resumen||{})[yoNombre()])) setTimeout(abrirResumenBolo, 400); return; }
   catch(e){ toast('No se envió: '+e.message); }
   S.enviando = false; render();
 }
@@ -5910,7 +5914,7 @@ function vistaTecnico(p){
     const base = hHoy - horasSeg(a, ahora);
     big = `<div class="tecbig dentro"><div class="tlbl"><span class="pulso"></span>Trabajando desde las ${hm(a.em)}</div>
       <div class="treloj" id="tecReloj" data-em="${a.em}" data-base="${base.toFixed(5)}">${fmtH(hHoy)}</div><div class="tsub">${etq} · horas de hoy</div>
-      <div class="row2"><button class="btn sec2" onclick="ficharTec('pausa')">Pausa</button><button class="btn salgo" onclick="ficharTec('fin')">Fin del día</button></div></div>`;
+      <div class="row2"><button class="btn sec2" onclick="ficharTec('pausa')">Pausa</button><button class="btn salgo" onclick="ficharTec('fin')">Fin del día</button></div>${esAdmin() && !boloFinalizado(f) ? `<button class="btn okb" style="margin-top:10px;min-height:56px;font-size:17px" onclick="acabarJornada()">${ic('check','s')} Acabar jornada · bolo terminado</button>` : ''}</div>`;
   } else {
     const cerrado = hoyL.length && diaCerrado(S.num, hoy), pausa = hoyL.length && !cerrado, ult = hoyL[hoyL.length-1];
     const tit = pausa ? `En pausa desde las ${hm(ult.sm || ult.em)}` : cerrado ? `Día terminado a las ${hm(ult.sm || ult.em)}` : etq;
@@ -6052,6 +6056,55 @@ async function ficharTec(que){
     render();
   }catch(e){ toast(e.red ? 'Necesitas conexión para fichar' : 'Error: '+e.message); }
 }
+/* v113 · «Acabar jornada»: ficha la salida y da el bolo (solo técnico) por terminado, sin correos */
+async function acabarJornada(){
+  if(!S.bolo || !esAdmin()) return;
+  const num = S.num, p = S.presus.find(x=>x.num===num) || { num }, hoy = diaDe(Date.now()), quedan = diasLista(p).filter(t => t > hoy).length;
+  if(!confirm(quedan ? `Aún quedan ${quedan} ${quedan===1?'día':'días'} de este bolo. ¿Acabar la jornada y darlo por terminado igualmente?` : '¿Acabar la jornada y dar el bolo por terminado? Se apuntan tus horas y pasa a pendiente de facturar.')) return;
+  vib(20);
+  if(fichaAbierta()){
+    toast('Guardando tu salida…');
+    try{ const geo = await ubicacion(); const r = await enviar('ckFichar', num, 'salgo', 'tecnico', geo); if(r && S.bolo && S.num===num){ S.bolo.ficha.fichajes = r.fichajes; } try{ localStorage.setItem(finDiaKey(num, hoy), '1'); }catch(e){} }
+    catch(e){ toast(e.red ? 'Sin conexión: vuelve a pulsar cuando tengas cobertura' : 'Error: '+e.message); return; }
+  }
+  const f = S.bolo.ficha, prev = { finalizado: f.finalizado, cerrado: f.cerrado, vuelta: f.vuelta };
+  f.finalizado = hora(); marcarPresu(num, true); guardarBoloCache(); render();
+  try{ const r = await enviar('ckFinalizar', num, true); if(r && S.bolo && S.num===num){ Object.assign(S.bolo.ficha, r); guardarBoloCache(); render(); } toast('Jornada acabada · bolo terminado'); }
+  catch(e){ Object.assign(f, prev); marcarPresu(num, false); render(); toast('No se guardó: '+e.message); }
+}
+/* v113 · Cierre automático de la jornada: si te olvidas de fichar la salida, a las 2 h de tu hora de salida
+   se cierra sola a esa hora (no a la hora en que abres la app). Sin hora de salida: a las 14 h, con 10 h apuntadas. */
+const AUTO_MARGEN_H = 2;
+function salidaPrevista(num, em){
+  const b = (num===S.num && S.bolo) ? S.bolo : (cacheGet('ckBolo'+JSON.stringify([num])) || {});
+  const m = String(((b||{}).horarioB||{}).hDesmontaje || '').match(/^(\d{1,2}):(\d{2})/), d = new Date(em);
+  if(m){ const s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +m[1], +m[2]).getTime(); return { t: s > em ? s : s + 864e5, lim: (s > em ? s : s + 864e5) + AUTO_MARGEN_H*36e5 }; }
+  return { t: em + JORNADA_H*36e5, lim: em + 14*36e5 };
+}
+async function autoCerrarJornadas(){
+  if(document.hidden || !S.yo || !S.presus) return;
+  const yo = yoNombre(), ahora = Date.now();
+  for(const p of S.presus){
+    try{
+      if(!esSoloTec(p)) continue;
+      const actual = p.num===S.num && S.bolo, c = actual ? S.bolo : cacheGet('ckBolo'+JSON.stringify([p.num]));
+      const l = ((((c||{}).ficha||{}).fichajes)||{})[yo] || [], a = l.length && !l[l.length-1].s ? l[l.length-1] : null;
+      if(!a) continue;
+      const sp = salidaPrevista(p.num, a.em);
+      if(ahora < sp.lim) continue;
+      const k = 'ck_autocierre_'+p.num+'_'+a.em; try{ if(localStorage.getItem(k)) continue; localStorage.setItem(k, '1'); }catch(e){}
+      const r = await enviar('ckFichar', p.num, 'salgo', 'tecnico', null, sp.t);
+      a.s = hm(sp.t); a.sm = sp.t; a.auto = 1;
+      if(r && r.fichajes && c && c.ficha) c.ficha.fichajes = r.fichajes;
+      try{ localStorage.setItem(finDiaKey(p.num, diaDe(a.em)), '1'); }catch(e){}
+      if(actual) guardarBoloCache(); else if(c) cacheSet('ckBolo'+JSON.stringify([p.num]), c);
+      toast(`Jornada de «${nombreVisible(p.evento, p.lugar) || p.num}» cerrada sola a las ${hm(sp.t)}`);
+      render();
+    }catch(e){}
+  }
+}
+setInterval(autoCerrarJornadas, 5*60000); setTimeout(autoCerrarJornadas, 9000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(autoCerrarJornadas, 4000); });
 function abrirDias(){
   if(!S.bolo){ toast('Cargando ficha…'); return; }
   const p = S.presus.find(x=>x.num===S.num) || {}, [i, j] = rangoBolo(p), H = horasFicha(ficha());
