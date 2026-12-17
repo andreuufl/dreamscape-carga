@@ -4888,7 +4888,7 @@ function calendario(){
    FACTURA
    ========================================================= */
 async function verFactura(){
-  S.vista='factura'; S.fac=null; render(); window.scrollTo(0,0);
+  S.vista='factura'; S.fac=null; S.facBase=null; render(); window.scrollTo(0,0);
   try{ S.fac = await call('ckFactura', S.num); }catch(e){ S.fac = { error: e.red?'Necesitas conexión':e.message }; }
   if(S.vista==='factura') render();
 }
@@ -4904,8 +4904,8 @@ function vistaFactura(){
   const f = S.fac;
   const body = !f ? `<div class="loading"><div class="spin"></div>Preparando…</div>` : f.error ? `<div class="empty">${esc(f.error)}</div>` : `
     <div class="furg"><dl class="kv" style="margin:0"><dt>Cliente</dt><dd>${esc(f.cliente)}</dd><dt>CIF</dt><dd class="sel">${esc(f.cif||'—')}</dd>${f.poblacion?`<dt>Población</dt><dd>${esc(f.poblacion)}</dd>`:''}<dt>Evento</dt><dd>${esc(nombreVisible(f.evento,f.lugar))} · ${esc(f.fecha)}</dd></dl></div>
-    <div class="furg"><b>Conceptos</b>${f.lineas.map(l=>`<div class="grow"><div style="flex:1;min-width:0"><b>${esc(l.cant)} × ${esc(l.material)}</b><div class="meta">${esc(l.a3?'A3: '+l.a3:l.codigo)}${l.precio?' · '+eur2(l.precio)+' / ud':' · sin precio en catálogo'}</div></div><div class="gimp"><b>${l.precio?eur2(l.importe):'—'}</b></div></div>`).join('')}</div>
-    ${bloqueExtrasFactura()}<div class="furg tot"><div><span>Base (presupuesto)</span><b>${eur2(f.base)}</b></div><div><span>IVA 21 %</span><b>${eur2(f.iva)}</b></div><div class="big2"><span>Total</span><b>${eur2(f.total)}</b></div>
+    <div class="furg"><b>Conceptos</b>${f.lineas.map((l,i)=>`<div class="grow"><div style="flex:1;min-width:0"><b>${esc(l.cant)} × ${esc(l.material)}</b><div class="meta">${esc(l.a3?'A3: '+l.a3:l.codigo)}${l.precio?' · '+eur2(l.precio)+' / ud':' · sin precio en catálogo'}</div></div><div class="gimp" style="text-align:right"><input type="text" inputmode="decimal" data-i="${i}" value="${(l.precioEd != null ? l.precioEd : l.precio) ? esc(String(l.precioEd != null ? l.precioEd : l.precio).replace('.', ',')) : ''}" placeholder="€/ud" oninput="cambioPrecioFac(this)" aria-label="Precio por unidad sin IVA" style="width:84px;text-align:right;font-weight:700;padding:6px 8px;border-radius:10px;border:1px solid var(--gold,#c9a54a);background:transparent;color:inherit"><b id="facImp${i}" style="display:block;margin-top:4px">${(l.precioEd != null ? l.precioEd : l.precio)?eur2((l.precioEd != null ? l.precioEd : l.precio)*(Number(l.cant)||0)):'—'}</b></div></div>`).join('')}</div>
+    ${bloqueExtrasFactura()}<div class="furg tot"><div><span>Base sin IVA (editable)</span><input id="facBaseEd" type="text" inputmode="decimal" value="${esc(String(S.facBase > 0 ? S.facBase : (f.base||'')).replace('.', ','))}" oninput="cambioBaseFac(this)" aria-label="Base sin IVA" style="width:120px;text-align:right;font-weight:800;padding:6px 8px;border-radius:10px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div><div><span>IVA 21 %</span><b id="facIva">${eur2(S.facBase > 0 ? Math.round(S.facBase*21)/100 : f.iva)}</b></div><div class="big2"><span>Total</span><b id="facTot">${eur2(S.facBase > 0 ? Math.round(S.facBase*121)/100 : f.total)}</b></div><div class="meta" style="margin-top:6px">Cambia los precios o la base aquí: al pulsar «Facturar» se usa este importe (sin IVA).</div>
       ${Math.abs(f.sumaCatalogo-f.base)>0.5?`<div class="meta" style="margin-top:8px">Los precios de catálogo suman ${eur2(f.sumaCatalogo)}. Manda la base del presupuesto aceptado (con descuentos y servicios).</div>`:''}</div>`;
   const yaF = f && !f.error && facturaDe(f.num);
   const foot = f && !f.error ? `<div class="foot">${yaF ? `<div class="meta" style="text-align:center;margin-bottom:8px">${ic('check','s')} Facturado: <b>${esc(yaF)}</b> · ya está en el Drive</div>` : `<button class="btn" ${S.facturando?'disabled':''} onclick="facturarBolo('${esc(f.num)}')">${ic('receipt','s')} ${S.facturando?'Pasando al Drive…':'Facturar y pasar al Drive'}</button>`}<button class="btn sec2" style="margin-top:8px" onclick="copiar(textoFactura(S.fac))">Copiar todo para A3Factura</button></div>` : '';
@@ -6501,9 +6501,12 @@ async function facturarBolo(num){
   catch(e){ toast(e.red ? 'Necesitas conexión para facturar' : 'Error: '+e.message); return; }
   const anio = String((sig && sig.anio) || new Date().getFullYear());
   const ex = S.num===num ? (((S.bolo||{}).ficha||{}).extrasCli || []) : [];
-  const c = (S.cobros||[]).find(x=>x.num===num) || {};
+  const c = (S.cobros||[]).find(x=>x.num===num) || {}, bPre = (S.facBase > 0 && S.fac && S.fac.num===num) ? S.facBase : (Number(f.base) || 0), ivaPre = Math.round(bPre*21)/100;
   abrirSheet(`<h3>${ic('receipt','s')} Factura enviada</h3>
-    <div class="meta" style="margin-bottom:12px"><b>${esc(nombreVisible(c.evento,c.lugar)||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}<br>Base ${eur2(f.base)} · IVA 21 % ${eur2(f.iva)} · <b>Total ${eur2(f.total)}</b></div>
+    <div class="meta" style="margin-bottom:12px"><b>${esc(nombreVisible(c.evento,c.lugar)||f.evento||num)}</b> · ${esc(num)}<br>Cliente: ${esc(f.cliente||'—')}</div>
+    <div class="meta" style="font-weight:800;margin-bottom:6px">Importe sin IVA (€)</div>
+    <input id="fbase" type="text" inputmode="decimal" value="${bPre > 0 ? esc(String(bPre).replace('.', ',')) : ''}" placeholder="Este bolo no tiene importe: ponlo aquí" oninput="calcFacturaApp()" data-orig="${Number(f.base) > 0 ? esc(String(f.base)) : ''}" style="width:100%;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit;margin-bottom:6px">
+    <div class="meta" id="fcalc" style="margin-bottom:12px">${bPre > 0 ? `IVA 21 % ${eur2(ivaPre)} · <b>Total ${eur2(Math.round((bPre+ivaPre)*100)/100)}</b>` : '<b>⚠ Pon el importe sin IVA para poder facturar.</b>'}</div>
     <div class="meta" style="font-weight:800;margin-bottom:6px">Nº de factura</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-weight:800;font-size:22px;white-space:nowrap">F${anio}-</span><input id="nfac" type="number" inputmode="numeric" min="1" step="1" value="${esc(String((sig && sig.sig) || ''))}" style="flex:1;min-width:0;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div>
     <div class="meta" style="margin-bottom:14px">Pon el número de la factura que has hecho. Si ya está en el Drive (p. ej. pasada desde ${+anio>=2027?'Odoo':'A3'}; A3 hasta 2026, Odoo desde 2027), se vincula a este bolo. Si no, se añade a «${anio} FACTURACIÓN» con emisión hoy, vencimiento a 1 mes y estado PENDIENTE.${ex.length?`<br><b>⚠ Hay ${ex.length} extra(s) pedidos en el lugar que no están en el importe.</b>`:''}</div>
@@ -6511,15 +6514,33 @@ async function facturarBolo(num){
     <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cancelar</button>`);
   setTimeout(()=>{ const i = $('#nfac'); if(i){ try{ i.focus(); i.select(); }catch(e){} } }, 350);
 }
+/* v114 · Importe sin IVA editable al facturar (si el bolo no tiene importe, lo pide) y precios editables en «Datos para la factura» */
+function numEs(x){ const s = String(x == null ? '' : x).trim().replace(/\s|€/g, ''); if(!s) return 0; const n = parseFloat(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s); return isNaN(n) ? 0 : Math.round(n*100)/100; }
+function leerBaseApp(){ return numEs(($('#fbase')||{}).value); }
+function calcFacturaApp(){ const b = leerBaseApp(), e = $('#fcalc'); if(!e) return; if(!(b > 0)){ e.innerHTML = '<b>⚠ Pon el importe sin IVA para poder facturar.</b>'; return; } const iva = Math.round(b*21)/100; e.innerHTML = `IVA 21 % ${eur2(iva)} · <b>Total ${eur2(Math.round((b+iva)*100)/100)}</b>`; }
+function pintarTotFac(){ const b = S.facBase > 0 ? S.facBase : 0, iva = Math.round(b*21)/100, e1 = $('#facIva'), e2 = $('#facTot'); if(e1) e1.textContent = eur2(iva); if(e2) e2.textContent = eur2(Math.round((b+iva)*100)/100); }
+function cambioPrecioFac(el){
+  const f = S.fac; if(!f || !f.lineas) return;
+  const i = +el.dataset.i, l = f.lineas[i]; if(!l) return;
+  l.precioEd = numEs(el.value);
+  const imp = $('#facImp'+i); if(imp) imp.textContent = eur2(l.precioEd * (Number(l.cant)||0));
+  let s = 0; f.lineas.forEach(x => { s += (x.precioEd != null ? x.precioEd : (Number(x.precio)||0)) * (Number(x.cant)||0); });
+  S.facBase = Math.round(s*100)/100;
+  const b = $('#facBaseEd'); if(b) b.value = String(S.facBase).replace('.', ',');
+  pintarTotFac();
+}
+function cambioBaseFac(el){ S.facBase = numEs(el.value); pintarTotFac(); }
 async function confirmarFacturar(num, anio){
   if(S.facturando) return;
   const v = String(($('#nfac')||{}).value || '').trim();
   if(!/^\d+$/.test(v) || +v < 1){ toast('Pon el nº de factura (solo el número, p. ej. 84)'); return; }
+  const base = leerBaseApp(), orig = numEs((($('#fbase')||{}).dataset||{}).orig);
+  if(!(base > 0)){ toast('Pon el importe sin IVA'); const i = $('#fbase'); if(i) i.focus(); return; }
   const nf = 'F' + anio + '-' + (+v);
   cerrarSheet();
   S.facturando = true; render(); toast('Pasando ' + nf + ' al Drive…');
   try{
-    const r = await call('ckFacturar', num, nf);
+    const r = await call('ckFacturar', num, nf, Math.abs(base - orig) > 0.004 ? base : null);
     if(!r || !r.factura) throw new Error('El Drive no ha confirmado la factura');
     facturasLoc()[num] = r.factura; try{ cacheSet('facturas', S.facturas); }catch(e){}
     const c = (S.cobros||[]).find(x=>x.num===num); if(c){ c.facturado = r.facturado || r.factura; c.facturadoTs = r.facturadoTs || Date.now(); c.cobrado = r.cobrado || ''; c.enExcel = true; }
