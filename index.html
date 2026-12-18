@@ -1613,6 +1613,17 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
 .ch .d-sin,.ch .d-fac,.ch .d-ok,.ch .wchip{background:rgba(255,255,255,.16);color:#fff}
 .salyab{width:100%;margin-top:10px}
 .salyam{display:flex;align-items:center;gap:6px;margin-top:10px}
+.waeq{width:100%;margin:2px 0 10px}
+.wapill{text-decoration:none;margin-left:4px}
+.resm .rmg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.rmk{background:var(--card2,rgba(127,127,127,.08));border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rmk small{color:var(--mut);font-size:12px}
+.rmk b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmk.bien b{color:#30a46c}.rmk.mal b{color:#e5484d}.rmk.aviso b{color:#c98a12}
+.rmd{margin-top:10px}.rmd>summary{cursor:pointer}
+.rmr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.rmr span{display:flex;flex-direction:column;min-width:0}.rmr small{color:var(--mut);font-size:12px}
+.rmn{text-align:right;flex:none}.rmn .bien{color:#30a46c}.rmn .mal{color:#e5484d}
 .resb{width:100%;margin-top:10px}
 </style>
 </head>
@@ -2725,12 +2736,64 @@ function btnSalida(p){
 }
 
 /* ---------- ¿QUIÉN VA? (administrador) ---------- */
+/* ---------- v118 · Señal débil, horario al equipo y resumen del mes ---------- */
+const RAPIDOS118 = ['ckMarcar','ckMarcarTodo','ckFase','ckFaseTodo','ckCheck','ckHito','ckCuenta','ckRevFurgo'];
+async function enviarRapido118(fn, args, post, k){
+  const p = post ? callPost(fn, ...args) : call(fn, ...args), LENTO = {};
+  let r;
+  try{ r = await Promise.race([p, new Promise(res => setTimeout(() => res(LENTO), 8000))]); }
+  catch(e){ if(!e.red) throw e; if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); S.offline = true; pintarRed(); toast('Sin cobertura: se enviará solo al volver la conexión'); return null; }
+  if(r !== LENTO) return r;
+  /* tarda: lo apunto en la cola del móvil (por si se cierra la app) y sigo sin esperar */
+  if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k, vuelo:1}); guardarCola(); pintarRed();
+  if(!enviarRapido118.aviso || Date.now() - enviarRapido118.aviso > 60000){ enviarRapido118.aviso = Date.now(); toast('Señal débil: puedes seguir marcando, se guarda solo'); }
+  p.then(() => { COLA = COLA.filter(t => !(t.vuelo && t.idem === k)); guardarCola(); pintarRed(); if(COLA.length) vaciarCola(); },
+         e => { const t = COLA.find(x => x.vuelo && x.idem === k); if(!t) return; if(e.red){ delete t.vuelo; S.offline = true; } else { COLA.splice(COLA.indexOf(t), 1); toast('No se guardó: ' + e.message); } guardarCola(); pintarRed(); });
+  return null;
+}
+function telTecnico(n){ const e = (((S.bolo||{}).equipo)||[]).find(x => x.nombre === n) || ((S.equipo||[]).find && (S.equipo||[]).find(x => x.nombre === n)) || {}; return e.telefono || ''; }
+function msgEquipo(n){
+  const p = S.presus.find(x => x.num === S.num) || { num: S.num }, h = (S.bolo||{}).horarioB || {}, f = ficha();
+  const dir = f.direccion || destino(p.lugar || ''), dia = h.fMontaje ? String(fechaCorta(h.fMontaje)).replace(/&amp;/g,'&') : (p.montaje || '');
+  return [`Hola ${String(n).split(' ')[0]} 👋`, `Bolo: ${nombreVisible(p.evento, p.lugar) || p.num} (${p.num})`, dia ? `📅 ${dia}` : '',
+    anticipado(S.num) ? '🚚 El material ya está en el lugar' : h.hCarga ? `🚚 Carga en el almacén: ${h.hCarga}` : '', h.hMontaje ? `🔧 Montaje: ${h.hMontaje}` : '',
+    h.hEvento ? `🎤 Evento: ${h.hEvento}${h.hFin ? ' – ' + h.hFin : ''}` : '', h.hDesmontaje ? `📦 Desmontaje: ${h.hDesmontaje}` : '',
+    dir ? `📍 ${dir}\nhttps://maps.apple.com/?daddr=${encodeURIComponent(dir)}` : '',
+    `Todo el bolo en la app: ${location.origin + location.pathname.replace(/[^/]*$/, '')}?bolo=${encodeURIComponent(p.num)}`].filter(Boolean).join('\n');
+}
+function waTecnico(n){ const t = telTecnico(n); return t ? `<a class="pill ok wapill" href="https://wa.me/${telIntl(t)}?text=${encodeURIComponent(msgEquipo(n))}" target="_blank" rel="noopener" aria-label="Mandar el horario a ${esc(n)} por WhatsApp">WhatsApp</a>` : ''; }
+function avisarEquipo(){
+  const t = ficha().tecnicos || [];
+  abrirSheet(`<h3>📲 Mandar horario y lugar</h3><div class="meta" style="margin-bottom:12px">Se abre WhatsApp con el mensaje escrito; solo tienes que darle a enviar. Uno por persona.</div>
+    ${t.map(n => { const tel = telTecnico(n); return `<div class="grow"><div style="flex:1;min-width:0"><b>${esc(n)}</b><div class="meta">${tel ? esc(tel) : 'Sin teléfono en Equipo'}</div></div>${tel ? `<a class="btn wa" style="flex:none;width:auto;padding:10px 14px" href="https://wa.me/${telIntl(tel)}?text=${encodeURIComponent(msgEquipo(n))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>`; }).join('')}
+    <details style="margin-top:12px"><summary class="meta">Ver el mensaje</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px;margin:8px 0 0">${esc(msgEquipo('equipo'))}</pre></details>
+    <button class="link" onclick="cerrarSheet()">Cerrar</button>`);
+}
+function resumenMes(){
+  if(!esAdmin()) return '';
+  if(S.resMes === undefined){ S.resMes = null; call('ckResumenMes').then(r => { S.resMes = r || []; if(S.vista==='lista' && S.tab==='fact' && !$('#sheet').classList.contains('open')) render(); }).catch(() => { S.resMes = 'error'; if(S.vista==='lista' && S.tab==='fact') render(); }); }
+  const off = S.resOff || 0, d0 = new Date(), dm = new Date(d0.getFullYear(), d0.getMonth() + off, 1);
+  const mk = dm.getFullYear() + '-' + String(dm.getMonth() + 1).padStart(2, '0');
+  let nom = dm.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }); nom = nom.charAt(0).toUpperCase() + nom.slice(1);
+  const eur = n => Math.round(n).toLocaleString('es-ES') + ' €';
+  const cab = `<div class="top"><b>${ic('euro','s')} ${esc(nom)}</b><span style="display:flex;gap:6px"><button class="edit" onclick="S.resOff=(S.resOff||0)-1;render()" aria-label="Mes anterior">‹</button><button class="edit" onclick="S.resOff=Math.min(0,(S.resOff||0)+1);render()" aria-label="Mes siguiente" ${off>=0?'disabled':''}>›</button></span></div>`;
+  if(S.resMes === null) return `<div class="furg resm">${cab}<div class="meta">Calculando…</div></div>`;
+  if(S.resMes === 'error') return `<div class="furg resm">${cab}<div class="meta">No se pudo leer la hoja. <button class="link" style="padding:0" onclick="S.resMes=undefined;render()">Reintentar</button></div></div>`;
+  const m = S.resMes.filter(x => x.mes === mk), sum = (l, f) => l.reduce((a, x) => a + (+f(x) || 0), 0);
+  const tot = sum(m, x => x.base), fac = sum(m.filter(x => x.factura), x => x.base), cob = sum(m.filter(x => x.cobrado), x => x.base);
+  const sinF = sum(m.filter(x => !x.factura && !x.cobrado), x => x.base), pend = sum(m.filter(x => x.factura && !x.cobrado), x => x.base), ben = sum(m, x => x.beneficio);
+  const kpi = (t, v, cls) => `<div class="rmk ${cls||''}"><small>${t}</small><b>${v}</b></div>`;
+  if(!m.length) return `<div class="furg resm">${cab}<div class="meta">No hay bolos este mes.</div></div>`;
+  return `<div class="furg resm">${cab}
+    <div class="rmg">${kpi('Bolos · sin IVA', eur(tot))}${kpi('Beneficio', eur(ben) + (tot ? ' · ' + Math.round(ben / tot * 100) + ' %' : ''), ben < 0 ? 'mal' : 'bien')}${kpi('Cobrado', eur(cob), 'bien')}${kpi('Facturado sin cobrar', eur(pend), pend ? 'aviso' : '')}${kpi('Sin facturar', eur(sinF), sinF ? 'mal' : '')}${kpi('Nº de bolos', m.length)}</div>
+    <details class="rmd"><summary class="meta">Ver cada bolo</summary>${m.slice().sort((a, b) => a.dia - b.dia).map(x => `<div class="rmr"><span><b>${esc(x.evento || x.num)}</b><small>${x.dia}/${mk.slice(5)} · ${esc(x.factura || (x.cobrado ? 'cobrado' : 'sin facturar'))}</small></span><span class="rmn"><b>${eur(x.base)}</b><small class="${x.beneficio < 0 ? 'mal' : 'bien'}">${x.beneficio < 0 ? '' : '+'}${eur(x.beneficio)}</small></span></div>`).join('')}</details></div>`;
+}
 function tarjetaQuien(){
   if(!esAdmin() || !S.bolo) return '';
   const t = ficha().tecnicos || [];
-  return `<div class="furg"><div class="top"><b>${ic('users','s')} ¿Quién va?</b><button class="edit" onclick="abrirQuien()">${t.length?'Cambiar':'Elegir'}</button></div>
+  return `<div class="furg"><div class="top"><b>${ic('users','s')} ¿Quién va?</b><button class="edit" onclick="abrirQuien()">${t.length?'Cambiar':'Elegir'}</button></div>${t.length ? `<button class="btn sec2 waeq" onclick="avisarEquipo()">📲 Mandar horario y lugar al equipo por WhatsApp</button>` : ''}
     ${t.length ? t.map(n => { const c = (ficha().conf||{})[n] || {}, v = c.voy;
-        return `<div class="cfrow"><b>${esc(n)}</b><button class="pill ${v ? (v.si?'ok':'warn') : ''}" style="border:0;cursor:pointer" onclick="abrirAsist(this.dataset.n)" data-n="${esc(n)}" title="Tocar para confirmar">${v ? (v.si?'✓ Va':'✕ No va') : 'Sin confirmar ›'}</button><span class="pill ${c.leido?'ok':''}">${c.leido?'✓ Leído':'Sin leer'}</span></div>${v&&!v.si&&v.nota?`<div class="meta" style="margin:-4px 0 6px">«${esc(v.nota)}»</div>`:''}`; }).join('') : '<div class="meta">Nadie asignado todavía: los técnicos no ven este bolo.</div>'}</div>`;
+        return `<div class="cfrow"><b>${esc(n)}</b><button class="pill ${v ? (v.si?'ok':'warn') : ''}" style="border:0;cursor:pointer" onclick="abrirAsist(this.dataset.n)" data-n="${esc(n)}" title="Tocar para confirmar">${v ? (v.si?'✓ Va':'✕ No va') : 'Sin confirmar ›'}</button><span class="pill ${c.leido?'ok':''}">${c.leido?'✓ Leído':'Sin leer'}</span>${waTecnico(n)}</div>${v&&!v.si&&v.nota?`<div class="meta" style="margin:-4px 0 6px">«${esc(v.nota)}»</div>`:''}`; }).join('') : '<div class="meta">Nadie asignado todavía: los técnicos no ven este bolo.</div>'}</div>`;
 }
 function abrirAsist(n){
   const v = (((ficha().conf)||{})[n]||{}).voy;
@@ -4133,7 +4196,7 @@ function cacheSet(k, v){ const t = JSON.stringify(v); try{ localStorage.setItem(
 function limpiarCache(){ try{ const ks=Object.keys(localStorage).filter(k=>k.indexOf('ck_c_')===0 && !/^ck_c_(ckYo|ckPresupuestos)/.test(k)); ks.slice(0, Math.max(0, ks.length-12)).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 function colaValida109(l){ return Array.isArray(l) ? l.filter(t=>t && typeof t.fn==='string' && Array.isArray(t.args)) : []; }
 function leerCola109(){ for(const k of ['ck_cola','ck_cola_bak']){ try{ const l=colaValida109(JSON.parse(localStorage.getItem(k)||'[]')); if(l.length) return l; }catch(e){} } return []; }
-let COLA = leerCola109(); let colaIntentos109 = 0, colaProximo109 = 0;
+let COLA = leerCola109(); COLA.forEach(t => { delete t.vuelo; }); let colaIntentos109 = 0, colaProximo109 = 0;
 function guardarCola(){ const t = JSON.stringify(COLA); try{ localStorage.setItem('ck_cola', t); localStorage.setItem('ck_cola_bak', t); }catch(e){ limpiarCache(); try{ localStorage.setItem('ck_cola', t); localStorage.setItem('ck_cola_bak', t); }catch(e2){ toast('Memoria llena: no se pudo guardar el cambio sin conexión'); } } pintarRed(); dot(); }
 const IDEM = {}; /* anti doble-escritura: misma acción+args en <4 s = un solo envío (evita duplicar Seguimiento) */
 function claveIdem(fn, args){ try{ return fn + '|' + JSON.stringify(args); }catch(e){ return fn; } }
@@ -4144,6 +4207,7 @@ async function enviar(fn, ...args){
   if(IDEM[k] && ahora - IDEM[k] < 4000) return null; /* doble toque / reintento: ya va en camino */
   IDEM[k] = ahora;
   if(COLA.length || navigator.onLine === false){ if(!enCola(fn, args)) COLA.push({fn, args, post, idem:k}); guardarCola(); S.offline = navigator.onLine === false; pintarRed(); vaciarCola(); return null; }
+  if(RAPIDOS118.includes(fn)) return enviarRapido118(fn, args, post, k);
   try{ return post ? await callPost(fn, ...args) : await call(fn, ...args); }
   catch(e){
     if(!e.red) throw e;
@@ -4160,10 +4224,11 @@ async function vaciarCola(forzar){
   const vistos = new Set(); COLA = COLA.filter(t => { const k = t.idem || claveIdem(t.fn, t.args); if(vistos.has(k)) return false; vistos.add(k); return true; }); guardarCola();
   try{
     while(COLA.length){
-      const t = COLA[0];
+      const i0 = COLA.findIndex(x => !x.vuelo); if(i0 < 0) break;
+      const t = COLA[i0];
       try{ t.post ? await callPost(t.fn, ...t.args) : await call(t.fn, ...t.args); }
       catch(e){ if(esRed109(e)){ S.offline = true; colaIntentos109++; colaProximo109 = Date.now() + Math.min(120000, 5000 * Math.pow(2, Math.min(5, colaIntentos109))); break; } t.intentos111 = (t.intentos111||0)+1; if(t.intentos111 < 3){ colaProximo109 = Date.now() + 15000; guardarCola(); break; } toast('Un cambio no se pudo guardar y se descarta: '+e.message); }
-      COLA.shift(); guardarCola();
+      COLA.splice(COLA.indexOf(t), 1); guardarCola();
     }
     if(!COLA.length){ if(S.offline) toast('Conexión recuperada: todo guardado'); S.offline = false; colaIntentos109 = 0; colaProximo109 = 0; }
   } finally { vaciando = false; pintarRed(); }
@@ -6543,7 +6608,7 @@ function tarjetaCobros(){
 }
 async function verCobros(){
   if(!esAdmin()) return;
-  S.tab = 'fact'; S.vista = 'lista'; S.num = null; render(); window.scrollTo(0,0);
+  S.tab = 'fact'; S.vista = 'lista'; S.num = null; S.resMes = undefined; render(); window.scrollTo(0,0);
   try{ S.cobros = await call('ckCobros') || []; }catch(e){ if(!S.cobros) toast('Error: '+e.message); }
   if(S.vista==='lista' && S.tab==='fact' && !$('#sheet').classList.contains('open')) render();
 }
@@ -6574,7 +6639,7 @@ function vistaCobros(){
     else if(f==='cob') lista = cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer cobrado','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Aún no hay bolos cobrados.</div>';
     else lista = l.slice().sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
     body = `<div class="meta" style="margin:0 4px 10px">Todos los bolos ya hechos. Cuando envíes una factura, pulsa «Factura enviada», pon su número y se añade sola al Drive de facturación.</div>
-      <div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
+      ${resumenMes()}<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
   }
   return `<header class="top">${BRAND}<div class="hrow">${S.vista==='cobros'?`<button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button>`:''}<h1>Facturas<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
