@@ -1612,6 +1612,7 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
 .wchip[hidden]{display:none}
 .ch .d-sin,.ch .d-fac,.ch .d-ok,.ch .wchip{background:rgba(255,255,255,.16);color:#fff}
 .salyab{width:100%;margin-top:10px}
+.salyam{display:flex;align-items:center;gap:6px;margin-top:10px}
 .resb{width:100%;margin-top:10px}
 </style>
 </head>
@@ -2562,17 +2563,15 @@ function vistaDet(){
     ${S.modo==='dev' && f.cerrado?`<div class="cerrado"><b>✅ Listo para facturar</b><div class="meta">${f.firma ? 'Firmado y todo devuelto' : 'Bolo finalizado'} · ${esc(f.cerrado)}</div>${esAdmin() && !f.valoracion ? `<button class="btn wa resb" onclick="pedirValoracion()">⭐ Pedir reseña al cliente por WhatsApp</button>` : ''}<div class="row2" style="margin-top:10px">${esAdmin()?(facturaDe(S.num)?`<button class="btn sec2" onclick="verFactura()">${ic('receipt','s')} ${esc(facturaDe(S.num))}</button>`:`<button class="btn" onclick="facturarBolo()">${ic('receipt','s')} Facturar</button>`):''}<button class="btn sec2" onclick="pedirValoracion()">${ic('star','s')} Valoración</button></div></div>`:''}
     ${S.modo==='dev' && esAdmin() && (f.pedirFirma || f.recogida) ? (f.recogida ? `<div class="done-banner">${ic('sign','s')} Recogida firmada por ${esc(f.recogida.nombre)} · ${esc(f.recogida.hora)}</div>` : `<button class="salida firma" onclick="abrirFirma('recogida')">${ic('sign')} Firma de recogida del cliente</button>`) : ''}
     ${S.modo==='dev' ? tarjetaChecklistVuelta() : ''}
-    ${consejoGestos()}
     ${herr}
     ${listaPend}
     ${ok.length?`<div class="sec">${KM().donde} <span class="cnt">${ok.length}</span></div>${lst(ok)}`:''}
     ${pend.length ? `<button class="link" onclick="todo(true)">${ic('checkall','s')} Marcar todo como ${KM().como}</button>` : `<button class="link" onclick="todo(false)">Desmarcar todo</button>`}
-    ${S.modo==='carga' && hechos<tot ? tarjetaPlan('montaje') : ''}
     ${tarjetaAnticipado('abajo')}
-    ${esFase() ? '' : tarjetaSugerencias() + bloqueExtras()}
+    ${esFase() ? '' : bloqueExtras()}
     ${S.modo==='carga' ? tarjetaQuien() : ''}
     ${S.modo==='carga' ? tarjetaTransporte() + tarjetaRevFurgo('salida') : S.modo==='dev' ? tarjetaRevFurgo('vuelta') : ''}
-    ${plegado((S.modo==='carga' ? '' : tarjetaQuien()) + tarjetaNotas() + tarjetaMismoDia() + (S.modo==='dev' || S.modo==='cargaSitio' ? tarjetaFaltan() : '') + (S.modo==='dev' ? tarjetaValoracion() + tarjetaEstadoLugar('lugar-salida') + tarjetaRentabilidad() : ''))}
+    ${plegado((S.modo==='carga' && hechos<tot ? tarjetaPlan('montaje') : '') + (esFase() ? '' : tarjetaSugerencias()) + (S.modo==='carga' ? '' : tarjetaQuien()) + tarjetaNotas() + tarjetaMismoDia() + (S.modo==='dev' || S.modo==='cargaSitio' ? tarjetaFaltan() : '') + (S.modo==='dev' ? tarjetaValoracion() + tarjetaEstadoLugar('lugar-salida') + tarjetaRentabilidad() : ''))}
     ${!esAdmin() ? `<a class="link" href="tel:${EMPRESA.tel}">${ic('phone','s')} ¿Algún problema? Llama a Dreamscape · ${EMPRESA.telTxt}</a>` : ''}`;
   }
   const faltan = tot - hechos;
@@ -6313,7 +6312,7 @@ async function pintarWidget(p){
     else if(min != null && min > MAX_RUTA) salida = avisoRuta(p, min, c.g);
     else if(min != null){
       const margen = Math.round(min*0.25) + 15;
-      salida = h != null ? (()=>{ const s = h - min - margen, hh = ((s%1440)+1440)%1440; return `<div class="wsal">${ic('truck','s')} Sal del almacén a las <b>${String(Math.floor(hh/60)).padStart(2,'0')}:${String(hh%60).padStart(2,'0')}</b><small>${min} min de trayecto + ${margen} de margen por tráfico</small></div><button class="btn sec2 salyab" onclick="alarmaSalida('${esc(p.num)}', ${s})">${ic('bell','s')} Avísame a esa hora</button>`; })()
+      salida = h != null ? (()=>{ const s = h - min - margen, hh = ((s%1440)+1440)%1440; return `<div class="wsal">${ic('truck','s')} Sal del almacén a las <b>${String(Math.floor(hh/60)).padStart(2,'0')}:${String(hh%60).padStart(2,'0')}</b><small>${min} min de trayecto + ${margen} de margen por tráfico</small></div><div class="meta salyam">${ic('bell','xs')} Te llega un aviso al móvil 10 min antes de salir (y otro antes de la hora de carga).</div><button class="btn sec2 salyab" onclick="alarmaSalida('${esc(p.num)}', ${s})">${ic('today','s')} Añadir alarma al calendario</button>`; })()
         : `<div class="wsal">${ic('truck','s')} <b>${min} min</b> de trayecto desde el almacén<small>Pon la hora en la ficha del bolo para calcular la salida</small></div>`;
     }
   }else if(esAdmin()) salida = `<button class="link" style="padding:6px 0 0;text-align:left" onclick="abrirAjustes()">Pon la dirección del almacén en Ajustes para calcular la hora de salida ›</button>`;
