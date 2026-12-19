@@ -4379,7 +4379,7 @@ function lineaHero(p){
 }
 function metaHero(p){
   const lug = destino(p.lugar||''), tec = p.tecnicos||[];
-  return `<div class="hmeta">${lug?`<a href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener">${ic('pin','s')}<span>${esc(lug)}</span>${ic('nav','xs')}</a>`:''}${tec.length?`<span class="hm">${avataresEquipo(tec)}<span>${esc(tec.join(', '))}</span></span>`:''}</div>`;
+  return `<div class="hmeta">${lug?`<a href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener">${ic('pin','s')}<span>${esc(lug)}</span>${ic('nav','xs')}</a>`:''}${tec.length?`<span class="hm">${(esAdmin() && !p.cerrado ? cargarConvocatorias([p.num]) : 0, '')}${avataresEquipo(tec, p.num)}<span>${esc(tec.join(', '))}</span></span>`:''}</div>`;
 }
 function heroBolo(p, lbl, cls){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
