@@ -4821,7 +4821,6 @@ function editarPersona(n){
   abrirSheet(`<h3>${esc(n)}</h3><div class="meta" style="margin-bottom:12px">Se guarda en la pestaña Equipo del Drive.</div>
     <label class="fld"><span>Teléfono</span><input id="epTel" type="tel" autocomplete="off" value="${esc(d.telefono||'')}" placeholder="600 000 000"></label>
     <label class="fld"><span>Email</span><input id="epMail" type="email" autocomplete="off" autocapitalize="off" value="${esc(d.email||'')}" placeholder="nombre@correo.com"></label>
-    <div class="meta" style="margin:-4px 0 12px">Los recordatorios de sus bolos le salen en la app.</div>
     <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cancelar</button><button class="btn" id="epBtn" onclick="guardarDatosPersona('${esc(n).replace(/'/g,"\\'")}')">Guardar</button></div>`);
 }
 async function guardarDatosPersona(n){
@@ -4995,6 +4994,7 @@ function bolosRecordar(){
   return (S.presus||[]).filter(p => p.ts && !p.cerrado && !p.archivado && (diaDe(p.ts) === hoy || diaDe(p.ts) === man)).sort((a,b)=>a.ts-b.ts);
 }
 function avisarRecordatorios(){
+  return; // 19/12/2026: sin recordatorios de bolos (ni ventana ni notificación)
   const l = bolosRecordar(); if(!l.length) return;
   let vistos = {}; try{ vistos = JSON.parse(localStorage.getItem('ck_rec')||'{}') || {}; }catch(e){}
   const dia = diaDe(Date.now()), clave = p => p.num + '|' + dia;
