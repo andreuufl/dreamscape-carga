@@ -1373,6 +1373,7 @@ main{padding-top:18px!important}
 .havs{display:inline-flex;margin-right:2px}
 .havs i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:850;color:#171208;background:linear-gradient(180deg,#f6e3ba,var(--gold));border:2px solid #0d1930;margin-left:-7px}
 .havs i:first-child{margin-left:0}
+.havs i.ok{box-shadow:0 0 0 2px var(--ok)}.havs i.pend{box-shadow:0 0 0 2px var(--warn)}.havs i.mal{box-shadow:0 0 0 2px var(--bad);filter:grayscale(.4)}.havs i.sinc{background:#5b6475;color:#e8ecf3;border-style:dashed}
 .htl{background:rgba(3,7,15,.42);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:16px 14px 8px;margin-bottom:16px;backdrop-filter:blur(8px)}
 .htl .tl{margin:4px 6px 2px}
 .hoy.h103 .hst{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
@@ -1866,7 +1867,7 @@ function tarjetaBolo(p){
       <div class="bar"><small><span>${ic('truck','xs')} Carga</span><b>${p.cargados}/${p.total}</b></small><div class="track"><div class="fill" style="width:${pc}%"></div></div></div>
       <div class="bar"><small><span>${ic('home','xs')} Vuelta</span><b>${p.devueltos}/${p.total}</b></small><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div>
     </div>`}
-    ${p.archivado?'':`<div class="cpie"><span class="cpc">${pct103}%<small>del bolo</small></span>${(p.tecnicos||[]).length?`<span class="hm" style="display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:650;font-size:14px">${avataresEquipo(p.tecnicos)}${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
+    ${p.archivado?'':`<div class="cpie"><span class="cpc">${pct103}%<small>del bolo</small></span>${(p.tecnicos||[]).length?`<span class="hm" style="display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:650;font-size:14px">${(esAdmin() && p.ts && p.ts < Date.now() + 14*864e5 && !p.cerrado ? cargarConvocatorias([p.num]) : 0, '')}${avataresEquipo(p.tecnicos, p.num)}${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
     <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div></div>`;
 }
 function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))} · ${x.n} artículos</div></button>`).join(''); }
@@ -2094,7 +2095,7 @@ function cargarConvocatorias(nums){
   S.convo = S.convo || {};
   nums.filter(n => !(n in S.convo)).slice(0, 10).forEach(n => {
     S.convo[n] = null;
-    call('ckEstadoBolo', n).then(r => { S.convo[n] = r || {}; if(S.vista==='lista' && S.tab==='equipo' && !$('#sheet').classList.contains('open')) render(); }).catch(()=>{ delete S.convo[n]; });
+    call('ckEstadoBolo', n).then(r => { S.convo[n] = r || {}; if(S.vista==='lista' && S.tab!=='logi' && S.tab!=='fact' && !$('#sheet').classList.contains('open')) render(); }).catch(()=>{ delete S.convo[n]; });
   });
 }
 function estConv(num, n){ const st = ((S.convo||{})[num]||{})[n]; return { YES:['ok','✓'], NO:['mal','✕'], MAYBE:['pend','?'], INVITED:['pend','…'], SIN_CORREO:['sinc','sin correo'] }[st] || ['', '']; }
@@ -4354,7 +4355,8 @@ function diaDe(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTim
 function pasoBolo(p){ return !p.total ? 'Abrir el bolo' : p.cargados < p.total ? (p.cargados ? 'Seguir cargando' : 'Empezar a cargar') : p.devueltos === 0 ? (esAdmin() ? 'Ir al evento' : 'Marcar la descarga') : p.devueltos < p.total ? 'Terminar la vuelta' : 'Abrir el bolo'; }
 
 /* v103 · Centro de mando: cuenta atrás, equipo y línea de tiempo reales */
-function avataresEquipo(tec){ return (tec||[]).length ? `<span class="havs" aria-hidden="true">${tec.slice(0,4).map(n=>`<i>${esc(iniciales(n))}</i>`).join('')}</span>` : ''; }
+/* v120 · Avatares con el estado de la invitación del Calendar (verde aceptado, ámbar sin responder, rojo no puede, gris sin correo) */
+function avataresEquipo(tec, num){ const cv = num && esAdmin() ? ((S.convo||{})[num]||null) : null, cls = { YES:'ok', NO:'mal', MAYBE:'pend', INVITED:'pend', SIN_CORREO:'sinc' }, tt = { YES:'ha aceptado', NO:'no puede', MAYBE:'quizás', INVITED:'sin responder', SIN_CORREO:'sin correo: no le sale en el Calendar' }; return (tec||[]).length ? `<span class="havs">${tec.slice(0,4).map(n=>{ const st = cv ? cv[n] : ''; return `<i class="${cls[st]||''}" title="${esc(n + (tt[st] ? ' · ' + tt[st] : ''))}">${esc(iniciales(n))}</i>`; }).join('')}</span>` : ''; }
 function cuentaHero(p){
   const hs = hitosBolo((S.hb||{})[p.num], p), ahora = Date.now(), sig = hs.find(x=>x.ts > ahora - 30*6e4);
   if(sig) return sig.n + ' ' + cuenta(sig.ts - ahora);
