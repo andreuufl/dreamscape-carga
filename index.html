@@ -1335,8 +1335,8 @@ main{padding:20px 16px calc(env(safe-area-inset-bottom) + 128px)}
 .login .btn{height:64px;font-size:19px!important}
 .sp-logo{font-size:clamp(34px,10vw,54px)!important}
 @keyframes v100in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-main>*{animation:v100in .45s cubic-bezier(.2,.8,.2,1) both}
-main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.15s}
+main.vin>*{animation:v100in .45s cubic-bezier(.2,.8,.2,1) both}
+main.vin>*:nth-child(2){animation-delay:.05s}main.vin>*:nth-child(3){animation-delay:.1s}main.vin>*:nth-child(4){animation-delay:.15s}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}}
 html[data-sol] body{background:#fff}
 
@@ -1429,7 +1429,8 @@ main{padding-top:18px!important}
 .kpi{border-radius:24px!important;padding:18px 12px!important}.kpi b{font-size:34px!important}
 .sec{font-size:12.5px!important}
 @keyframes v103in{from{opacity:0;transform:translateY(18px) scale(.99)}to{opacity:1;transform:none}}
-main>*{animation:v103in .5s cubic-bezier(.2,.8,.2,1) both}
+main.vin>*{animation:v103in .5s cubic-bezier(.2,.8,.2,1) both}
+main.vin{animation:none}
 @media (prefers-reduced-motion:reduce){main>*{animation:none}.hoy.h103 .btn,.card.c103 .cb,.almbtns .btn{transition:none}}
 html[data-sol] .hoy.h103,html[data-sol] .almc{background:#fff!important;color:#000!important;border:2px solid #000!important}
 html[data-sol] .hoy.h103 .hev,html[data-sol] .almc h2{color:#000!important}
@@ -2447,7 +2448,7 @@ async function abrir(num, refresco){
   if(COLA.length){ await vaciarCola(); }
   cargarCatalogo();
   if(!auto){ S.actualizando = true; if(S.items.length) render(); }
-  call('ckMismoDia', num).then(l=>{ (S.mismo = S.mismo || {})[num] = l || []; if(S.vista==='det' && S.num===num && !$('#sheet').classList.contains('open')) render(); }).catch(()=>{});
+  call('ckMismoDia', num).then(l=>{ const m0 = JSON.stringify((S.mismo||{})[num]||null); (S.mismo = S.mismo || {})[num] = l || []; if(m0 === JSON.stringify(l || [])) return; if(S.vista==='det' && S.num===num && !$('#sheet').classList.contains('open')) render(); }).catch(()=>{});
   const tPet = Date.now();
   const [rm, rb, rg] = await Promise.allSettled([call('ckMaterial', num), call('ckBolo', num), call('ckGastos', num)]);
   S.actualizando = false;
@@ -7137,7 +7138,7 @@ function render(){
   }
   render0();
 }
-function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen, ceo:vistaCEO }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
+function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vistaFurgos, etiq:vistaEtiquetas, hist:vistaHistorial, accesos:vistaAccesos, resumen:vistaResumen, login:vistaLogin, factura:vistaFactura, rep:vistaRep, mant:vistaMant, plant:vistaPlantillas, copias:vistaCopias, enruta:vistaEnRuta, panel:vistaPanel, qrbolo:vistaQrBolo, mapa:vistaMapa, cal:vistaCalendario, sfotos:vistaSesionFotos, averias:vistaAverias, cobros:vistaCobros, qrkits:vistaQrKits, nodisp:vistaDisponibilidad, mimes:vistaMiMes, hruta:vistaHojaRuta, ocup:vistaOcupacion, almacen:vistaAlmacen, ceo:vistaCEO }; const tabs = S.vista==='lista' || S.vista==='furgos'; if(S.vista!=='det'){ const u = $('#undo'); if(u) u.classList.remove('show'); } document.body.classList.toggle('tabs', tabs); const vk = S.vista+'|'+(S.tab||'')+'|'+(S.num||'')+'|'+(S.modo||''), y0 = window.scrollY, igual = render.vk === vk; $('#app').innerHTML = (V[S.vista] || vistaDet)() + (tabs ? tabbar() : ''); if(igual && Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0); { const tb = document.querySelector('.tabbar'); if(tb && tb.dataset.to != null) requestAnimationFrame(() => requestAnimationFrame(() => tb.style.setProperty('--ti', tb.dataset.to))); } document.body.dataset.modo = S.vista==='det' ? (S.modo||'') : ''; if(render.vk && render.vk !== vk && !render.enVT){ const m = document.querySelector('#app main'); if(m) m.classList.add('vin'); } render.vk = vk; centrarPaso(); dot(); pintarRed(); salaAuto(); if(S.vista==='mapa') setTimeout(pintarMapa, 0); }
 /* Altura real visible en el iPhone (barra de Safari y teclado): las ventanas nunca quedan cortadas */
 (function(){ const vv = window.visualViewport; const fijar = () => { try{ document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); }catch(e){} };
   fijar(); if(vv){ vv.addEventListener('resize', fijar); vv.addEventListener('scroll', fijar); } window.addEventListener('orientationchange', () => setTimeout(fijar, 300));
@@ -7145,7 +7146,8 @@ function render0(){ const V = { buscar:vistaBuscar, lista:vistaLista, furgos:vis
 })();
 function abrirSheet(h){ $('#sheet').classList.remove('menu'); const u = $('#undo'); if(u) u.classList.remove('show'); $('#sheet').innerHTML = h; try{ ponerMicros($('#sheet')); }catch(e){} $('#sbg').style.display='block'; requestAnimationFrame(()=>$('#sheet').classList.add('open')); }
 window.addEventListener('popstate', ()=>{ if(S.vista==='hruta' && S.hrDesde==='det' && S.num){ abrir(S.num); return; } if(S.vista!=='lista' && S.vista!=='login'){ S.vista = S.vista==='hist' && S.num ? 'det' : 'lista'; render(); } });
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(COLA.length) vaciarCola(); if(S.pend || !KEY || SCAN || !['lista','det'].includes(S.vista) || $('#sheet').classList.contains('open')) return; S.vista==='det' ? abrir(S.num,true) : cargarLista(); } });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ if(COLA.length) vaciarCola(); if(S.pend || !KEY || SCAN || !['lista','det'].includes(S.vista) || $('#sheet').classList.contains('open')) return; S.vista==='det' ? abrir(S.num,'auto') : refrescoSilencioso(); } });
+function refrescoSilencioso(){ call('ckPresupuestos').then(l => { l = normalizarPresus(l); if(JSON.stringify(l) !== JSON.stringify(S.presus)){ S.presus = l; if(S.vista==='lista' && !$('#sheet').classList.contains('open')) render(); } }).catch(()=>{}); }
 setInterval(() => {
   if(document.hidden || !KEY || S.pend || SCAN || S.enviando || COLA.length || $('#sheet').classList.contains('open')) return;
   if(S.vista==='lista'){ call('ckPresupuestos').then(l => { l = normalizarPresus(l); if(JSON.stringify(l) !== JSON.stringify(S.presus)){ S.presus = l; if(S.vista==='lista') render(); } }).catch(()=>{}); }
@@ -7156,7 +7158,6 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message', e => { if(e.data && e.data.tipo==='nueva-version') avisoVersion(); });
   let yaControlado = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if(yaControlado) avisoVersion(); yaControlado = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(reg => { reg.update().catch(()=>{}); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update().catch(()=>{}); }); }).catch(()=>{});
-  let recargado = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if(recargado || COLA.length) return; recargado = true; location.reload(); });
 }
 setTimeout(ocultarSplash, 3000);
 if(!KEY){ S.vista='login'; render(); ocultarSplash(); setTimeout(()=>{ const i=$('#lgCod'); if(i) i.focus(); }, 300); }
