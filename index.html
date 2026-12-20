@@ -2049,7 +2049,7 @@ function sistema110(presus,cobros,recogidas,stock,nodisp,ahora){
   const iso=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   let choques=0; prox.forEach(p=>{const f=iso(p.ts);(p.tecnicos||p.equipo||[]).forEach(n=>{if(((nodisp||{})[n]||[]).includes(f))choques++;});});
   cobros=cobros||[];
-  const sinFacturar=cobros.filter(c=>c.cerrado&&!c.facturado);
+  const sinFacturar=cobros.filter(c=>c.cerrado&&!c.facturado&&!(esPCC(c)&&mesCobro(c)>=mesActual()));
   const porCobrar=cobros.filter(c=>c.facturado&&!c.cobrado);
   const vencidos=porCobrar.filter(c=>c.facturadoTs&&(ahora-c.facturadoTs)>30*DIA);
   const avisos=sinEquipo.length+matInc.length+faltas+recSin.length+choques+vencidos.length+sinFacturar.length;
@@ -6600,9 +6600,15 @@ function vistaAverias(){
 
 /* ---------- 2. COBROS Y FACTURAS ---------- */
 function diasDesde(ts){ return Math.floor((Date.now() - ts) / 864e5); }
+/* v121 · PCC: una sola factura genérica a final de mes con todos sus bolos */
+function esPCC(c){ return /^\s*PCC\b/i.test(String((c&&c.evento)||'')); }
+function mesCobro(c){ const m = String(c.montaje||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0'); const d = new Date(c.ts||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function mesActual(){ const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function nomMes(mk){ const [y,m] = mk.split('-'); let n = new Date(+y, +m-1, 1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}); return n.charAt(0).toUpperCase()+n.slice(1); }
+function gruposPCC(l){ const g = {}; (l||[]).filter(c=>esPCC(c) && !c.facturado).forEach(c=>{ const k = mesCobro(c); (g[k] = g[k] || []).push(c); }); return Object.keys(g).sort().map(k=>({ mes:k, bolos:g[k], abierto: k >= mesActual() })); }
 function cobrosAlerta(){
   const l = S.cobros || [];
-  return { sinFacturar: l.filter(c=>c.cerrado && !c.facturado), vencidos: l.filter(c=>c.facturado && !c.cobrado && c.facturadoTs && diasDesde(c.facturadoTs) > 30) };
+  return { sinFacturar: l.filter(c=>c.cerrado && !c.facturado && !(esPCC(c) && mesCobro(c) >= mesActual())), vencidos: l.filter(c=>c.facturado && !c.cobrado && c.facturadoTs && diasDesde(c.facturadoTs) > 30) };
 }
 function tarjetaCobros(){
   const a = cobrosAlerta(); if(!a.sinFacturar.length && !a.vencidos.length) return '';
@@ -6633,16 +6639,21 @@ function vistaCobros(){
   if(!l) body = `<div class="loading"><div class="spin"></div>Cargando…</div>`;
   else {
     const ord = (a,b) => (b.ts||0) - (a.ts||0);
-    const sinF = l.filter(c=>!c.facturado).sort(ord), pend = l.filter(c=>c.facturado && !c.cobrado).sort((a,b)=>(a.facturadoTs||0)-(b.facturadoTs||0)), cob = l.filter(c=>c.cobrado).sort(ord);
+    const gp = gruposPCC(l);
+    const sinF = l.filter(c=>!c.facturado && !esPCC(c)).sort(ord), pend = l.filter(c=>c.facturado && !c.cobrado).sort((a,b)=>(a.facturadoTs||0)-(b.facturadoTs||0)), cob = l.filter(c=>c.cobrado).sort(ord);
     const tab = (k, t, n) => `<button class="btn ${f===k?'':'sec2'}" style="flex:1 0 auto;padding:9px 12px;font-size:13.5px;white-space:nowrap;min-height:0" onclick="S.facFiltro='${k}';render()">${t} <b>${n}</b></button>`;
     const accSin = c => `<button class="btn okb" ${S.facturando?'disabled':''} onclick="facturarBolo('${esc(c.num)}')">${ic('receipt','s')} Factura enviada</button><button class="btn sec2" onclick="abrir('${esc(c.num)}').then(verFactura)">Datos factura</button>`;
     let lista;
-    if(f==='sin') lista = sinF.map(c=>fila(c, accSin(c))).join('') || '<div class="meta" style="margin:0 4px">Todos los bolos están facturados. 👍</div>';
+    const filaPCC = g => `<div class="furg cob"><div class="top"><div style="min-width:0"><b>PCC · ${esc(nomMes(g.mes))}</b><div class="meta">Factura genérica del mes · ${g.bolos.length} ${g.bolos.length>1?'bolos':'bolo'}${g.abierto?' · se factura a final de mes':''}</div>
+      <div class="meta" style="margin-top:4px">${g.bolos.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(c=>esc((c.montaje||'').replace(/^\D+/,'').slice(0,5))+' '+esc(String(c.evento||'').replace(/^\s*PCC\s*-\s*/i,''))).join(' · ')}</div></div></div>
+      <div class="row2" style="margin-top:10px"><button class="btn ${g.abierto?'sec2':'okb'}" ${S.facturando?'disabled':''} onclick="facturarPCC('${g.mes}')">${ic('receipt','s')} Factura enviada</button></div></div>`;
+    const nSin = sinF.length + gp.length;
+    if(f==='sin') lista = (gp.map(filaPCC).join('') + sinF.map(c=>fila(c, accSin(c))).join('')) || '<div class="meta" style="margin:0 4px">Todos los bolos están facturados. 👍</div>';
     else if(f==='pend') lista = pend.map(c=>fila(c, b(c.num,'cobrado',true,'Marcar cobrado','okb'))).join('') || '<div class="meta" style="margin:0 4px">Todo cobrado. 👍</div>';
     else if(f==='cob') lista = cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer cobrado','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Aún no hay bolos cobrados.</div>';
-    else lista = l.slice().sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
+    else lista = gp.map(filaPCC).join('') + l.filter(c=>!(esPCC(c) && !c.facturado)).sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
     body = `<div class="meta" style="margin:0 4px 10px">Todos los bolos ya hechos. Cuando envíes una factura, pulsa «Factura enviada», pon su número y se añade sola al Drive de facturación.</div>
-      ${resumenMes()}<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',sinF.length)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
+      ${resumenMes()}<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',nSin)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
   }
   return `<header class="top">${BRAND}<div class="hrow">${S.vista==='cobros'?`<button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button>`:''}<h1>Facturas<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
@@ -6691,6 +6702,45 @@ async function facturarBolo(num){
     <button class="btn okb" onclick="confirmarFacturar('${esc(num)}','${anio}')">${ic('check','s')} Pasar al Drive</button>
     <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cancelar</button>`);
   setTimeout(()=>{ const i = $('#nfac'); if(i){ try{ i.focus(); i.select(); }catch(e){} } }, 350);
+}
+async function facturarPCC(mes){
+  if(!esAdmin() || S.facturando) return;
+  const g = gruposPCC(S.cobros).find(x=>x.mes===mes); if(!g) return;
+  let sig = null; try{ sig = await call('ckSigFactura'); }catch(e){}
+  const anio = String((sig && sig.anio) || mes.slice(0,4));
+  abrirSheet(`<h3>${ic('receipt','s')} Factura PCC · ${esc(nomMes(mes))}</h3>
+    <div class="meta" style="margin-bottom:12px">Una sola factura para los ${g.bolos.length} bolos del mes:<br>${g.bolos.map(c=>esc(c.montaje||'')+' · '+esc(c.evento||c.num)).join('<br>')}</div>
+    ${g.abierto?'<div class="meta" style="margin-bottom:12px"><b>⚠ El mes aún no ha acabado.</b> Si entran más bolos PCC este mes, quedarán fuera de esta factura.</div>':''}
+    <div class="meta" style="font-weight:800;margin-bottom:6px">Importe total sin IVA (€)</div>
+    <input id="fbase" type="text" inputmode="decimal" placeholder="Total del mes sin IVA" oninput="calcFacturaApp()" data-orig="" style="width:100%;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit;margin-bottom:6px">
+    <div class="meta" id="fcalc" style="margin-bottom:12px"><b>⚠ Pon el importe total sin IVA.</b></div>
+    <div class="meta" style="font-weight:800;margin-bottom:6px">Nº de factura</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-weight:800;font-size:22px;white-space:nowrap">F${anio}-</span><input id="nfac" type="number" inputmode="numeric" min="1" step="1" value="${esc(String((sig && sig.sig) || ''))}" style="flex:1;min-width:0;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold,#c9a54a);background:transparent;color:inherit"></div>
+    <div class="meta" style="margin-bottom:14px">Se añade una sola línea en «${anio} FACTURACIÓN» (o se vincula si ya la has pasado) y todos estos bolos quedan facturados con ese número.</div>
+    <button class="btn okb" onclick="confirmarPCC('${mes}','${anio}')">${ic('check','s')} Pasar al Drive</button>
+    <button class="btn sec2" style="margin-top:10px" onclick="cerrarSheet()">Cancelar</button>`);
+}
+async function confirmarPCC(mes, anio){
+  if(S.facturando) return;
+  const g = gruposPCC(S.cobros).find(x=>x.mes===mes); if(!g) return;
+  const v = String(($('#nfac')||{}).value || '').trim();
+  if(!/^\d+$/.test(v) || +v < 1){ toast('Pon el nº de factura (solo el número)'); return; }
+  const base = leerBaseApp(); if(!(base > 0)){ toast('Pon el importe total sin IVA'); return; }
+  const nf = 'F' + anio + '-' + (+v), bolos = g.bolos.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+  cerrarSheet(); S.facturando = true; render(); toast('Pasando ' + nf + ' al Drive…');
+  let ok = 0;
+  try{
+    for(let i=0;i<bolos.length;i++){
+      const c = bolos[i];
+      const r = await call('ckFacturar', c.num, nf, i===0 ? base : null);
+      if(!r || !r.factura) throw new Error('El Drive no ha confirmado '+c.num);
+      facturasLoc()[c.num] = r.factura; c.facturado = r.facturado || r.factura; c.facturadoTs = r.facturadoTs || Date.now(); c.enExcel = true; ok++;
+      call('ckFacturaAviso', c.num, 'ok', '').catch(()=>{});
+    }
+    try{ cacheSet('facturas', S.facturas); }catch(e){}
+    vib(30); toast(`${nf} · ${ok} bolos PCC facturados ✓`);
+  }catch(e){ toast((e.red ? 'Sin conexión' : 'Error: '+e.message) + (ok ? ` (${ok} de ${bolos.length} hechos)` : '')); }
+  finally{ S.facturando = false; render(); }
 }
 /* v114 · Importe sin IVA editable al facturar (si el bolo no tiene importe, lo pide) y precios editables en «Datos para la factura» */
 function numEs(x){ const s = String(x == null ? '' : x).trim().replace(/\s|€/g, ''); if(!s) return 0; const n = parseFloat(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s); return isNaN(n) ? 0 : Math.round(n*100)/100; }
@@ -7218,7 +7268,7 @@ function caja105(cobros, presus, impPorNum, ahora){
   const porCobrar = cobros.filter(c => c.facturado && !c.cobrado);
   const conFecha = porCobrar.filter(c => c.facturadoTs);
   const sinFecha = porCobrar.filter(c => !c.facturadoTs);
-  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado);
+  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado && !(esPCC(c) && mesCobro(c) >= mesActual()));
   const yaContado = new Set(cobros.map(c => c.num));
   const futuros = presus.filter(p => !p.cerrado && !p.archivado && p.ts && p.ts > ahora && !yaContado.has(p.num));
   const horizontes = [30,60,90].map(dias => {
@@ -7289,7 +7339,7 @@ function datosCEO(presus, cobros, resumenes, recogidas, ahora, stock){
   resumenes.forEach(r => (r.bolos || []).forEach(b => { if (b.importe) impPorNum[b.num] = b.importe; }));
   const sumaImp = l => l.reduce((a,c) => a + (impPorNum[c.num] || 0), 0);
   const conImp = l => l.filter(c => impPorNum[c.num]).length;
-  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado);
+  const sinFacturar = cobros.filter(c => c.cerrado && !c.facturado && !(esPCC(c) && mesCobro(c) >= mesActual()));
   const porCobrar = cobros.filter(c => c.facturado && !c.cobrado);
   const vencidos = porCobrar.filter(c => c.facturadoTs && (ahora - c.facturadoTs) > 30*864e5);
   const cobrados = cobros.filter(c => c.cobrado);
