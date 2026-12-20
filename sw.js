@@ -1,5 +1,5 @@
 // Dreamscape · Carga — funciona sin cobertura
-const V = 'carga-v112';
+const V = 'carga-v121';
 const BASE = ['./', 'index.html', 'cliente.html', 'jsqr.js', 'qrcode.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(BASE.map(u => c.add(u)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.indexOf('carga-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
