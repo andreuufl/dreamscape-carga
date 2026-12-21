@@ -1941,14 +1941,15 @@ function vistaLogistica(){
   const sin = l.filter(t=>!t.resp), con = l.filter(t=>t.resp);
   if(!S.furgos && !vistaLogistica.f){ vistaLogistica.f = 1; cargarFurgos().then(()=>{ if(S.vista==='lista' && S.tab==='logi') render(); }); }
   cargarInvitaciones(con);
-  const alertas = tarjetasPendientes() + (esAdmin() ? tarjetaStock() + tarjetaFaltasHome() + tarjetasAvisos() : '');
+  const cargaPend = listaCargaPendiente(S.presus, Date.now());
+  const alertas = tarjetasCargaPendiente(cargaPend) + tarjetasPendientes() + (esAdmin() ? tarjetaStock() + tarjetaFaltasHome() + tarjetasAvisos() : '');
   const furgos = (S.furgos||[]).map((f,i)=>`<button class="lfurgo" onclick="${esAdmin()?`editarFurgo(${i})`:''}">${f.matricula?`<span class="plate sm">${esc(f.matricula)}</span>`:'<b>Furgoneta</b>'}<span class="meta">${esc([f.marca,f.modelo].filter(Boolean).join(' ')||f.notas||'')}</span></button>`).join('');
   const body = `
-    <div class="kpis"><div><b>${l.length}</b><small>Pendientes</small></div><div class="${sin.length?'warn':''}"><b>${sin.length}</b><small>Sin asignar</small></div><div><b>${con.filter(t=>(S.inv||{})[claveInv(t)]==='YES').length}</b><small>Aceptadas</small></div></div>
+    <div class="kpis"><div><b>${l.length}</b><small>Recogidas</small></div><div class="${sin.length?'warn':''}"><b>${sin.length}</b><small>Sin asignar</small></div><div><b>${con.filter(t=>(S.inv||{})[claveInv(t)]==='YES').length}</b><small>Aceptadas</small></div></div>
     ${semanaLogi(l)}
     <div class="sec sl">Recogidas y devoluciones <span class="cnt">${l.length}</span></div>
     ${l.length ? `<div class="furg lcard">${sin.concat(con).map(filaTarea).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>No hay recogidas ni devoluciones pendientes.</div></div>`}
-    ${alertas ? `<div class="sec sl">Material</div>${alertas}` : ''}
+    ${alertas ? `<div class="sec sl">Material${cargaPend.length?` <span class="cnt">${cargaPend.length}</span>`:''}</div>${alertas}` : ''}
     <div class="row2" style="margin-bottom:10px"><button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div>
     <div class="row2"><button class="btn sec2" onclick="verOcupacion()">${ic('box','s')} Ocupación</button><button class="btn sec2" onclick="verAlmacen()">${ic('grid','s')} Modo almacén</button></div>`;
   return `<header class="top">${BRAND}<div class="hrow"><h1>Logística<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="vistaLogistica.f=0;S.inv={};S.furgos=null;cargarRecogidas().then(render)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
@@ -2037,13 +2038,25 @@ function tarjetaPreBolo108(){
   return `<div class="furg avisos pre108"><div class="top"><b>${ic('alert','s')} Pre-bolo · qué falta</b><span class="meta">${l.length} aviso${l.length > 1 ? 's' : ''}${altas ? ' · ' + altas + ' urgente' + (altas > 1 ? 's' : '') : ''}</span></div>${l.slice(0, 6).map(fila).join('')}${l.length > 6 ? `<div class="meta" style="width:100%;padding:2px 2px 6px">y ${l.length - 6} aviso${l.length - 6 > 1 ? 's' : ''} más en los bolos</div>` : ''}</div>`;
 }
 
+// v122 · Carga sin confirmar de los próximos 14 días: misma lista que cuenta
+// «Material» en Sistema (matInc) y la que se pinta en Logística. Antes el
+// contador sumaba matInc pero Logística solo enseñaba recogidas/stock/faltas,
+// así que salían «2 pendientes» y al entrar no había nada.
+function listaCargaPendiente(presus,ahora){
+  ahora=ahora||Date.now(); const DIA=864e5;
+  return (presus||[]).filter(p=>p&&!p.cerrado&&!p.archivado&&p.ts&&p.ts>=ahora-DIA&&p.ts<ahora+14*DIA&&p.total>0&&(p.cargados||0)<p.total)
+    .sort((a,b)=>a.ts-b.ts);
+}
+function tarjetasCargaPendiente(l){
+  return (l||[]).map(p=>`<button class="card alerta" onclick="abrir('${esc(p.num)}')"><b>${ic('alert','s')} Carga sin confirmar</b><div class="meta">${esc(p.num)} · ${esc(nombreVisible(p.evento,p.lugar)||p.num)}${p.montaje?' · '+esc(p.montaje):''} · ${p.cargados||0}/${p.total} cargado · faltan ${p.total-(p.cargados||0)}</div></button>`).join('');
+}
 // v110 · Sistema Dreamscape: resumen operativo sin llamadas nuevas (datos ya cargados)
 function sistema110(presus,cobros,recogidas,stock,nodisp,ahora){
   ahora=ahora||Date.now(); const DIA=864e5;
   presus=(presus||[]).filter(p=>p&&!p.cerrado&&!p.archivado);
   const prox=presus.filter(p=>p.ts&&p.ts>=ahora-DIA&&p.ts<ahora+14*DIA).sort((a,b)=>a.ts-b.ts);
   const sinEquipo=prox.filter(p=>!((p.tecnicos||p.equipo||[]).length));
-  const matInc=prox.filter(p=>p.total>0&&(p.cargados||0)<p.total);
+  const matInc=listaCargaPendiente(presus,ahora);
   const faltas=(stock||[]).reduce((a,b)=>a+((b&&b.falta)||[]).filter(f=>!f.sqPend).length,0);
   const recPend=(recogidas||[]).filter(t=>t&&!t.hecho), recSin=recPend.filter(t=>!t.resp);
   const iso=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
