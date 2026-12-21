@@ -1627,6 +1627,13 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
 .rmr span{display:flex;flex-direction:column;min-width:0}.rmr small{color:var(--mut);font-size:12px}
 .rmn{text-align:right;flex:none}.rmn .bien{color:#30a46c}.rmn .mal{color:#e5484d}
 .resb{width:100%;margin-top:10px}
+/* v124 · Limpieza: menos tarjetas, una jerarquía */
+.sem124{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(127,127,127,.13);font-size:13.5px;font-weight:700;line-height:1.3}
+.sem124 small{display:block;font-weight:600;opacity:.78}
+.card.c103 .cin{padding:14px}.card.c103 .ev{margin:2px 0 4px}
+.resumen124{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--mut)}
+.vacio124{margin:2px 4px 14px;color:var(--mut);font-weight:650;font-size:14px}
+.mgrp{margin-top:20px}.mtile{min-height:58px}
 </style>
 </head>
 <body>
@@ -1856,18 +1863,12 @@ function filtrados(){
   return l;
 }
 function tarjetaBolo(p){
-  const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
-  const [ec, et] = estadoBolo(p), pt = portada(p.num);
-  const pct103 = p.total ? Math.round((p.devueltos===p.total?100:(p.cargados/p.total*50 + p.devueltos/p.total*50))) : 0;
-  return `<div class="card c103 est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')">${pt?`<div class="cover" style="background-image:url(&quot;${escUrl(pt)}&quot;)"></div>`:''}<div class="cin">
+  const [ec, et] = estadoBolo(p);
+  return `<div class="card c103 est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')"><div class="cin">
     <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
-    <div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>${chipsBolo(p)}
+    <div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>
     ${p.lugar?`<div class="clug">${ic('pin','xs')}<span>${esc(destino(p.lugar))}</span></div>`:''}
-    ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="bars">
-      <div class="bar"><small><span>${ic('truck','xs')} Carga</span><b>${p.cargados}/${p.total}</b></small><div class="track"><div class="fill" style="width:${pc}%"></div></div></div>
-      <div class="bar"><small><span>${ic('home','xs')} Vuelta</span><b>${p.devueltos}/${p.total}</b></small><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div>
-    </div>`}
-    ${p.archivado?'':`<div class="cpie"><span class="cpc">${pct103}%<small>del bolo</small></span>${(p.tecnicos||[]).length?`<span class="hm" style="display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:650;font-size:14px">${(esAdmin() && p.ts && p.ts < Date.now() + 14*864e5 && !p.cerrado ? cargarConvocatorias([p.num]) : 0, '')}${avataresEquipo(p.tecnicos, p.num)}${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
+    ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="resumen124"><span>Carga ${p.cargados}/${p.total}</span><span>Vuelta ${p.devueltos}/${p.total}</span>${(p.tecnicos||[]).length?`<span>${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
     <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div></div>`;
 }
 function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))} · ${x.n} artículos</div></button>`).join(''); }
@@ -1885,11 +1886,11 @@ function vistaLista(){
     <div class="hrow"><button class="back" onclick="irTab('hoy')" aria-label="Volver">${ic('back')}</button><h1>Todos los bolos<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div>
     <input class="search" type="search" placeholder="Buscar nº, cliente o lugar" value="${esc(S.q)}" oninput="S.q=this.value;redibujarLista()">
     <div class="seg"><button class="${S.filtro==='prox'?'on':''}" onclick="S.filtro='prox';render()">Próximos</button><button class="${S.filtro==='todos'?'on':''}" onclick="S.filtro='todos';render()">Todos</button><button onclick="verCalendario()">${ic('today','xs')} Mes</button></div>
-  </header><main id="lista">${tarjetasPendientes()}${body}</main>`;
+  </header><main id="lista">${body}</main>`;
 }
 function redibujarLista(){ const m=document.createElement('div'); m.innerHTML=vistaLista(); $('#lista').innerHTML=m.querySelector('#lista').innerHTML; }
 function vistaHoy(){
-  /* v116 · Rediseño: la portada solo enseña los bolos, ordenados por día; los avisos van plegados en «Cosas por hacer» */
+  /* v116 · Rediseño: la portada solo enseña los bolos, ordenados por día; solo pendientes, ruta y próximo bolo */
   let fecha = new Date().toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }); fecha = fecha.charAt(0).toUpperCase() + fecha.slice(1);
   const hoy0 = diaDe(Date.now()), man0 = diaDe(hoy0 + 36*36e5);
   const act = (S.presus||[]).filter(p => !p.cerrado), orden = (a,b) => proxTrabajo(a, hoy0) - proxTrabajo(b, hoy0);
@@ -1897,17 +1898,15 @@ function vistaHoy(){
   const deMan = act.filter(p => !diaTrabajo(p, hoy0) && diaTrabajo(p, man0)).sort(orden);
   const prox = act.filter(p => !diaTrabajo(p, hoy0) && !diaTrabajo(p, man0) && proxTrabajo(p, hoy0) != null && proxTrabajo(p, hoy0) > man0).sort(orden);
   const cargando = !S.presus.length && !S.listo;
-  const piezas = [tarjetaPendientes123(), tarjetaSemaforo123(), tarjetaRutaDia123(), tarjetasPendientes(), tarjetaPreBolo108(), resumenAvisosHoy(), tarjetaRecogidasHoy(), tarjetaSistema110()].filter(x => x && x.trim());
-  const porHacer = piezas.length ? `<details class="porhacer" ${S.phOpen?'open':''} ontoggle="S.phOpen=this.open"><summary><span class="phn">${piezas.length}</span><span><b>${piezas.length===1?'1 cosa por hacer':piezas.length+' cosas por hacer'}</b><small>Material, recogidas, facturas y avisos</small></span>${ic('chev','s')}</summary><div class="phin">${piezas.join('')}</div></details>` : (S.listo ? `<div class="phok">${ic('check','s')} Todo al día</div>` : '');
+  const piezas = [tarjetaPendientes123(), tarjetaRutaDia123()].filter(x => x && x.trim());
+  const porHacer = piezas.join('') || (S.listo ? `<div class="phok">${ic('check','s')} Todo al día</div>` : '');
   const sec = (t, n) => `<div class="sec dsec">${t}${n?` <span class="cnt">${n}</span>`:''}</div>`;
   let bloques = '';
-  if(deHoy.length) bloques += sec('Hoy', deHoy.length > 1 ? deHoy.length : 0) + deHoy.map(p => heroBolo(p, 'HOY', '')).join('') + widgetHoy();
-  if(deMan.length) bloques += sec('Mañana', deMan.length > 1 ? deMan.length : 0) + deMan.map(p => heroBolo(p, 'MAÑANA', 'man')).join('') + (deHoy.length ? '' : widgetHoy());
-  let resto = prox;
-  if(!deHoy.length && !deMan.length && prox.length){ bloques += sec('Próximo bolo') + heroBolo(prox[0], 'PRÓXIMO BOLO', 'man'); resto = prox.slice(1); }
-  if(resto.length) bloques += sec('Próximos', resto.length) + `<div class="furg lcard rows">${resto.slice(0,8).map(filaBolo).join('')}</div>`;
+  if(deHoy.length) bloques += sec('Hoy', deHoy.length > 1 ? deHoy.length : 0) + deHoy.map(p => heroBolo(p, 'HOY', '')).join('');
+  if(!deHoy.length && deMan.length) bloques += sec('Mañana') + heroBolo(deMan[0], 'MAÑANA', 'man');
+  if(!deHoy.length && !deMan.length && prox.length) bloques += sec('Próximo bolo') + heroBolo(prox[0], 'PRÓXIMO BOLO', 'man');
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
-    ${tarjetaSiguiente()}${porHacer}${bloques}
+    ${porHacer}${bloques}
     ${!deHoy.length && !deMan.length && !prox.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}
     <button class="btn sec2 todosb" onclick="irTab('bolos')">${ic('list','s')} Ver todos los bolos${(S.presus||[]).length?' ('+S.presus.length+')':''}</button>`;
   setTimeout(pintarChipsTiempo, 0);
@@ -1938,22 +1937,19 @@ function filaTarea(t){
     ${esAdmin() ? `<button class="lasg" onclick="abrirAsignarSq('${esc(t.num)}','${esc(t.id)}','${t.fase}')">${r?'Cambiar':'Asignar'}</button>` : ''}</div>`;
 }
 function vistaLogistica(){
-  const l = misRecogidas().filter(t=>!t.hecho).sort((a,b)=>(tsTarea(a)||9e15)-(tsTarea(b)||9e15));
+  const l = misRecogidas().filter(t=>!t.hecho && t.fase!=='dev').sort((a,b)=>(tsTarea(a)||9e15)-(tsTarea(b)||9e15));
   const sin = l.filter(t=>!t.resp), con = l.filter(t=>t.resp);
   if(!S.furgos && !vistaLogistica.f){ vistaLogistica.f = 1; cargarFurgos().then(()=>{ if(S.vista==='lista' && S.tab==='logi') render(); }); }
   cargarInvitaciones(con);
   const cargaPend = listaCargaPendiente(S.presus, Date.now());
   if(esAdmin() && !S.rep && !vistaLogistica.r){ vistaLogistica.r=1; call('ckReparaciones').then(r=>{ S.rep=r; if(S.tab==='logi') render(); }).catch(()=>{}); }
-  const alertas = tarjetasCargaPendiente(cargaPend) + tarjetasPendientes() + (esAdmin() ? tarjetaStock() + tarjetaFaltasHome() + tarjetasAvisos() + tarjetaBloqueados123() : '');
+  const alertas = tarjetasCargaPendiente(cargaPend) + (esAdmin() ? tarjetaBloqueados123() : '');
   const furgos = (S.furgos||[]).map((f,i)=>`<button class="lfurgo" onclick="${esAdmin()?`editarFurgo(${i})`:''}">${f.matricula?`<span class="plate sm">${esc(f.matricula)}</span>`:'<b>Furgoneta</b>'}<span class="meta">${esc([f.marca,f.modelo].filter(Boolean).join(' ')||f.notas||'')}</span></button>`).join('');
   const body = `
-    <div class="kpis"><div><b>${l.length}</b><small>Recogidas</small></div><div class="${sin.length?'warn':''}"><b>${sin.length}</b><small>Sin asignar</small></div><div><b>${con.filter(t=>(S.inv||{})[claveInv(t)]==='YES').length}</b><small>Aceptadas</small></div></div>
-    ${semanaLogi(l)}
-    <div class="sec sl">Recogidas y devoluciones <span class="cnt">${l.length}</span></div>
-    ${l.length ? `<div class="furg lcard">${sin.concat(con).map(filaTarea).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>No hay recogidas ni devoluciones pendientes.</div></div>`}
+    <div class="sec sl">Recogidas ${l.length?`<span class="cnt">${l.length}</span>`:''}</div>
+    ${l.length ? `<div class="furg lcard">${sin.concat(con).map(filaTarea).join('')}</div>` : `<div class="vacio124">Sin recogidas pendientes.</div>`}
     ${tarjetaDevoluciones123()}
     ${alertas ? `<div class="sec sl">Material${cargaPend.length?` <span class="cnt">${cargaPend.length}</span>`:''}</div>${alertas}` : ''}
-    <div class="row2" style="margin-bottom:10px"><button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div>
     <div class="row2"><button class="btn sec2" onclick="verOcupacion()">${ic('box','s')} Ocupación</button><button class="btn sec2" onclick="verAlmacen()">${ic('grid','s')} Modo almacén</button></div>`;
   return `<header class="top">${BRAND}<div class="hrow"><h1>Logística<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="vistaLogistica.f=0;S.inv={};S.furgos=null;cargarRecogidas().then(render)" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
@@ -2366,7 +2362,7 @@ function tabbar(){
   const t2 = ['bolos','logi','equipo'].includes(t) ? 'hoy' : t;
   const ids = esAdmin() ? ['hoy','fact','mas'] : ['hoy','mas'], ti = ids.indexOf(t2) < 0 ? ids.length - 1 : ids.indexOf(t2), prev = tabbar.ti == null ? ti : tabbar.ti; tabbar.ti = ti;
   const ind = `<span class="tind" aria-hidden="true"></span>`;
-  const b = (id, ico, txt, f) => `<button class="${t2===id?'on':''}" onclick="${f}">${ic(ico)}<span>${txt}</span>${id==='hoy'&&n?`<span class="bdg">${n}</span>`:''}${id==='logi'&&nl?`<span class="bdg">${nl}</span>`:''}${id==='fact'&&nf?`<span class="bdg">${nf}</span>`:''}</button>`;
+  const b = (id, ico, txt, f) => `<button class="${t2===id?'on':''}" onclick="${f}">${ic(ico)}<span>${txt}</span>${id==='hoy'&&n?`<span class="bdg">${n}</span>`:''}</button>`;
   /* v116 · solo 3 pestañas: Bolos, Facturas y Más (Logística, Equipo y la lista completa están en Más) */
   if(!esAdmin()) return `<nav class="tabbar" data-to="${ti}" style="grid-template-columns:repeat(2,1fr);--tn:2;--ti:${prev}">${ind}${b('hoy','list','Bolos',"irTab('hoy')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
   return `<nav class="tabbar" data-to="${ti}" style="grid-template-columns:repeat(3,1fr);--tn:3;--ti:${prev}">${ind}${b('hoy','list','Bolos',"irTab('hoy')")}${b('fact','euro','Facturas',"irTab('fact')")}${b('mas','grid','Más','abrirMenu()')}</nav>`;
@@ -4315,54 +4311,45 @@ function abrirMenu(){
   const hue = t => { let h = 0; for(const c of String(t)) h = (h*31 + c.charCodeAt(0)) % 360; return h; };
   const it = (ico, t, f, sub) => `<button class="mtile" style="--h:${hue(t)}" onclick="cerrarSheet();${f}" title="${esc(sub||'')}"><span class="mti">${ic(ico)}</span><b>${t}</b></button>`;
   setTimeout(() => { const sh = $('#sheet'); if(sh) sh.classList.add('menu'); }, 0);
-  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sol' ? 'Sol (máximo contraste, para exteriores)' : TEMA==='sala' ? 'Sala (luz roja)' : 'Automático (sistema: ' + (temaSistema()==='dark' ? 'oscuro' : 'claro') + ')';
+  const tema = TEMA==='dark' ? 'Oscuro' : TEMA==='light' ? 'Claro' : TEMA==='sol' ? 'Sol' : TEMA==='sala' ? 'Sala' : 'Automático';
   abrirSheet(`<h3>${esc(u.nombre||'Menú')}</h3><div class="meta">${u.rol==='admin'?'Administrador':'Técnico'}</div>
-    <div class="mgrp">Bolos</div>
-    ${it('list','Todos los bolos','irTab(\'bolos\')','Lista completa, próximos y pasados')}
-    ${it('alert','Centro de pendientes','verPendientes123(\'todo\')','Todo lo pendiente, tocable')}
-    ${esAdmin() ? it('truck','Logística','irTab(\'logi\')','Recogidas y devoluciones de subalquiler') : ''}
-    ${esAdmin() ? it('refresh','Devoluciones subalquiler','verDevoluciones123()','Por proveedor, con foto/albarán') : ''}
-    ${esAdmin() ? it('users','Equipo','irTab(\'equipo\')','Quién va a cada bolo y disponibilidad') : ''}
-    ${it('today','Calendario','verCalendario()','Bolos del mes')}
-    <div class="mgrp">Contacto de Dreamscape Events</div>${contactoEmpresa()}
+    <div class="mgrp">Trabajo</div>
+    ${it('list','Todos los bolos','irTab(\'bolos\')')}
+    ${it('alert','Pendientes','verPendientes123(\'todo\')')}
+    ${esAdmin() ? it('truck','Logística','irTab(\'logi\')','Recogidas y devoluciones') : ''}
+    ${esAdmin() ? it('users','Equipo','irTab(\'equipo\')') : ''}
+    ${it('today','Calendario','verCalendario()')}
+    ${it('pin','Mapa de bolos','verMapa()')}
     ${esAdmin() ? `<div class="mgrp">Material</div>
-    ${it('search','Consultar un equipo','abrirScan(\'consulta\')','Escanea su QR y mira su historial')}
-    ${it('wrench','En reparación','verRep()','Equipos rotos o dañados')}
-    ${it('clock','Mantenimiento','verMant()','ITV, revisiones, pilas, lámparas…')}
-    ${it('qr','Etiquetas QR','verEtiquetas()','Para imprimir y pegar en el material')}
-    ${it('camera','Fotos del material','verSesionFotos()','Haz las fotos que faltan en un momento')}
-    ${it('alert','Averías por equipo','verAverias()','Qué equipos fallan más a menudo')}
+    ${it('search','Consultar equipo','abrirScan(\'consulta\')')}
+    ${it('wrench','En reparación','verRep()')}
+    ${it('clock','Mantenimiento','verMant()')}
+    ${it('box','Ocupación','verOcupacion()')}
+    ${it('grid','Modo almacén','verAlmacen()')}
+    ${it('qr','Etiquetas QR','verEtiquetas()')}
+    ${it('camera','Fotos del material','verSesionFotos()')}
+    ${it('alert','Averías por equipo','verAverias()')}
     <div class="mgrp">Gestión</div>
-    ${it('chart','Panel CEO','verCEO()','Dinero, embudo, operativa, clientes y alertas')}
-    ${it('nav','Panel del día','verPanel()','Quién ha salido, llegado o va con retraso')}
-    ${it('alert','Revisión del día','verRevision()','Lo que no cuadra entre el Drive, el Calendar y la app')}
-    ${it('box','Ocupación del material','verOcupacion()','Qué días está ocupado cada equipo')}
-    ${it('grid','Modo almacén (tablet)','verAlmacen()','Pantalla grande para el Bluespace')}
-    ${it('today','Calendario','verCalendario()','Bolos del mes, equipo y furgonetas')}
-    ${it('euro','Facturas','verCobros()','Todos los bolos: facturados o no, y cobros')}
-    ${it('chart','Resumen del mes','verResumen()','Bolos, facturación, horas, gastos e incidencias')}
-    ${it('users','Equipo','irTab(\'equipo\')','Quién va a cada bolo y disponibilidad')}
-    ${it('users','Accesos del equipo','verAccesos()','Códigos y permisos del equipo')}
-    ${it('plus','Nueva persona','verAccesos().then(nuevaPersona)','Dar acceso a alguien a la app')}
-    ${it('clip','Plantillas de material','verPlantillas()','Se aplican a un bolo en un toque')}
-    ${it('box','Siempre llevar','editarSiempre()','Lo que va en todos los bolos')}
-    ${it('checksq','Checklist de montaje','editarChecklist()','Pasos que se revisan en cada montaje')}
-    ${it('checksq','Checklist de vuelta','editarChecklistVuelta()','Lo que se revisa al devolver el material')}
-    ${it('save','Copias de seguridad','verCopias()','Copia diaria automática y manual, en tu Drive')}
-    ${it('chart','Salud y avisos v99','verSalud99()','Sincronización, cola, conflictos, leads y semana del equipo')}
-    ${it('gear','Ajustes','abrirAjustes()','Enlace de reseñas de Google')}` : ''}
+    ${it('chart','Panel CEO','verCEO()')}
+    ${it('chart','Resumen del mes','verResumen()')}
+    ${it('nav','Panel del día','verPanel()')}
+    ${it('alert','Revisión del día','verRevision()')}
+    ${it('users','Accesos del equipo','verAccesos()')}
+    ${it('clip','Plantillas','verPlantillas()')}
+    ${it('box','Siempre llevar','editarSiempre()')}
+    ${it('checksq','Checklist montaje','editarChecklist()')}
+    ${it('checksq','Checklist vuelta','editarChecklistVuelta()')}
+    ${it('save','Copias','verCopias()')}
+    ${it('chart','Salud y avisos','verSalud99()')}
+    ${it('gear','Ajustes','abrirAjustes()')}` : ''}
     <div class="mgrp">App</div>
-    <button class="mitem" onclick="cambiarTema()"><span class="ic">${ic('moon')}</span><span><b>Tema: ${tema}</b><small>Toca para cambiar · Automático sigue el modo claro/oscuro del sistema en vivo y pone luz roja en montajes de noche</small></span></button>
-    <button class="mitem" onclick="cambiarTexto()"><span class="ic" style="font-weight:800">Aa</span><span><b>Texto grande: ${textoGrande()?'Sí':'No'}</b><small>Letras y botones más grandes, para usar con guantes o con poca luz</small></span></button>
-    ${('Notification' in window) ? it('bell', Notification.permission==='granted' ? 'Avisos en el móvil: activados' : 'Activar avisos en el móvil','activarNotis()', Notification.permission==='granted' ? 'Toca para enviarte un aviso de prueba' : 'Bolo de mañana, notas del equipo y cambios, aunque la app esté cerrada') : ''}
-    ${it('clock','Mi mes','verMiMes()','Tus horas, bolos y km de este mes')}
-    ${it('today','Días que no puedo','verDisponibilidad()','Para que no te asignen bolos esos días')}
-    ${it('download','Preparar sin cobertura','prepararOffline(true)','Guarda en el móvil los bolos de hoy y mañana')}
-    ${it('pin','Mapa de bolos','verMapa()','Dónde son los bolos de la semana')}
-    ${it('star','Logros','verLogros()','Bolos completados, rachas sin incidencias…')}
-    ${it('book','Guía rápida','abrirGuia()','Cómo se usa la app en 1 minuto')}
-    ${it('link','Atajos','verAtajos()','Escanear o abrir el bolo de hoy en un toque')}
-    ${it('download','Instalar en el móvil','ayudaInstalar()')}
+    ${it('clock','Mi mes','verMiMes()')}
+    ${it('today','Días que no puedo','verDisponibilidad()')}
+    ${it('download','Sin cobertura','prepararOffline(true)','Preparar bolos de hoy y mañana')}
+    ${('Notification' in window) ? it('bell', Notification.permission==='granted' ? 'Avisos activados' : 'Activar avisos','activarNotis()') : ''}
+    <button class="mitem" onclick="cambiarTema()"><span class="ic">${ic('moon')}</span><span><b>Tema: ${tema}</b></span></button>
+    <button class="mitem" onclick="cambiarTexto()"><span class="ic" style="font-weight:800">Aa</span><span><b>Texto grande: ${textoGrande()?'Sí':'No'}</b></span></button>
+    ${esAdmin() ? '' : `<div class="mgrp">Contacto</div>${contactoEmpresa()}`}
     ${it('logout','Cerrar sesión','salirSesion()')}`);
 }
 function ayudaInstalar(){
@@ -4403,6 +4390,14 @@ function metaHero(p){
   const lug = destino(p.lugar||''), tec = p.tecnicos||[];
   return `<div class="hmeta">${lug?`<a href="https://maps.apple.com/?daddr=${encodeURIComponent(lug)}&dirflg=d" target="_blank" rel="noopener">${ic('pin','s')}<span>${esc(lug)}</span>${ic('nav','xs')}</a>`:''}${tec.length?`<span class="hm">${(esAdmin() && !p.cerrado ? cargarConvocatorias([p.num]) : 0, '')}${avataresEquipo(tec, p.num)}<span>${esc(tec.join(', '))}</span></span>`:''}</div>`;
 }
+function lineaSemaforo124(p){
+  if(!p.ts || p.ts < Date.now()-864e5 || p.ts > Date.now()+3*864e5) return '';
+  horarioHero(p);
+  const s = semaforo72h123(p, { stock:S.stock, recogidas:misRecogidas(), horario:(S.hb||{})[p.num] });
+  const bola = s.estado==='verde' ? '🟢' : s.estado==='rojo' ? '🔴' : '🟠';
+  const falta = s.checks.filter(x=>x.estado!=='ok').map(x=>x.titulo+': '+x.detalle).join(' · ');
+  return `<div class="sem124"><span>${bola}</span><span>Preparación 72 h<small>${esc(falta || 'Equipo, material, horarios y transporte cerrados')}</small></span></div>`;
+}
 function heroBolo(p, lbl, cls){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
   const paso = pasoBolo(p);
@@ -4410,7 +4405,7 @@ function heroBolo(p, lbl, cls){
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
  const [ec103, et103] = estadoBolo(p);
  return `<div class="hoy h103 ${cls||''} hd-${ec103} ${pt?'conpt':''}" ${pt?`style="--pt:url(${escUrl(pt)})"`:''}>${anilloBolo(p)}<div class="htop"><span class="hlbl">${lbl} · ${esc(p.montaje)}</span><span class="hcount">${esc(cuentaHero(p))}</span></div><div class="hestado"><i></i>${esc(et103)} · ${esc(p.num)}</div>${chipsBolo(p, true)}<div class="hev">${esc(nombreVisible(p.evento,p.lugar))}</div>
-    ${metaHero(p)}${lineaHero(p)}
+    ${metaHero(p)}${lineaSemaforo124(p)}${lineaHero(p)}
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
     ${offHoy().includes(p.num)?`<div class="offok">${ic('check','xs')} Listo para trabajar sin cobertura</div>`:''}
     <div class="hbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
@@ -4939,10 +4934,8 @@ function abrirMas(){
     ${!esAdmin() ? '' : `${it('plus','Añadir material','abrirExtra()','Escaneando el QR o desde el inventario')}
     ${it('info','Ficha del bolo','cerrarSheet();abrirFicha()','Contacto, horarios, acceso y técnicos')}
     ${it('link','Enlace para el cliente','enlaceCliente()','Ve el estado de su evento y descarga el albarán')}
-    ${it('star','Pedir valoración','pedirValoracion()','Puntuación y reseña en Google')}
     ${it('today','Añadir a mi calendario','calendario()','Crea el evento en el calendario del móvil')}
     ${it('book','Dossier del bolo (PDF)','dossier(false)','Fotos del montaje, el día, material y valoración')}
-    ${esAdmin()? it('mail','Enviarme el dossier por correo','dossier(true)','Para reenviarlo al cliente'):''}
     ${esAdmin()? it('clip','Guardar como plantilla','plantillaDeBolo()','Para reutilizar este material en otros bolos'):''}
     ${esAdmin()? it('receipt','Datos para la factura','cerrarSheet();verFactura()','Cliente, CIF, conceptos e importes'):''}
     ${esAdmin()? it('clock','Fichar días intermedios','alternarDiasIntermedios()','Para bolos con material de varios días: técnico también los días de en medio'):''}
@@ -6674,8 +6667,7 @@ function vistaCobros(){
     else if(f==='pend') lista = pend.map(c=>fila(c, b(c.num,'cobrado',true,'Marcar cobrado','okb'))).join('') || '<div class="meta" style="margin:0 4px">Todo cobrado. 👍</div>';
     else if(f==='cob') lista = cob.map(c=>fila(c, b(c.num,'cobrado',false,'Deshacer cobrado','sec2'))).join('') || '<div class="meta" style="margin:0 4px">Aún no hay bolos cobrados.</div>';
     else lista = gp.map(filaPCC).join('') + l.filter(c=>!(esPCC(c) && !c.facturado)).sort(ord).map(c=>fila(c, !c.facturado ? accSin(c) : '')).join('');
-    body = `<div class="meta" style="margin:0 4px 10px">Todos los bolos ya hechos. Cuando envíes una factura, pulsa «Factura enviada», pon su número y se añade sola al Drive de facturación.</div>
-      ${resumenMes()}<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',nSin)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
+    body = `<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${tab('sin','Sin facturar',nSin)}${tab('pend','Por cobrar',pend.length)}${tab('cob','Cobrados',cob.length)}${tab('todos','Todos',l.length)}</div>${lista}`;
   }
   return `<header class="top">${BRAND}<div class="hrow">${S.vista==='cobros'?`<button class="back" onclick="S.vista='lista';render()" aria-label="Volver">${ic('back')}</button>`:''}<h1>Facturas<span class="sync" id="dot"></span></h1>${botonBuscar()}<button class="ref" onclick="verCobros()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
@@ -7304,11 +7296,10 @@ function vistaPendientes123(){
   const cats = [['todo','Todo'],['material','Material'],['equipo','Equipo'],['facturas','Facturas'],['cobros','Cobros'],['recogidas','Recogidas'],['mantenimiento','Mantenimiento']];
   const chip = ([k,t]) => { const n = k==='todo' ? l.length : cuentaPend123(l,k); return (n||f===k) ? `<button class="btn ${f===k?'':'sec2'}" style="flex:1 0 auto;padding:9px 12px;font-size:13.5px;white-space:nowrap;min-height:0" onclick="S.pendFiltro='${k}';render()">${t} <b>${n}</b></button>` : ''; };
   const fila = x => { const i = l.indexOf(x); return `<button class="arow ${x.sev}" onclick="accionPend123(${i})">${ic(x.sev==='alta'?'alert':'check','s')}<span><b>${esc(x.titulo)}</b>${x.evento?`<small style="display:block;font-weight:700">${esc(nombreVisible(x.evento,x.lugar)||x.num||'')}</small>`:''}<small style="display:block;opacity:.75;font-weight:600">${esc(x.detalle||'')}</small></span><span class="sev108 ${x.sev}">${x.sev==='alta'?'ALTA':'MEDIA'}</span></button>`; };
-  const body = `<div class="meta" style="margin:0 4px 10px">Cada contador de la app sale de esta lista: si dice «2 pendientes», aquí están los 2. Toca uno para ir directo a resolverlo.</div>
-    <div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${cats.map(chip).join('')}</div>
-    ${sel.length ? `<div class="furg avisos">${sel.map(fila).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>Nada pendiente aquí. 👍</div></div>`}
-    ${tarjetaSemaforo123()}${tarjetaRutaDia123()}`;
-  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="irTab('hoy')" aria-label="Volver">${ic('back')}</button><h1>Pendientes (${l.length})<span class="sync" id="dot"></span></h1><button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+  const body = `<div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${cats.map(chip).join('')}</div>
+    ${sel.length ? `<div class="furg avisos">${sel.map(fila).join('')}</div>` : `<div class="vacio124">Nada pendiente aquí. 👍</div>`}
+    `;
+  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="irTab('hoy')" aria-label="Volver">${ic('back')}</button><h1>Pendientes<span class="sync" id="dot"></span></h1><button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
 }
 function tarjetaPendientes123(){
   if(!S.listo) return '';
@@ -7447,8 +7438,7 @@ function tarjetaRutaDia123(){
   const alm = cfg().almacen;
   const fila = x => `<div class="plrow"><b>${esc(x.hora||'—')}</b><span>${esc(x.titulo)}<small>${esc(x.detalle||'')}${x.hora?'':' · hora por confirmar'}</small></span>${x.dir?`<a class="btn sec2" style="width:auto;padding:8px 12px;text-decoration:none" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.dir)}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}</div>`;
   return `<div class="furg plan"><div class="top"><b>${ic('nav','s')} Ruta de hoy</b><span class="meta">${paradas.length} parada(s)</span></div>
-    <div class="plst"><div class="plrow"><b>🏠</b><span>Almacén<small>${alm?esc(alm):'Dirección sin guardar en Ajustes: por confirmar'}</small></span></div>${paradas.map(fila).join('')}</div>
-    <div class="meta" style="font-size:12px;margin-top:6px">Orden por hora registrada. La hora de salida de cada bolo está en su plan de montaje (trayecto estimado, sin tráfico en vivo).</div></div>`;
+    <div class="plst"><div class="plrow"><b>🏠</b><span>Almacén<small>${alm?esc(alm):'Dirección sin guardar en Ajustes: por confirmar'}</small></span></div>${paradas.map(fila).join('')}</div></div>`;
 }
 
 /* 6 · Incidencias con foto y bloqueo: lo que está en reparación
