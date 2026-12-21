@@ -1876,6 +1876,7 @@ function vistaLista(){
   if(S.tab==='logi' && esAdmin()) return vistaLogistica();
   if(S.tab==='equipo' && esAdmin()) return vistaEquipo();
   if(S.tab==='fact' && esAdmin()) return vistaCobros();
+  if(S.tab==='pend') return vistaPendientes123();
   const l = filtrados();
   const body = !S.presus.length && !S.listo ? `<div class="loading"><div class="spin"></div>Cargando presupuestos…</div>`
     : !l.length ? `<div class="empty">${ic('box')}<div>No hay presupuestos ${S.filtro==='prox'?'próximos':''}</div></div>`
@@ -1896,7 +1897,7 @@ function vistaHoy(){
   const deMan = act.filter(p => !diaTrabajo(p, hoy0) && diaTrabajo(p, man0)).sort(orden);
   const prox = act.filter(p => !diaTrabajo(p, hoy0) && !diaTrabajo(p, man0) && proxTrabajo(p, hoy0) != null && proxTrabajo(p, hoy0) > man0).sort(orden);
   const cargando = !S.presus.length && !S.listo;
-  const piezas = [tarjetasPendientes(), tarjetaPreBolo108(), resumenAvisosHoy(), tarjetaRecogidasHoy(), tarjetaSistema110()].filter(x => x && x.trim());
+  const piezas = [tarjetaPendientes123(), tarjetaSemaforo123(), tarjetaRutaDia123(), tarjetasPendientes(), tarjetaPreBolo108(), resumenAvisosHoy(), tarjetaRecogidasHoy(), tarjetaSistema110()].filter(x => x && x.trim());
   const porHacer = piezas.length ? `<details class="porhacer" ${S.phOpen?'open':''} ontoggle="S.phOpen=this.open"><summary><span class="phn">${piezas.length}</span><span><b>${piezas.length===1?'1 cosa por hacer':piezas.length+' cosas por hacer'}</b><small>Material, recogidas, facturas y avisos</small></span>${ic('chev','s')}</summary><div class="phin">${piezas.join('')}</div></details>` : (S.listo ? `<div class="phok">${ic('check','s')} Todo al día</div>` : '');
   const sec = (t, n) => `<div class="sec dsec">${t}${n?` <span class="cnt">${n}</span>`:''}</div>`;
   let bloques = '';
@@ -1942,13 +1943,15 @@ function vistaLogistica(){
   if(!S.furgos && !vistaLogistica.f){ vistaLogistica.f = 1; cargarFurgos().then(()=>{ if(S.vista==='lista' && S.tab==='logi') render(); }); }
   cargarInvitaciones(con);
   const cargaPend = listaCargaPendiente(S.presus, Date.now());
-  const alertas = tarjetasCargaPendiente(cargaPend) + tarjetasPendientes() + (esAdmin() ? tarjetaStock() + tarjetaFaltasHome() + tarjetasAvisos() : '');
+  if(esAdmin() && !S.rep && !vistaLogistica.r){ vistaLogistica.r=1; call('ckReparaciones').then(r=>{ S.rep=r; if(S.tab==='logi') render(); }).catch(()=>{}); }
+  const alertas = tarjetasCargaPendiente(cargaPend) + tarjetasPendientes() + (esAdmin() ? tarjetaStock() + tarjetaFaltasHome() + tarjetasAvisos() + tarjetaBloqueados123() : '');
   const furgos = (S.furgos||[]).map((f,i)=>`<button class="lfurgo" onclick="${esAdmin()?`editarFurgo(${i})`:''}">${f.matricula?`<span class="plate sm">${esc(f.matricula)}</span>`:'<b>Furgoneta</b>'}<span class="meta">${esc([f.marca,f.modelo].filter(Boolean).join(' ')||f.notas||'')}</span></button>`).join('');
   const body = `
     <div class="kpis"><div><b>${l.length}</b><small>Recogidas</small></div><div class="${sin.length?'warn':''}"><b>${sin.length}</b><small>Sin asignar</small></div><div><b>${con.filter(t=>(S.inv||{})[claveInv(t)]==='YES').length}</b><small>Aceptadas</small></div></div>
     ${semanaLogi(l)}
     <div class="sec sl">Recogidas y devoluciones <span class="cnt">${l.length}</span></div>
     ${l.length ? `<div class="furg lcard">${sin.concat(con).map(filaTarea).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>No hay recogidas ni devoluciones pendientes.</div></div>`}
+    ${tarjetaDevoluciones123()}
     ${alertas ? `<div class="sec sl">Material${cargaPend.length?` <span class="cnt">${cargaPend.length}</span>`:''}</div>${alertas}` : ''}
     <div class="row2" style="margin-bottom:10px"><button class="btn sec2" onclick="verMant()">${ic('wrench','s')} Mantenimiento</button></div>
     <div class="row2"><button class="btn sec2" onclick="verOcupacion()">${ic('box','s')} Ocupación</button><button class="btn sec2" onclick="verAlmacen()">${ic('grid','s')} Modo almacén</button></div>`;
@@ -2072,12 +2075,13 @@ function sistema110(presus,cobros,recogidas,stock,nodisp,ahora){
 function tarjetaSistema110(){
   if(!S.listo||!esAdmin())return '';
   const d=sistema110(S.presus,S.cobros,S.recogidas,S.stock,S.nodisp,Date.now());
+  const lp=pendientes123(), cp=k=>cuentaPend123(lp,k);
   const fila=(t,sub,n,fn)=>`<button class="sis110row" onclick="${fn}"><span><b>${t}</b><small>${sub}</small></span><b class="${n?'mal':'ok'}">${n?n+' pendiente'+(n>1?'s':''):'OK'} ›</b></button>`;
   return `<div class="furg sis110"><div class="top"><b>Sistema · próximos 14 días</b><span class="meta">${d.prox} bolo(s) · ${d.avisos} aviso(s)</span></div>
-  ${fila('Flujo lead → bolo',d.siguiente?('Siguiente: '+esc(nombreVisible(d.siguiente.evento,d.siguiente.lugar)||d.siguiente.num)):'Sin bolos próximos',d.sinEquipo+d.matInc,"irTab('bolos')")}
-  ${fila('Trabajadores','Disponibilidad y equipo asignado',d.sinEquipo+d.choques,"irTab('equipo')")}
-  ${fila('Material','Carga, falta de stock y recogidas',d.matInc+d.faltas+d.recSin,"irTab('logi')")}
-  ${fila('Cobros y margen',d.porCobrar+' por cobrar · '+d.vencidos+' vencido(s) +30 días',d.sinFacturar+d.vencidos,"verCobros()")}
+  ${fila('Flujo lead → bolo',d.siguiente?('Siguiente: '+esc(nombreVisible(d.siguiente.evento,d.siguiente.lugar)||d.siguiente.num)):'Sin bolos próximos',cp('flujo'),"verPendientes123('flujo')")}
+  ${fila('Trabajadores','Disponibilidad y equipo asignado',cp('equipo'),"verPendientes123('equipo')")}
+  ${fila('Material','Carga, falta de stock y recogidas',cp('material'),"verPendientes123('material')")}
+  ${fila('Cobros y margen',d.porCobrar+' por cobrar · '+d.vencidos+' vencido(s) +30 días',cp('cobros-sistema'),"verPendientes123('cobros-sistema')")}
   ${fila('Panel CEO','Caja 30/60/90, margen y alertas',0,"verCEO()")}</div>`;
 }
 // Hoy: solo las recogidas que te tocan (y, si eres administrador, las sin asignar de los próximos 2 días)
@@ -2262,7 +2266,9 @@ async function buscarOcupacion(m){
   if(S.vista==='ocup') render();
 }
 function vistaOcupacion(){
+  if(esAdmin() && !S.rep && !vistaOcupacion.r){ vistaOcupacion.r=1; call('ckReparaciones').then(r=>{ S.rep=r; if(S.vista==='ocup') render(); }).catch(()=>{}); }
   const o = S.oc, hoy = diaDe(Date.now());
+  const bloq123 = o && o.material ? bloqueados123(S.rep,S.averias).filter(x=>x.material.toUpperCase()===String(o.material).toUpperCase()) : [];
   let res = '';
   if(S.ocMat && !o) res = `<div class="loading"><div class="spin"></div>Buscando…</div>`;
   else if(o && o.error) res = `<div class="aviso">${ic('alert','s')} ${esc(o.error)}</div>`;
@@ -2271,7 +2277,7 @@ function vistaOcupacion(){
     const st = o.stock, max = Math.max(...dias.map(d=>d.u), 0), libres = st != null ? Math.max(0, st - max) : null;
     const off = (new Date(hoy).getDay()+6)%7;
     const cel = d => { const cls = !d.u ? '' : st != null && d.u > st ? 'mal' : st != null && d.u === st ? 'lleno' : 'usa'; const dt = new Date(d.t); return `<div class="ocd ${cls} ${d.t===hoy?'hoy':''}" title="${dt.toLocaleDateString('es-ES')}"><span>${dt.getDate()}</span>${d.u?`<b>${d.u}</b>`:''}</div>`; };
-    res = `<div class="kpis"><div><b>${st != null ? st : '—'}</b><small>En stock</small></div><div class="${max>(st||0)&&st!=null?'warn':''}"><b>${max}</b><small>Máx. a la vez</small></div><div><b>${libres != null ? libres : '—'}</b><small>Siempre libres</small></div></div>
+    res = `${bloq123.length?`<div class="aviso" style="margin:0 0 10px">⛔ ${bloq123.reduce((a,x)=>a+(+x.cant||1),0)} ud. bloqueada(s) en reparación: no cuentan como disponibles hasta marcarlas arregladas.</div>`:''}<div class="kpis"><div><b>${st != null ? st : '—'}</b><small>En stock</small></div><div class="${max>(st||0)&&st!=null?'warn':''}"><b>${max}</b><small>Máx. a la vez</small></div><div><b>${libres != null ? libres : '—'}</b><small>Siempre libres</small></div></div>
       <div class="furg"><div class="top"><b>${ic('today','s')} Próximos 60 días</b></div>
         <div class="ocg">${['L','M','X','J','V','S','D'].map(x=>`<div class="cdh">${x}</div>`).join('')}${'<div></div>'.repeat(off)}${dias.map(cel).join('')}</div>
         <div class="ocleg"><span class="usa">En uso</span><span class="lleno">Todo el stock</span><span class="mal">Falta</span></div></div>
@@ -2353,9 +2359,10 @@ async function salgoAlLugar(llegada, btn){
 }
 function tabbar(){
   const t = S.vista==='furgos' ? 'furgos' : (S.tab||'hoy');
-  const n = (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).length + (esAdmin() ? ((S.avisos||{}).mantenimiento||[]).filter(m=>m.dias<0).length : 0);
-  const nl = esAdmin() ? misRecogidas().filter(x=>!x.hecho && !x.resp).length : 0;
-  const nf = esAdmin() ? cobrosAlerta().sinFacturar.length : 0;
+  const lp123 = pendientes123();
+  const n = lp123.length;
+  const nl = esAdmin() ? cuentaPend123(lp123,'recogidas') : 0;
+  const nf = esAdmin() ? cuentaPend123(lp123,'facturas') : 0;
   const t2 = ['bolos','logi','equipo'].includes(t) ? 'hoy' : t;
   const ids = esAdmin() ? ['hoy','fact','mas'] : ['hoy','mas'], ti = ids.indexOf(t2) < 0 ? ids.length - 1 : ids.indexOf(t2), prev = tabbar.ti == null ? ti : tabbar.ti; tabbar.ti = ti;
   const ind = `<span class="tind" aria-hidden="true"></span>`;
@@ -2614,7 +2621,7 @@ function vistaDet(){
       <button class="ref" onclick="abrir(S.num,true)" aria-label="Actualizar">${ic('refresh')}</button></div>
     <div class="htrow"><h1 class="htit">${esc(nombreVisible(p.evento,p.lugar)||p.num)}<span class="sync" id="dot"></span></h1>${tot && !soloT ? anilloPaso(pctBoloDet(tot), 100) : ''}</div>
     ${tot && !soloT ? stepper(tot) : ''}
-  </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaFinalizar(p)}${tarjetaAnticipado()}${dockBolo(p)}${body}</main>${foot}`;
+  </header><main class="${S.modo==='dev'?'mode-dev':''}">${tarjetaCierre123(p)}${tarjetaFinalizar(p)}${tarjetaAnticipado()}${dockBolo(p)}${body}</main>${foot}`;
 }
 function centrarPaso(){ try{ const h = document.querySelector('#app > header'); document.documentElement.style.setProperty('--hdr', (h ? h.offsetHeight : 0)+'px'); }catch(e){} try{ const c = $('#pasos2'), o = c && c.querySelector('.paso.on'); if(o) c.scrollLeft = o.offsetLeft - (c.clientWidth - o.offsetWidth)/2; }catch(e){} }
 function stepper(tot){
@@ -2983,7 +2990,7 @@ function tarjetaSubalq(){
       : !x.devuelto ? `<button class="btn" onclick="abrirTareaSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('check','s')} ${x.tipo==='furgo'?'Devolver furgoneta':'Devolver'}</button>` : '';
     const fechas = `<div class="meta sqf">${ic('refresh','xs')} Recoger ${x.fRec?fechaCorta(x.fRec):'—'}${x.hRec?' · '+esc(x.hRec):''}${x.resp&&!x.recogido?' · va '+esc(String(x.resp).split(' · ').pop()):''}<br>${ic('back','xs')} Devolver ${x.fDev?fechaCorta(x.fDev):'—'}${x.hDev?' · '+esc(x.hDev):''}${x.respDev&&!x.devuelto?' · va '+esc(String(x.respDev).split(' · ').pop()):''}</div>`;
     return `<div class="sqrow"><div class="top"><b>${x.tipo==='furgo'?ic('truck','s'):ic('box','s')} ${x.tipo==='furgo'?(x.veh==='coche'?'Coche · ':'Furgoneta · '):''}${esc(x.prov||'Proveedor')}${x.tipo==='furgo' && x.para ? ` <span class="sqpara">${x.para==='montaje'?'Montaje':'Desmontaje'}</span>` : ''}</b>${esAdmin()?`<button class="edit" onclick="editarSubalq(${i})">Editar</button>`:''}</div>
-      ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${furgo}${fechas}${x.tipo==='furgo' ? registroFurgo(x) : ''}
+      ${x.que?`<div class="sqque">${esc(x.que)}</div>`:''}${(x.items||[]).length?`<div class="meta" style="margin-top:4px">${x.items.map(it=>esc(it.cant)+' × '+esc(it.material)).join(' · ')}</div>`:''}${x.fotoDev?`<div class="meta" style="margin-top:4px">📷 Foto/albarán de devolución guardada · ${esc(x.fotoDev)}</div>`:''}${furgo}${fechas}${x.tipo==='furgo' ? registroFurgo(x) : ''}
       ${esAdmin() ? `<div class="row2" style="margin:2px 0 6px"><button class="link" style="padding:4px 0;text-align:left" onclick="modificarSq('${esc(S.num)}','${esc(x.id)}','rec')">${ic('edit','xs')} Modificar recogida</button><button class="link" style="padding:4px 0;text-align:left" onclick="modificarSq('${esc(S.num)}','${esc(x.id)}','dev')">${ic('edit','xs')} Modificar devolución</button></div>` : ''}
       <div style="margin:6px 0 10px">${estado}</div>
       ${esAdmin() && !x.devuelto ? `<button class="link" style="padding:0 0 10px;text-align:left" onclick="abrirAsignarSq('${esc(S.num)}','${esc(x.id)}','${x.recogido?'dev':'rec'}')">${ic('user','xs')} ${(x.recogido?x.respDev:x.resp)?'Cambiar quién va':'Asignar quién va'}</button>` : ''}
@@ -4312,7 +4319,9 @@ function abrirMenu(){
   abrirSheet(`<h3>${esc(u.nombre||'Menú')}</h3><div class="meta">${u.rol==='admin'?'Administrador':'Técnico'}</div>
     <div class="mgrp">Bolos</div>
     ${it('list','Todos los bolos','irTab(\'bolos\')','Lista completa, próximos y pasados')}
+    ${it('alert','Centro de pendientes','verPendientes123(\'todo\')','Todo lo pendiente, tocable')}
     ${esAdmin() ? it('truck','Logística','irTab(\'logi\')','Recogidas y devoluciones de subalquiler') : ''}
+    ${esAdmin() ? it('refresh','Devoluciones subalquiler','verDevoluciones123()','Por proveedor, con foto/albarán') : ''}
     ${esAdmin() ? it('users','Equipo','irTab(\'equipo\')','Quién va a cada bolo y disponibilidad') : ''}
     ${it('today','Calendario','verCalendario()','Bolos del mes')}
     <div class="mgrp">Contacto de Dreamscape Events</div>${contactoEmpresa()}
@@ -7188,6 +7197,276 @@ function vistaBuscar(){
 }
 
 /* ---------- RENDER ---------- */
+/* =========================================================
+   v123 · Centro de pendientes, cierre guiado, devoluciones,
+   semáforo 72 h, ruta del día e incidencias bloqueadas.
+   Solo datos ya cargados: si un dato no consta, se dice
+   «sin dato / por confirmar», nunca se rellena.
+   ========================================================= */
+function tsFecha123(f){ const m = String(f||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? new Date(+m[3], +m[2]-1, +m[1]).getTime() : null; }
+function dia123(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+function esPCC123(c){ return /^\s*PCC\b/i.test(String((c&&c.evento)||'')); }
+function mesDe123(c){ const m = String((c&&c.montaje)||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0'); const d = new Date((c&&c.ts)||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+
+/* 1 · Lista única de pendientes: cada contador de la app sale de aquí
+   y cada elemento se pinta en el centro. grupos = filas del panel
+   Sistema; cat = pestañas del centro. */
+function listaPendientes123(d, ahora){
+  d = d || {}; ahora = ahora || Date.now(); const DIA = 864e5, hoy = dia123(ahora), out = [];
+  const add = x => out.push(Object.assign({ sev:'media', grupos:[x.cat] }, x));
+  const presus = (d.presus||[]).filter(p => p && !p.archivado);
+  const prox14 = presus.filter(p => !p.cerrado && p.ts && p.ts >= ahora-DIA && p.ts < ahora+14*DIA);
+  // Material: carga sin confirmar (mismo criterio que v122)
+  prox14.filter(p => p.total>0 && (p.cargados||0) < p.total).forEach(p => add({
+    cat:'material', grupos:['material','flujo'], sev: p.ts-ahora<=DIA?'alta':'media', num:p.num, evento:p.evento, lugar:p.lugar, ts:p.ts,
+    titulo:'Carga sin confirmar', detalle:(p.cargados||0)+'/'+p.total+' cargado · faltan '+(p.total-(p.cargados||0))+(p.montaje?' · '+p.montaje:''), accion:'abrir' }));
+  // Material: falta de stock / subalquilado por recoger
+  (d.stock||[]).forEach(b => (b.falta||[]).forEach(f => add(f.sqPend ? {
+    cat:'recogidas', grupos:['recogidas'], sev:'media', num:b.num, evento:b.evento, lugar:b.lugar,
+    titulo:'Subalquilado por recoger: '+f.material, detalle:'Se suma al stock del bolo al marcarlo recogido', accion:'abrir' } : {
+    cat:'material', grupos:['material'], sev:'alta', num:b.num, evento:b.evento, lugar:b.lugar,
+    titulo:'Falta stock: '+f.material, detalle:'Necesitas '+f.usado+' · hay '+f.stock+((f.otros||[]).length?' · también en '+f.otros.join(', '):''), accion:'abrir' })));
+  // Material que no ha vuelto y bolos con material sin devolver
+  (d.faltas||[]).forEach(x => add({ cat:'material', grupos:['material'], sev:'alta', num:x.num,
+    titulo:'No ha vuelto: '+x.falta+' × '+x.material, detalle:[x.num,x.h,x.por].filter(Boolean).join(' · '), accion:'faltas' }));
+  (d.pendientes||[]).forEach(x => add({ cat:'material', grupos:['material'], sev:'alta', num:x.num, evento:x.evento, lugar:x.lugar,
+    titulo:'Material sin devolver', detalle:x.num+' · '+x.n+' artículos', accion:'abrir' }));
+  if(d.admin){
+    // Equipo: sin asignar y choques de disponibilidad (14 días)
+    prox14.forEach(p => {
+      const tec = p.tecnicos || p.equipo || [];
+      if(!tec.length) add({ cat:'equipo', grupos:['equipo','flujo'], sev: p.ts-ahora<=DIA?'alta':'media', num:p.num, evento:p.evento, lugar:p.lugar, ts:p.ts,
+        titulo:'Sin equipo asignado', detalle:p.num+(p.montaje?' · '+p.montaje:''), accion:'abrir' });
+      const dt = new Date(p.ts), iso = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+      tec.filter(n => ((d.nodisp||{})[n]||[]).includes(iso)).forEach(n => add({ cat:'equipo', grupos:['equipo'], sev:'alta', num:p.num, evento:p.evento, lugar:p.lugar, ts:p.ts,
+        titulo:n+' no puede ese día', detalle:p.num+(p.montaje?' · '+p.montaje:''), accion:'abrir' }));
+    });
+    // Facturas y cobros
+    const mesAct = mesDe123({ ts:ahora });
+    (d.cobros||[]).filter(c => c.cerrado && !c.facturado && !(esPCC123(c) && mesDe123(c) >= mesAct)).forEach(c => add({
+      cat:'facturas', grupos:['facturas','cobros-sistema'], sev:'alta', num:c.num, evento:c.evento, lugar:c.lugar, ts:c.ts,
+      titulo:'Bolo hecho sin facturar', detalle:c.num+(c.montaje?' · '+c.montaje:''), accion:'abrir' }));
+    (d.cobros||[]).filter(c => c.facturado && !c.cobrado && c.facturadoTs && (ahora-c.facturadoTs) > 30*DIA).forEach(c => add({
+      cat:'cobros', grupos:['cobros','cobros-sistema'], sev:'alta', num:c.num, evento:c.evento, lugar:c.lugar, ts:c.facturadoTs,
+      titulo:'Sin cobrar hace '+Math.floor((ahora-c.facturadoTs)/DIA)+' días', detalle:c.num+' · factura '+c.facturado, accion:'cobros' }));
+    (d.factAv||[]).forEach(x => add({ cat:'facturas', grupos:['facturas'], sev:'media', num:x.num, evento:x.evento, lugar:x.lugar,
+      titulo:'Factura pendiente de enviar', detalle:x.num, accion:'factav' }));
+    // Mantenimiento vencido, reparaciones e incidencias frecuentes
+    ((d.avisos||{}).mantenimiento||[]).filter(m => m.dias<0).forEach(m => add({ cat:'mantenimiento', grupos:['mantenimiento'], sev:'alta',
+      titulo:'Mantenimiento vencido: '+m.equipo, detalle:m.tarea+' · hace '+Math.abs(m.dias)+' días', accion:'mant' }));
+    const rep = (d.rep && d.rep.abiertas) || null;
+    if(rep) rep.forEach(x => add({ cat:'mantenimiento', grupos:['mantenimiento'], sev:'media', num:x.num,
+      titulo:'En reparación: '+x.material, detalle:(x.cant||1)+' ud. · '+x.incidencia+(x.nota?': '+x.nota:'')+' · bloqueado, no cuenta como disponible', accion:'rep' }));
+    else if((d.avisos||{}).reparaciones) add({ cat:'mantenimiento', grupos:['mantenimiento'], sev:'media',
+      titulo:d.avisos.reparaciones+' equipo(s) en reparación', detalle:'Bloqueados: no cuentan como disponibles hasta marcarlos arreglados', accion:'rep' });
+    (d.averias||[]).filter(a => a.recientes>=3).forEach(a => add({ cat:'mantenimiento', grupos:['mantenimiento'], sev:'media',
+      titulo:'Falla a menudo: '+a.material, detalle:a.recientes+' incidencias en 6 meses'+(a.enRep?' · '+a.enRep+' en reparación':''), accion:'averias' }));
+  }
+  // Recogidas/devoluciones accionables: sin asignar, atrasadas o de hoy/mañana
+  (d.recogidas||[]).filter(t => t && !t.hecho).forEach(t => {
+    const ts = tsFecha123(t.fecha), sin = !t.resp, tarde = ts!=null && ts<hoy, cerca = ts!=null && ts<=hoy+DIA;
+    if(!sin && !tarde && !cerca) return;
+    add({ cat:'recogidas', grupos: sin?['recogidas','material']:['recogidas'], sev: tarde||cerca?'alta':'media',
+      num:t.num, id:t.id, fase:t.fase, evento:t.evento, lugar:t.lugar, ts:ts,
+      titulo:(t.fase==='rec'?'Recoger':'Devolver')+(t.tipo==='furgo'?' furgoneta':' material')+(t.prov?' · '+t.prov:''),
+      detalle:[t.fecha,t.hora,sin?'sin asignar':'',tarde?'atrasada':'',t.que].filter(Boolean).join(' · '), accion:'tarea' });
+  });
+  const peso = { alta:0, media:1 };
+  return out.sort((a,b) => peso[a.sev]-peso[b.sev] || (a.ts||9e15)-(b.ts||9e15));
+}
+function datosPendientes123(){
+  return { presus:S.presus, cobros:S.cobros, recogidas:misRecogidas(), stock:S.stock, faltas:S.faltas,
+    pendientes:(S.pendientes||[]).filter(x => esAdmin() || (S.presus||[]).some(p=>p.num===x.num)),
+    avisos:S.avisos, averias:S.averias, nodisp:S.nodisp, factAv:S.factAv, rep:S.rep, admin:esAdmin() };
+}
+function pendientes123(){ return listaPendientes123(datosPendientes123(), Date.now()); }
+function cuentaPend123(l, clave){ return (l||[]).filter(x => x.cat===clave || (x.grupos||[]).includes(clave)).length; }
+function accionPend123(i){
+  const x = (S._pend123||[])[i]; if(!x) return;
+  if(x.accion==='tarea') abrirTareaSq(x.num, x.id, x.fase);
+  else if(x.accion==='cobros') verCobros();
+  else if(x.accion==='mant') verMant();
+  else if(x.accion==='rep') verRep();
+  else if(x.accion==='averias') verAverias();
+  else if(x.accion==='faltas') verFaltas();
+  else if(x.accion==='factav') preguntarFactura(x.num);
+  else if(x.num) abrir(x.num);
+}
+function verPendientes123(filtro){
+  S.tab='pend'; S.vista='lista'; S.num=null; S.pendFiltro = filtro || 'todo'; render(); window.scrollTo(0,0);
+  if(esAdmin() && !S.rep) call('ckReparaciones').then(r => { S.rep = r; if(S.tab==='pend') render(); }).catch(()=>{});
+  cargarRecogidas();
+}
+function vistaPendientes123(){
+  const l = pendientes123(); S._pend123 = l;
+  const f = S.pendFiltro || 'todo';
+  const sel = f==='todo' ? l : l.filter(x => x.cat===f || (x.grupos||[]).includes(f));
+  const cats = [['todo','Todo'],['material','Material'],['equipo','Equipo'],['facturas','Facturas'],['cobros','Cobros'],['recogidas','Recogidas'],['mantenimiento','Mantenimiento']];
+  const chip = ([k,t]) => { const n = k==='todo' ? l.length : cuentaPend123(l,k); return (n||f===k) ? `<button class="btn ${f===k?'':'sec2'}" style="flex:1 0 auto;padding:9px 12px;font-size:13.5px;white-space:nowrap;min-height:0" onclick="S.pendFiltro='${k}';render()">${t} <b>${n}</b></button>` : ''; };
+  const fila = x => { const i = l.indexOf(x); return `<button class="arow ${x.sev}" onclick="accionPend123(${i})">${ic(x.sev==='alta'?'alert':'check','s')}<span><b>${esc(x.titulo)}</b>${x.evento?`<small style="display:block;font-weight:700">${esc(nombreVisible(x.evento,x.lugar)||x.num||'')}</small>`:''}<small style="display:block;opacity:.75;font-weight:600">${esc(x.detalle||'')}</small></span><span class="sev108 ${x.sev}">${x.sev==='alta'?'ALTA':'MEDIA'}</span></button>`; };
+  const body = `<div class="meta" style="margin:0 4px 10px">Cada contador de la app sale de esta lista: si dice «2 pendientes», aquí están los 2. Toca uno para ir directo a resolverlo.</div>
+    <div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none">${cats.map(chip).join('')}</div>
+    ${sel.length ? `<div class="furg avisos">${sel.map(fila).join('')}</div>` : `<div class="empty sm">${ic('check')}<div>Nada pendiente aquí. 👍</div></div>`}
+    ${tarjetaSemaforo123()}${tarjetaRutaDia123()}`;
+  return `<header class="top">${BRAND}<div class="hrow"><button class="back" onclick="irTab('hoy')" aria-label="Volver">${ic('back')}</button><h1>Pendientes (${l.length})<span class="sync" id="dot"></span></h1><button class="ref" onclick="cargarLista()" aria-label="Actualizar">${ic('refresh')}</button></div></header><main>${body}</main>`;
+}
+function tarjetaPendientes123(){
+  if(!S.listo) return '';
+  const l = pendientes123(); if(!l.length) return '';
+  const altas = l.filter(x=>x.sev==='alta').length;
+  return `<button class="card alerta ${altas?'':'azul'}" onclick="verPendientes123('todo')"><b>${ic('alert','s')} Centro de pendientes: ${l.length}</b><div class="meta">${altas?altas+' urgente(s) · ':''}${esc(l.slice(0,3).map(x=>x.titulo).join(' / '))}</div></button>`;
+}
+
+/* 2 · Cierre de bolo guiado: estado real por paso, sin marcar
+   nada como hecho sin evidencia en los datos. */
+function cierreBolo123(p, d){
+  p = p || {}; d = d || {}; const pasos = [];
+  const items = d.items, total = items ? items.length : (p.total||0);
+  const devueltos = items ? items.filter(i=>i.devuelto).length : (p.devueltos||0);
+  pasos.push(!total ? { k:'material', titulo:'Material vuelto al almacén', estado:'sindato', detalle:'Sin material en la app (solo técnico o sin lista): por confirmar', accion:'material' }
+    : devueltos>=total ? { k:'material', titulo:'Material vuelto al almacén', estado:'ok', detalle:devueltos+'/'+total+' devuelto', accion:'material' }
+    : { k:'material', titulo:'Material vuelto al almacén', estado:'pend', detalle:devueltos+'/'+total+' devuelto · faltan '+(total-devueltos), accion:'material' });
+  const sq = d.subalq;
+  if(sq === undefined) pasos.push({ k:'subalq', titulo:'Subalquiler devuelto', estado:'sindato', detalle:'Sin dato cargado: por confirmar', accion:'subalq' });
+  else if(!sq.length) pasos.push({ k:'subalq', titulo:'Subalquiler devuelto', estado:'ok', detalle:'Sin subalquiler en este bolo', accion:'subalq' });
+  else { const sin = sq.filter(x=>!x.devuelto);
+    pasos.push(sin.length ? { k:'subalq', titulo:'Subalquiler devuelto', estado:'pend', detalle:sin.map(x=>(x.prov||'Proveedor')+(x.recogido?'':' (ni recogido)')).join(', '), accion:'subalq' }
+      : { k:'subalq', titulo:'Subalquiler devuelto', estado:'ok', detalle:sq.map(x=>x.prov||'Proveedor').join(', '), accion:'subalq' }); }
+  const g = d.gastos;
+  pasos.push(g === undefined ? { k:'gastos', titulo:'Gastos registrados', estado:'sindato', detalle:'Sin dato cargado: por confirmar', accion:'gastos' }
+    : g.length ? { k:'gastos', titulo:'Gastos registrados', estado:'ok', detalle:g.length+' gasto(s) apuntado(s)', accion:'gastos' }
+    : { k:'gastos', titulo:'Gastos registrados', estado:'pend', detalle:'Ningún gasto apuntado: confirma si no hubo', accion:'gastos' });
+  pasos.push(!items ? { k:'incidencias', titulo:'Incidencias revisadas', estado:'sindato', detalle:'Sin lista de material cargada: por confirmar', accion:'material' }
+    : (()=>{ const inc = items.filter(i=>i.incidencia); return inc.length
+        ? { k:'incidencias', titulo:'Incidencias revisadas', estado:'pend', detalle:inc.map(i=>i.material+': '+i.incidencia).join(' · '), accion:'material' }
+        : { k:'incidencias', titulo:'Incidencias revisadas', estado:'ok', detalle:'Sin incidencias en el material', accion:'material' }; })());
+  const c = d.cobro;
+  pasos.push(c === undefined ? { k:'factura', titulo:'Factura', estado:'sindato', detalle:'Sin dato de facturación cargado: por confirmar', accion:'factura' }
+    : c && c.facturado ? { k:'factura', titulo:'Factura', estado:'ok', detalle:'Factura '+c.facturado+(c.cobrado?' · cobrada':' · sin cobrar'), accion:'factura' }
+    : { k:'factura', titulo:'Factura', estado:'pend', detalle:'Bolo hecho sin facturar', accion:'factura' });
+  return { pasos, completo: pasos.every(x=>x.estado==='ok'), pendientes: pasos.filter(x=>x.estado!=='ok').length };
+}
+function accionCierre123(k){
+  if(k==='material'){ S.modo='dev'; render(); window.scrollTo(0,0); }
+  else if(k==='subalq') verDevoluciones123();
+  else if(k==='gastos') abrirGasto();
+  else if(k==='factura'){ if(esAdmin() && !facturaDe(S.num)) facturarBolo(S.num); else verCobros(); }
+}
+function tarjetaCierre123(p){
+  if(!S.bolo || !esAdmin()) return '';
+  const f = ficha(), fin = rangoBolo(p)[1];
+  const hecho = p.cerrado || p.archivado || boloFinalizado(f) || (fin!=null && fin < dia123(Date.now()));
+  if(!hecho) return '';
+  const c = cierreBolo123(p, { items:S.items, gastos:S.gastos, subalq:subalqs(), cobro:(S.cobros||[]).find(x=>x.num===p.num) });
+  const ico = e => e==='ok' ? '✅' : e==='pend' ? '⏳' : '❔';
+  return `<div class="furg"><div class="top"><b>${ic('check','s')} Cierre del bolo</b><span class="meta">${c.completo?'Completo 👍':c.pendientes+' paso(s) por cerrar'}</span></div>
+    ${c.pasos.map(x=>`<button class="arow" onclick="accionCierre123('${x.k}')"><span>${ico(x.estado)}</span><span><b>${esc(x.titulo)}</b><small style="display:block;opacity:.75;font-weight:600">${esc(x.detalle)}</small></span>${ic('chev','s')}</button>`).join('')}</div>`;
+}
+
+/* 3 · Devoluciones de subalquiler agrupadas por proveedor.
+   La foto/albarán y el botón «devuelto» son el flujo existente
+   (abrirTareaSq → confirmarTareaSq, con cola offline). */
+function listaDevoluciones123(recogidas){
+  const g = {};
+  (recogidas||[]).filter(t => t && !t.hecho && t.fase==='dev').forEach(t => { const k = t.prov||'Proveedor'; (g[k] = g[k]||[]).push(t); });
+  return Object.keys(g).sort().map(prov => ({ prov, tareas:g[prov].sort((a,b)=>(tsFecha123(a.fecha)||9e15)-(tsFecha123(b.fecha)||9e15)) }));
+}
+function htmlDevoluciones123(){
+  const grupos = listaDevoluciones123(misRecogidas());
+  if(!grupos.length) return '<div class="meta">No hay devoluciones de subalquiler pendientes. 👍</div>';
+  return grupos.map(g => `<div class="furg"><div class="top"><b>${ic('box','s')} ${esc(g.prov)}</b><span class="meta">${g.tareas.length} devolución(es)</span></div>
+    ${g.tareas.map(t => `<div style="padding:8px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))"><b>${esc(nombreVisible(t.evento,t.lugar)||t.num)}</b><div class="meta">${esc(t.num)}${t.fecha?' · devolver '+esc(t.fecha):' · sin fecha'}${t.hora?' '+esc(t.hora):''}${t.resp?' · va '+esc(String(t.resp).split(' · ').pop()):' · sin asignar'}</div>
+      ${t.que?`<div class="sqque" style="margin:6px 0">${esc(t.que)}</div>`:'<div class="meta">Material sin detallar en la app: por confirmar</div>'}
+      <button class="btn" style="margin-top:8px" onclick="abrirTareaSq('${esc(t.num)}','${esc(t.id)}','dev')">${ic('camera','s')} Foto/albarán y marcar devuelto</button></div>`).join('')}</div>`).join('');
+}
+function verDevoluciones123(){
+  abrirSheet(`<h3>${ic('refresh')} Devoluciones de subalquiler</h3><div class="meta" style="margin-bottom:10px">Lista exacta por proveedor. La foto del albarán se guarda en el bolo y el pendiente se cierra al confirmar (también sin cobertura: queda en cola).</div>${htmlDevoluciones123()}<button class="btn sec2" style="margin-top:12px" onclick="cerrarSheet()">Cerrar</button>`);
+}
+function tarjetaDevoluciones123(){
+  const grupos = listaDevoluciones123(misRecogidas());
+  const n = grupos.reduce((a,g)=>a+g.tareas.length,0);
+  if(!n) return '';
+  return `<div class="sec sl">Devoluciones de subalquiler <span class="cnt">${n}</span></div>${htmlDevoluciones123()}`;
+}
+
+/* 4 · Semáforo 72 h: verde solo si todo consta cerrado. */
+function semaforo72h123(p, d){
+  d = d || {}; const checks = [];
+  const tec = p.tecnicos || p.equipo || [];
+  checks.push(tec.length ? { k:'equipo', titulo:'Equipo', estado:'ok', detalle:tec.join(', ') }
+    : { k:'equipo', titulo:'Equipo', estado:'mal', detalle:'Sin equipo asignado' });
+  const faltas = ((d.stock||[]).find(b=>b.num===p.num)||{}).falta || [];
+  const faltasReales = faltas.filter(f=>!f.sqPend);
+  if(faltasReales.length) checks.push({ k:'material', titulo:'Material', estado:'mal', detalle:'Falta stock: '+faltasReales.map(f=>f.material).join(', ') });
+  else if(!p.total) checks.push({ k:'material', titulo:'Material', estado:'sindato', detalle:'Sin lista de material en la app: por confirmar' });
+  else if((p.cargados||0) < p.total) checks.push({ k:'material', titulo:'Material', estado:'aviso', detalle:'Carga sin confirmar: '+(p.cargados||0)+'/'+p.total });
+  else checks.push({ k:'material', titulo:'Material', estado:'ok', detalle:p.cargados+'/'+p.total+' cargado' });
+  const h = d.horario;
+  if(h === undefined || h === null) checks.push({ k:'horarios', titulo:'Horarios', estado:'sindato', detalle:'Horario aún sin cargar: por confirmar' });
+  else if(h.hCarga || h.hMontaje || h.hEvento) checks.push({ k:'horarios', titulo:'Horarios', estado:'ok', detalle:[h.hCarga?'carga '+h.hCarga:'',h.hMontaje?'montaje '+h.hMontaje:'',h.hEvento?'evento '+h.hEvento:''].filter(Boolean).join(' · ') });
+  else checks.push({ k:'horarios', titulo:'Horarios', estado:'mal', detalle:'Horario sin poner (carga/montaje/evento)' });
+  const tareas = (d.recogidas||[]).filter(t=>t.num===p.num && !t.hecho);
+  const sinAsig = tareas.filter(t=>!t.resp);
+  if(sinAsig.length) checks.push({ k:'transporte', titulo:'Transporte/recogidas', estado:'mal', detalle:sinAsig.length+' recogida(s) sin asignar' });
+  else if(p.furgo) checks.push({ k:'transporte', titulo:'Transporte/recogidas', estado:'ok', detalle:'Furgoneta '+p.furgo });
+  else if(tareas.length) checks.push({ k:'transporte', titulo:'Transporte/recogidas', estado:'ok', detalle:tareas.length+' recogida(s) asignada(s)' });
+  else checks.push({ k:'transporte', titulo:'Transporte/recogidas', estado:'sindato', detalle:'Sin furgoneta ni recogidas en la app: por confirmar' });
+  const estado = checks.some(x=>x.estado==='mal') ? 'rojo' : checks.every(x=>x.estado==='ok') ? 'verde' : 'ambar';
+  return { estado, checks };
+}
+function tarjetaSemaforo123(){
+  const ahora = Date.now();
+  const l = (S.presus||[]).filter(p=>!p.cerrado && !p.archivado && p.ts && p.ts>=ahora-864e5 && p.ts<=ahora+3*864e5).sort((a,b)=>a.ts-b.ts);
+  if(!l.length) return '';
+  l.forEach(p => horarioHero(p));
+  const bola = e => e==='verde' ? '🟢' : e==='rojo' ? '🔴' : '🟠';
+  const fila = p => { const s = semaforo72h123(p, { stock:S.stock, recogidas:misRecogidas(), horario:(S.hb||{})[p.num] });
+    return `<button class="arow" onclick="abrir('${esc(p.num)}')"><span>${bola(s.estado)}</span><span><b>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</b><small style="display:block;opacity:.75;font-weight:600">${esc(p.num)}${p.montaje?' · '+esc(p.montaje):''} · ${s.checks.filter(x=>x.estado!=='ok').map(x=>x.titulo+': '+x.detalle).join(' · ') || 'Todo cerrado 👍'}</small></span>${ic('chev','s')}</button>`; };
+  return `<div class="furg avisos"><div class="top"><b>${ic('alert','s')} Semáforo 72 h</b><span class="meta">${l.length} bolo(s)</span></div>${l.map(fila).join('')}</div>`;
+}
+
+/* 5 · Ruta del día: paradas reales de hoy en orden. La hora de
+   salida solo se calcula con trayecto real (OSRM, sin tráfico
+   en vivo) y se etiqueta como estimación. */
+function rutaDia123(d, ahora){
+  d = d || {}; ahora = ahora || Date.now(); const hoy = dia123(ahora), paradas = [];
+  (d.recogidas||[]).filter(t=>t && !t.hecho && t.fase==='rec' && tsFecha123(t.fecha)===hoy)
+    .forEach(t => paradas.push({ tipo:'recogida', hora:t.hora||'', titulo:'Recoger en '+(t.prov||'proveedor'), detalle:[t.que, nombreVisible(t.evento,t.lugar)||t.num].filter(Boolean).join(' · '), dir:t.dir||'', num:t.num, id:t.id, fase:'rec' }));
+  (d.presus||[]).filter(p=>p && !p.cerrado && !p.archivado && p.ts && dia123(p.ts)===hoy)
+    .forEach(p => { const h = (d.hb||{})[p.num] || {};
+      paradas.push({ tipo:'bolo', hora:h.hMontaje||h.hCarga||'', titulo:nombreVisible(p.evento,p.lugar)||p.num, detalle:[p.num, p.lugar, h.hEvento?'evento '+h.hEvento:''].filter(Boolean).join(' · '), dir:p.lugar||'', num:p.num }); });
+  (d.recogidas||[]).filter(t=>t && !t.hecho && t.fase==='dev' && tsFecha123(t.fecha)===hoy)
+    .forEach(t => paradas.push({ tipo:'devolucion', hora:t.hora||'', titulo:'Devolver a '+(t.prov||'proveedor'), detalle:[t.que, nombreVisible(t.evento,t.lugar)||t.num].filter(Boolean).join(' · '), dir:t.dir||'', num:t.num, id:t.id, fase:'dev' }));
+  const orden = { recogida:0, bolo:1, devolucion:2 };
+  paradas.sort((a,b) => (a.hora||'99:99').localeCompare(b.hora||'99:99') || orden[a.tipo]-orden[b.tipo]);
+  return paradas;
+}
+function tarjetaRutaDia123(){
+  const paradas = rutaDia123({ presus:S.presus, recogidas:misRecogidas(), hb:S.hb }, Date.now());
+  if(!paradas.length) return '';
+  const alm = cfg().almacen;
+  const fila = x => `<div class="plrow"><b>${esc(x.hora||'—')}</b><span>${esc(x.titulo)}<small>${esc(x.detalle||'')}${x.hora?'':' · hora por confirmar'}</small></span>${x.dir?`<a class="btn sec2" style="width:auto;padding:8px 12px;text-decoration:none" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.dir)}&dirflg=d" target="_blank" rel="noopener">${ic('nav','s')} Ir</a>`:''}</div>`;
+  return `<div class="furg plan"><div class="top"><b>${ic('nav','s')} Ruta de hoy</b><span class="meta">${paradas.length} parada(s)</span></div>
+    <div class="plst"><div class="plrow"><b>🏠</b><span>Almacén<small>${alm?esc(alm):'Dirección sin guardar en Ajustes: por confirmar'}</small></span></div>${paradas.map(fila).join('')}</div>
+    <div class="meta" style="font-size:12px;margin-top:6px">Orden por hora registrada. La hora de salida de cada bolo está en su plan de montaje (trayecto estimado, sin tráfico en vivo).</div></div>`;
+}
+
+/* 6 · Incidencias con foto y bloqueo: lo que está en reparación
+   queda señalado y no cuenta como disponible (stock backend ya
+   lo descuenta; aquí se hace visible y se bloquea en ocupación). */
+function bloqueados123(rep, averias){
+  const out = [];
+  ((rep&&rep.abiertas)||[]).forEach(x => out.push({ material:x.material, cant:x.cant||1, motivo:x.incidencia+(x.nota?': '+x.nota:''), num:x.num||'' }));
+  (averias||[]).filter(a=>a.enRep>0 && !out.some(x=>x.material===a.material)).forEach(a => out.push({ material:a.material, cant:a.enRep, motivo:'En reparación', num:'' }));
+  return out;
+}
+function tarjetaBloqueados123(){
+  const l = bloqueados123(S.rep, S.averias);
+  if(!l.length) return '';
+  return `<div class="furg"><div class="top"><b>${ic('wrench','s')} Material bloqueado</b><span class="meta">${l.length}</span></div>
+    ${l.map(x=>`<button class="arow" onclick="verRep()"><span>⛔</span><span><b>${esc(x.cant)} × ${esc(x.material)}</b><small style="display:block;opacity:.75;font-weight:600">${esc(x.motivo)}${x.num?' · '+esc(x.num):''} · no disponible hasta marcarlo arreglado</small></span>${ic('chev','s')}</button>`).join('')}</div>`;
+}
+
 function render(){
   /* v115 · en «Datos para la factura» no se repinta mientras escribes un importe (en el iPhone se cerraba el teclado) */
   { const ae = document.activeElement; if(S.vista==='factura' && render.vk2 === 'factura|'+(S.num||'') && ae && ae.tagName==='INPUT' && ae.closest && ae.closest('#app')){ if(!render.blurW){ render.blurW = 1; ae.addEventListener('blur', () => { render.blurW = 0; setTimeout(render, 60); }, { once:true }); } return; } }
