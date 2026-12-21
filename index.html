@@ -1639,7 +1639,7 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
 <body>
 <div id="app"></div>
 <div id="splash" class="splash"><div class="sp-haz"></div><div class="sp-beam b1"></div><div class="sp-beam b2"></div><div class="sp-beam b3"></div><div class="sp-beam b4"></div><div class="sp-escena"></div><div class="sp-in"><div class="sp-logo" aria-label="Dreamscape"><span style="--i:0">D</span><span style="--i:1">R</span><span style="--i:2">E</span><span style="--i:3">A</span><span style="--i:4">M</span><span style="--i:5">S</span><span style="--i:6">C</span><span style="--i:7">A</span><span style="--i:8">P</span><span style="--i:9">E</span></div><div class="sp-sub">Events &amp; Productions</div><div class="sp-line prog"><i id="spBar"></i></div></div></div>
-<script>(function(){var b=document.getElementById("spBar");if(!b)return;var t0=window.T0||Date.now();function f(){if(!document.getElementById("splash"))return;var e=(Date.now()-t0)/3000,w=window.SP_LISTO?Math.min(100,e*100):Math.min(90,e*90);b.style.width=w.toFixed(1)+"%";if(w<100)requestAnimationFrame(f);}requestAnimationFrame(f);})();</script>
+<script>(function(){var b=document.getElementById("spBar");if(!b)return;var t0=window.T0||Date.now();function f(){if(!document.getElementById("splash"))return;var e=(Date.now()-t0)/900,w=window.SP_LISTO?Math.min(100,e*100):Math.min(90,e*90);b.style.width=w.toFixed(1)+"%";if(w<100)requestAnimationFrame(f);}requestAnimationFrame(f);})();</script>
 <div class="sheet-bg" id="sbg" onclick="cerrarSheet()"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1678,9 +1678,24 @@ function normalizarPresus(l){ (l||[]).forEach(p=>{ if(p && p.evento && !p.evento
 const escUrl = u => { const t = String(u ?? '').trim(); return /^(data:image\/|https?:\/\/|blob:)/i.test(t) ? esc(t) : ''; };
 /* Numeración por año: ID interno «2027-01», visible configurable ('01' por defecto, '01/27' si NUM_FMT='anio') */
 const NUM_FMT = (()=>{ try{ return localStorage.getItem('ck_num_fmt') || 'corto'; }catch(e){ return 'corto'; } })();
-function idBolo(num, anio){ const t = String(num ?? '').trim(); if(/^\d{4}-/.test(t)) return t; const a = anio || (String(t).match(/^(\d{4})\//)||[])[1]; return a ? a + '-' + t.replace(/^\d{4}\//,'').padStart(2,'0') : t; }
-function numVisible(num, anio){ const t = String(num ?? '').trim(), m = t.match(/^(\d{4})-(.+)$/); const vis = m ? m[2] : t, a = m ? m[1] : anio; return (NUM_FMT==='anio' && a) ? vis + '/' + String(a).slice(2) : vis; }
-function anioDeBolo(p){ if(!p) return null; const m = String(p.num||'').match(/^(\d{4})-/); if(m) return +m[1]; const t = p.ts || null; return t ? new Date(t).getFullYear() : null; }
+/* v125 · Numeración: acepta 1/2026/120, 1/2027/01, 2027-01 y 01/27 sin colisiones entre años */
+function parseNum125(num, anio){
+  const t = String(num ?? '').trim(); let m;
+  if(m = t.match(/^(\d{4})-(\d{1,4})$/)) return { anio:+m[1], n:m[2].padStart(2,'0') };
+  if(m = t.match(/^\d+\/(\d{4})\/(\d{1,4})$/)) return { anio:+m[1], n:m[2].padStart(2,'0') };
+  if(m = t.match(/^(\d{4})\/(\d{1,4})$/)) return { anio:+m[1], n:m[2].padStart(2,'0') };
+  if(m = t.match(/^(\d{1,4})\/(\d{2})$/)) return { anio:2000 + +m[2], n:m[1].padStart(2,'0') };
+  if(/^\d{1,4}$/.test(t)) return { anio: anio ? +anio : null, n:t.padStart(2,'0') };
+  return { anio: anio ? +anio : null, n:t };
+}
+function idBolo(num, anio){ const t = String(num ?? '').trim(), r = parseNum125(t, anio); return r.anio && /^\d+$/.test(r.n) ? r.anio + '-' + r.n : t; }
+function numVisible(num, anio){
+  const t = String(num ?? '').trim(), r = parseNum125(t, anio);
+  if(r.anio && r.anio >= 2027 && /^\d+$/.test(r.n)) return NUM_FMT==='anio' ? r.n + '/' + String(r.anio).slice(2) : r.n;
+  if(/^(\d{4})-(\d{1,4})$/.test(t)) return r.n;
+  return t;
+}
+function anioDeBolo(p){ if(!p) return null; const r = parseNum125(p.num); if(r.anio) return r.anio; return p.ts ? new Date(p.ts).getFullYear() : null; }
 /* Jornada estándar para horas extra (configurable en el móvil, 10 h por defecto) */
 const JORNADA_H = (()=>{ try{ const v = parseFloat(localStorage.getItem('ck_jornada')); return v > 0 ? v : 10; }catch(e){ return 10; } })();
 const vib = n => { try{ navigator.vibrate && navigator.vibrate(n) }catch(e){} };
@@ -1831,11 +1846,12 @@ async function _callPost(fn, ...args){
 }
 function dot(){
   const d = $('#dot'); if(!d) return;
-  const t = (typeof COLA !== 'undefined' && COLA.length) ? `${COLA.length} sin enviar` : S.werr ? S.werr : S.wpend > 0 ? 'Guardando…' : (Date.now() - (S.wokT||0) < 2600 ? 'Guardado' : '');
-  d.className = 'sync' + (S.pend ? ' busy' : '') + (t ? ' pill ' + (t === 'Guardado' ? 'okp' : t === 'Guardando…' ? 'gp' : 'kop') : '');
-  d.textContent = t; d.title = t || 'Todo guardado';
-  d.onclick = (typeof COLA !== 'undefined' && COLA.length) ? verCola : S.werr ? () => { S.werr = ''; dot(); } : null;
-  clearTimeout(dot.t); if(t === 'Guardado') dot.t = setTimeout(dot, 2700);
+  const e = estadoSync125(typeof COLA !== 'undefined' ? COLA.length : 0, S.werr, S.wpend||0, S.wokT||0, Date.now(), S.offline);
+  d.className = 'sync' + (S.pend ? ' busy' : '') + (e.txt ? ' pill ' + e.cls : '');
+  d.textContent = e.txt; d.title = e.txt || 'Todo guardado';
+  d.style.cursor = e.accion ? 'pointer' : '';
+  d.onclick = e.accion==='cola' ? verCola : e.accion==='error' ? verSync125 : null;
+  clearTimeout(dot.t); if(e.txt === 'Guardado') dot.t = setTimeout(dot, 2700);
 }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2200); }
 
@@ -1844,9 +1860,10 @@ async function cargarLista(){
   S.vista='lista'; S.num=null;
   if(!S.presus.length){ const c = cacheGet('ckPresupuestos[]'); if(c && c.length){ S.presus = normalizarPresus(c); S.listo = true; } }
   render(); ocultarSplash();
+  const firmaAntes125 = firmaDatos125(S.presus);
   try{ S.presus = normalizarPresus(await call('ckPresupuestos')); }catch(e){ if(!S.presus.length) toast('Error: '+e.message); }
   S.listo = true;
-  if(S.vista==='lista') render();
+  if(S.vista==='lista' && firmaDatos125(S.presus) !== firmaAntes125) render();
   ocultarSplash();
   cargarAvisos(); cargarRecogidas().then(()=>setTimeout(avisarRecogidas, 600));
   avisarRecordatorios();
@@ -1863,13 +1880,13 @@ function filtrados(){
   return l;
 }
 function tarjetaBolo(p){
-  const [ec, et] = estadoBolo(p);
+  const [ec, et] = estadoBolo(p), ap125 = accionPrincipal125(p, Date.now(), ctxAccion125(p));
   return `<div class="card c103 est-${ec}" role="button" tabindex="0" onclick="abrir('${esc(p.num)}')"><div class="cin">
-    <div class="top"><span class="num">${esc(p.num)}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
+    <div class="top"><span class="num">${esc(numVisible(p.num, anioDeBolo(p)))}<span class="est est-${ec}">${et}</span>${p.incidencias?`<span class="tag">${ic('alert','xs')} ${p.incidencias}</span>`:''}</span><span class="date">${esc(p.montaje)}</span></div>
     <div class="ev">${esc(nombreVisible(p.evento,p.lugar))}</div>
     ${p.lugar?`<div class="clug">${ic('pin','xs')}<span>${esc(destino(p.lugar))}</span></div>`:''}
     ${p.archivado ? `<span class="pill">${esc(p.estado||'Terminado')}</span>` : `<div class="resumen124"><span>Carga ${p.cargados}/${p.total}</span><span>Vuelta ${p.devueltos}/${p.total}</span>${(p.tecnicos||[]).length?`<span>${esc(p.tecnicos.map(n=>n.split(' ')[0]).join(', '))}</span>`:''}</div>`}
-    <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();abrir('${esc(p.num)}')">${esc(esSoloTec(p)?'Abrir el bolo':pasoBolo(p))} ${ic('chev','xs')}</button>`}</div></div></div>`;
+    <div class="cbtns"><button class="cb ver" onclick="event.stopPropagation();verHojaRuta('${esc(p.num)}','lista')">${ic('list','xs')} Ver bolo</button>${p.archivado?'':`<button class="cb go" onclick="event.stopPropagation();ejecutarAccion125('${esc(p.num)}','${ap125.accion}')">${esc(ap125.txt)} ${ic('chev','xs')}</button>`}</div></div></div>`;
 }
 function tarjetasPendientes(){ return (S.pendientes||[]).filter(x => esAdmin() || S.presus.some(p=>p.num===x.num)).map(x=>`<button class="card alerta" onclick="abrir('${esc(x.num)}')"><b>${ic('alert','s')} Material sin devolver</b><div class="meta">${esc(x.num)} · ${esc(nombreVisible(x.evento,x.lugar))} · ${x.n} artículos</div></button>`).join(''); }
 function vistaLista(){
@@ -2575,7 +2592,7 @@ function vistaDet(){
       <div class="mtools2"><div class="seg mini orden">${hayZonas()?`<button class="${ag==='zona'?'on':''}" onclick="ponerAgr('zona')">Por zona</button>`:''}<button class="${ag==='cat'||(ag==='zona'&&!hayZonas())?'on':''}" onclick="ponerAgr('cat')">Por tipo</button><button class="${ag==='carga'?'on':''}" onclick="ponerAgr('carga')">Orden de carga</button></div><div class="vsw"><button class="${G?'':'on'}" onclick="ponerGrid(false)" aria-label="Ver en lista">${ic('list','s')}</button><button class="${G?'on':''}" onclick="ponerGrid(true)" aria-label="Ver en cuadrícula">${ic('grid','s')}</button></div></div>
       ${S.qm && !IV.length ? `<div class="meta" style="margin:4px 4px 14px">Nada coincide con «${esc(S.qm)}».</div>` : ''}`;
     const listaPend = !pend.length ? '' : grupos.length>1
-      ? grupos.map(([c,l])=>`<div class="sec">${esc(c)} <span class="cnt">${l.length}</span></div>${lst(l)}`).join('')
+      ? grupos.map(([c,l])=>`<div class="sec">${esc(c)} <span class="cnt">${l.length}</span><button class="link" style="float:right;padding:0;font-size:13px" data-g="${esc(c)}" onclick="marcarGrupo125(this.dataset.g)">Marcar grupo</button></div>${lst(l)}`).join('')
       : `<div class="sec">Pendiente <span class="cnt">${pend.length}</span></div>${lst(ordenar(pend))}`;
     body = `
     ${S.actualizando?`<div class="upd"><div class="spin"></div>Actualizando…</div>`:''}
@@ -2809,9 +2826,10 @@ function resumenMes(){
 function tarjetaQuien(){
   if(!esAdmin() || !S.bolo) return '';
   const t = ficha().tecnicos || [];
-  return `<div class="furg"><div class="top"><b>${ic('users','s')} ¿Quién va?</b><button class="edit" onclick="abrirQuien()">${t.length?'Cambiar':'Elegir'}</button></div>${t.length ? `<button class="btn sec2 waeq" onclick="avisarEquipo()">📲 Mandar horario y lugar al equipo por WhatsApp</button>` : ''}
+  const conf125 = t.filter(n => ((ficha().conf||{})[n]||{}).voy && ((ficha().conf||{})[n]).voy.si).length;
+  return `<div class="furg"><div class="top"><b>${ic('users','s')} ¿Quién va?${t.length?` <span class="meta">${conf125}/${t.length} confirmados</span>`:''}</b><button class="edit" onclick="abrirQuien()">${t.length?'Cambiar':'Elegir'}</button></div>${t.length ? `<button class="btn sec2 waeq" onclick="avisarEquipo()">📲 Mandar horario y lugar al equipo por WhatsApp</button>` : ''}
     ${t.length ? t.map(n => { const c = (ficha().conf||{})[n] || {}, v = c.voy;
-        return `<div class="cfrow"><b>${esc(n)}</b><button class="pill ${v ? (v.si?'ok':'warn') : ''}" style="border:0;cursor:pointer" onclick="abrirAsist(this.dataset.n)" data-n="${esc(n)}" title="Tocar para confirmar">${v ? (v.si?'✓ Va':'✕ No va') : 'Sin confirmar ›'}</button><span class="pill ${c.leido?'ok':''}">${c.leido?'✓ Leído':'Sin leer'}</span>${waTecnico(n)}</div>${v&&!v.si&&v.nota?`<div class="meta" style="margin:-4px 0 6px">«${esc(v.nota)}»</div>`:''}`; }).join('') : '<div class="meta">Nadie asignado todavía: los técnicos no ven este bolo.</div>'}</div>`;
+        return `<div class="cfrow"><b>${esc(n)}</b><button class="pill ${v ? (v.si?'ok':'warn') : ''}" style="border:0;cursor:pointer" onclick="abrirAsist(this.dataset.n)" data-n="${esc(n)}" title="Tocar para confirmar">${v ? (v.si?'✓ Va':'✕ No va') : 'Sin confirmar ›'}</button><span class="pill ${c.leido?'ok':''}">${c.leido?'✓ Leído':'Sin leer'}</span>${(c.llegada||llegadaLocal125(S.num,n))?`<span class="pill ok">Llega ${esc(c.llegada||llegadaLocal125(S.num,n))}${!c.llegada&&n===yoNombre()?' (este móvil)':''}</span>`:''}${waTecnico(n)}</div>${v&&!v.si&&v.nota?`<div class="meta" style="margin:-4px 0 6px">«${esc(v.nota)}»</div>`:''}`; }).join('') : '<div class="meta">Nadie asignado todavía: los técnicos no ven este bolo.</div>'}</div>`;
 }
 function abrirAsist(n){
   const v = (((ficha().conf)||{})[n]||{}).voy;
@@ -2833,11 +2851,13 @@ function tarjetaConfirmar(){
   if(esAdmin() || !S.bolo) return '';
   const c = miConf(), v = c.voy, pend = !v || !c.leido;
   if(v && v.si){
+    const u125 = ((S.yo||{}).usuario||{}).nombre || '', hl125 = c.llegada || llegadaLocal125(S.num, u125);
+    return `<div class="meta" style="display:flex;align-items:center;gap:8px;margin:0 4px 12px;flex-wrap:wrap"><span>✓ Vas a este bolo · llegada</span><input id="horaLlegada125" type="time" value="${esc(hl125)}" style="width:auto;min-height:40px;padding:6px 10px" aria-label="Hora de llegada"><button class="link" style="padding:0" onclick="guardarLlegada125()">Guardar</button><small>(en este móvil)</small></div>`;
     return ''; // ya consta que va (lo haya marcado él o el administrador): no se vuelve a pedir confirmación
     return `<button class="ck" style="border:0;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh)" onclick="confirmar('leido',true)"><span class="cb"></span><span><b>He revisado todo el material y lo tengo claro</b><small>Ya has confirmado que vas · ${esc(v.h)}</small></span></button>`;
   }
   const voy = !v
-    ? `<div class="meta" style="margin-top:2px">¿Vas a este bolo?</div><div class="row2" style="margin-top:8px"><button class="btn okb" onclick="confirmar('voy',true)">${ic('check','s')} Sí, voy</button><button class="btn sec2" onclick="noPuedo()">No puedo ir</button></div>`
+    ? `<div class="meta" style="margin-top:2px">¿Vas a este bolo?</div><label class="fld" style="margin-top:8px"><span>Hora de llegada (opcional, se guarda en este móvil)</span><input id="horaLlegada125" type="time"></label><div class="row2" style="margin-top:8px"><button class="btn okb" onclick="confirmar('voy',true)">${ic('check','s')} Sí, voy</button><button class="btn sec2" onclick="noPuedo()">No puedo ir</button></div>`
     : `<div class="cfst ${v.si?'':'no'}">${ic(v.si?'check':'x','s')}<span>${v.si?'Confirmado: vas a este bolo':'Has avisado de que no puedes ir'}<small>${esc(v.h)}${v.nota?' · '+esc(v.nota):''}</small></span><button onclick="confirmar('voy',null)">Cambiar</button></div>`;
   const leido = `<button class="ck ${c.leido?'on':''}" style="margin-top:10px" onclick="confirmar('leido',${!c.leido})"><span class="cb">${c.leido?'✓':''}</span><span><b>He revisado todo el material y lo tengo claro</b>${c.leido?`<small>${esc(c.leido)}</small>`:'<small>Márcalo cuando hayas leído la lista</small>'}</span></button>`;
   return `<div class="furg" style="${pend?'border:1.5px solid var(--gold)':''}"><div class="top"><b>${ic('user','s')} Tu confirmación</b><span class="pill ${pend?'warn':'ok'}">${pend?'Pendiente':'Hecho'}</span></div>${voy}${leido}</div>`;
@@ -2851,7 +2871,8 @@ async function confirmar(tipo, valor, nota){
   if(!S.bolo) return;
   const u = ((S.yo||{}).usuario||{}).nombre || '', f = S.bolo.ficha; f.conf = f.conf || {};
   const prev = JSON.stringify(f.conf); const yo = f.conf[u] = f.conf[u] || {};
-  if(tipo==='voy'){ if(valor===null) delete yo.voy; else yo.voy = { si: !!valor, h: hora(), nota: nota||'' }; }
+  if(tipo==='voy'){ if(valor===null) delete yo.voy; else yo.voy = { si: !!valor, h: hora(), nota: nota||'' };
+    const hl125 = $('#horaLlegada125'); if(valor && hl125 && hl125.value) llegadaLocal125(S.num, u, hl125.value); }
   else { if(valor) yo.leido = hora(); else delete yo.leido; }
   const num = S.num, clave = 'conf|'+u+'|'+tipo;
   apuntarMarca(num, clave, tipo==='voy' ? { v: valor===null ? null : !!valor, h: hora(), nota: nota||'' } : { v: !!valor, h: hora() });
@@ -4105,8 +4126,10 @@ function leido(txt){
   const k = KM().k;
   if(SCANMODO==='añadir'){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya está en el albarán'; return; }
   if(it[k]){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya estaba marcado'; return; }
-  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material; vib(40); pitido(true);
-  toggle(it.fila, true); pintarScnt(); setTimeout(siguienteVoz, 250);
+  toggle(it.fila, true);
+  const lv125 = itemsVista(), h125 = lv125.filter(i=>i[k]).length;
+  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material + (h125<lv125.length ? ` · sigue escaneando (${h125}/${lv125.length})` : ''); vib(40); pitido(true);
+  pintarScnt(); setTimeout(siguienteVoz, 250);
 }
 
 /* ---------- ETIQUETAS QR ---------- */
@@ -4400,7 +4423,7 @@ function lineaSemaforo124(p){
 }
 function heroBolo(p, lbl, cls){
   const pc = p.total ? p.cargados/p.total*100 : 0, pd = p.total ? p.devueltos/p.total*100 : 0;
-  const paso = pasoBolo(p);
+  const ap125 = accionPrincipal125(p, Date.now(), ctxAccion125(p)), paso = ap125.txt;
   const pt = portada(p.num);
   if(esSoloTec(p)) return heroTecnico(p, lbl, cls, pt);
  const [ec103, et103] = estadoBolo(p);
@@ -4408,7 +4431,7 @@ function heroBolo(p, lbl, cls){
     ${metaHero(p)}${lineaSemaforo124(p)}${lineaHero(p)}
     <div class="hst"><div><span>Carga</span><b>${p.cargados}/${p.total}</b><div class="track"><div class="fill" style="width:${pc}%"></div></div></div><div><span>Vuelta</span><b>${p.devueltos}/${p.total}</b><div class="track"><div class="fill dev" style="width:${pd}%"></div></div></div></div>
     ${offHoy().includes(p.num)?`<div class="offok">${ic('check','xs')} Listo para trabajar sin cobertura</div>`:''}
-    <div class="hbtns"><button class="btn" onclick="abrir('${esc(p.num)}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
+    <div class="hbtns"><button class="btn" onclick="ejecutarAccion125('${esc(p.num)}','${ap125.accion}')">${paso} ${ic('chev','s')}</button><button class="btn verb" onclick="verHojaRuta('${esc(p.num)}','lista')">${ic('list','s')} Ver bolo</button></div>${lbl==='HOY'&&ap125.accion!=='ruta'?`<button class="btn rutab" onclick="abrirEnRuta('${esc(p.num)}')">${ic('nav','s')} Modo en ruta</button>`:''}</div>`;
 }
 /* ---------- v73 · Rediseño: indicadores de Hoy, filas compactas, anillo de progreso y accesos del bolo ---------- */
 function kpisHoy(){
@@ -4905,7 +4928,6 @@ async function cargarAvisos(){
   try{
     const a = await call('ckAvisos'); S.avisos = a; S.pendientes = a.pendientes || [];
     if((a.nuevos||[]).length) toast('Bolo nuevo: te he enviado el material a preparar');
-    else if(a.backup) toast('Copia de seguridad semanal hecha');
     if(S.vista==='lista') render();
   }catch(e){}
 }
@@ -5329,6 +5351,7 @@ async function anadirPresupuesto(){
   cerrarSheet(); toast('Añadiendo al presupuesto en el Drive…');
   try{
     const r = await enviar('ckAnadirPresupuesto', num, pf.nombre, cant);
+    registrarOdoo125(num, pf.nombre, cant, null);
     S.pendFuera = null; vib(30);
     if(!r){ toast('Sin cobertura: se añadirá al Drive al volver la conexión'); return; }
     try{ localStorage.removeItem('ck_c_ckMaterial'+JSON.stringify([num])); localStorage.removeItem('ck_c_ckPresupuestos[]'); }catch(e){}
@@ -5850,7 +5873,7 @@ function confeti(){
 function animarPaso(){ const m = document.querySelector('main'); if(m){ m.classList.remove('anim'); void m.offsetWidth; m.classList.add('anim'); } }
 
 /* ---------- 11. PANTALLA DE BIENVENIDA ---------- */
-function ocultarSplash(){ const s = $('#splash'); if(!s || s.dataset.fuera) return; s.dataset.fuera = 1; window.SP_LISTO = true; const min = 3000 - (Date.now() - (window.T0||0)); setTimeout(()=>{ const b = $('#spBar'); if(b) b.style.width = '100%'; s.classList.add('fuera'); setTimeout(()=>s.remove(), 950); }, Math.max(0, min)); }
+function ocultarSplash(){ const s = $('#splash'); if(!s || s.dataset.fuera) return; s.dataset.fuera = 1; window.SP_LISTO = true; const min = (S.presus && S.presus.length) ? 0 : Math.max(0, 900 - (Date.now() - (window.T0||0))); setTimeout(()=>{ const b = $('#spBar'); if(b) b.style.width = '100%'; s.classList.add('fuera'); setTimeout(()=>s.remove(), 950); }, Math.max(0, min)); }
 
 /* ---------- 12. ICONOS POR TIPO DE MATERIAL ---------- */
 const ICOMAT = [
@@ -7124,10 +7147,9 @@ function abrirBuscador(){
   try{ history.pushState({v:'buscar'},''); }catch(e){}
   render(); window.scrollTo(0,0);
   setTimeout(()=>{ const i = $('#gq'); if(i){ i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} } }, 60);
-  if(esAdmin()){
-    if(!S.catalogo){ const c = cacheGet('ckCatalogo[]'); if(c) S.catalogo = c; call('ckCatalogo').then(c => { if(Array.isArray(c)){ S.catalogo = c; S.catIdx = null; cacheSet('ckCatalogo[]', c); if(S.vista==='buscar') pintarBusqueda(); } }).catch(()=>{}); }
-    if(!S.cobros) call('ckCobros').then(c => { S.cobros = c || []; if(S.vista==='buscar') pintarBusqueda(); }).catch(()=>{});
-  }
+  if(!S.catalogo){ const c = cacheGet('ckCatalogo[]'); if(c) S.catalogo = c; call('ckCatalogo').then(c => { if(Array.isArray(c)){ S.catalogo = c; S.catIdx = null; cacheSet('ckCatalogo[]', c); if(S.vista==='buscar') pintarBusqueda(); } }).catch(()=>{}); }
+  cargarRecogidas().then(()=>{ if(S.vista==='buscar') pintarBusqueda(); });
+  if(esAdmin() && !S.cobros) call('ckCobros').then(c => { S.cobros = c || []; if(S.vista==='buscar') pintarBusqueda(); }).catch(()=>{});
 }
 function cerrarBuscador(){
   const d = S.bqDesde || { vista:'lista', tab:S.tab };
@@ -7157,13 +7179,16 @@ function resultadosBusqueda(q){
   const t = normBq(q).trim(), pal = t.split(/\s+/).filter(Boolean);
   if(!pal.length) return null;
   const casa = txt => { const n = normBq(txt); return pal.every(p => n.includes(p)); };
-  const bolos = (S.presus||[]).filter(p => casa([p.num, p.evento, p.lugar, p.cliente, p.montaje, (p.tecnicos||[]).join(' '), p.furgo, p.estado].join(' ')))
+  const bolos = (S.presus||[]).filter(p => casa([p.num, idBolo(p.num, anioDeBolo(p)), numVisible(p.num, anioDeBolo(p)), p.evento, p.eventoOrig, p.lugar, p.cliente, p.montaje, (p.tecnicos||[]).join(' '), p.furgo, p.estado].join(' ')))
     .sort((a,b) => Math.abs((a.ts||0) - Date.now()) - Math.abs((b.ts||0) - Date.now())).slice(0, 25);
   const facts = esAdmin() ? (S.cobros||[]).filter(c => c.facturado && casa([c.facturado, c.num, c.evento].join(' ')) && !bolos.some(b => b.num === c.num && !/^f\d/.test(t))).slice(0, 15) : [];
   const fdeBolo = num => { const c = (S.cobros||[]).find(x => x.num === num); return c ? (c.cobrado ? 'Cobrado' : c.facturado ? String(c.facturado).split(' (')[0] : (c.cerrado ? 'Sin facturar' : '')) : ''; };
-  const mats = esAdmin() ? (S.catalogo||[]).filter(x => x.nombre && casa([x.nombre, x.codigo, x.cat].join(' '))).slice(0, 15) : [];
+  const mats = (S.catalogo||[]).filter(x => x.nombre && casa([x.nombre, x.codigo, x.cat].join(' '))).slice(0, 15);
+  const recs = (typeof misRecogidas==='function' ? misRecogidas() : (S.recogidas||[]))
+    .filter(t => t && !t.hecho && casa([t.prov, t.que, t.evento, t.num, t.resp, t.fecha].join(' ')))
+    .sort((a,b) => String(a.fecha||'').localeCompare(String(b.fecha||''))).slice(0, 10);
   const accs = accionesBuscables().filter(a => casa(a[1] + ' ' + a[2])).slice(0, 8);
-  return { bolos, facts, fdeBolo, mats, accs };
+  return { bolos, facts, fdeBolo, mats, recs, accs };
 }
 function htmlBusqueda(){
   const q = S.bq || '', r = resultadosBusqueda(q);
@@ -7173,12 +7198,13 @@ function htmlBusqueda(){
       ${rec.length ? `<div class="sec">Bolos cercanos</div><div class="furg lcard rows">${rec.map(filaBolo).join('')}</div>` : ''}
       <div class="sec">Ir a</div><div class="gacc">${accionesBuscables().slice(0, esAdmin() ? 8 : 3).map(a => `<button class="chipb" onclick="${a[3]}">${ic(a[0],'s')}<span>${esc(a[1])}</span></button>`).join('')}</div>`;
   }
-  const { bolos, facts, fdeBolo, mats, accs } = r, n = bolos.length + facts.length + mats.length + accs.length;
-  if(!n) return `<div class="empty">${ic('search')}<div>Nada encontrado con «${esc(q)}».</div></div>`;
+  const { bolos, facts, fdeBolo, mats, recs, accs } = r, n = bolos.length + facts.length + mats.length + (recs||[]).length + accs.length;
+  if(!n) return `<div class="vacio124">Sin resultados para «${esc(q)}».</div>`;
   const filaB = p => { const f = esAdmin() ? fdeBolo(p.num) : ''; return `<button class="gres" onclick="abrir('${esc(p.num)}')"><span class="gi">${ic('list','s')}</span><span class="gt"><b>${esc(nombreVisible(p.evento,p.lugar)||p.num)}</b><small>${esc(p.num)} · ${esc(p.montaje||'')}${p.lugar?' · '+esc(p.lugar):''}</small></span>${f?`<span class="gtag ${f==='Sin facturar'?'warn':f==='Cobrado'?'ok':''}">${esc(f)}</span>`:''}${ic('chev','s')}</button>`; };
   return `${bolos.length ? `<div class="sec">Bolos <span class="cnt">${bolos.length}</span></div><div class="furg lcard gl">${bolos.map(filaB).join('')}</div>` : ''}
     ${facts.length ? `<div class="sec">Facturas <span class="cnt">${facts.length}</span></div><div class="furg lcard gl">${facts.map(c => `<button class="gres" onclick="abrir('${esc(c.num)}')"><span class="gi">${ic('receipt','s')}</span><span class="gt"><b>${esc(String(c.facturado).split(' (')[0])}</b><small>${esc(nombreVisible(c.evento,c.lugar)||'')} · ${esc(c.num)}</small></span><span class="gtag ${c.cobrado?'ok':''}">${c.cobrado?'Cobrado':'Por cobrar'}</span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
     ${mats.length ? `<div class="sec">Material <span class="cnt">${mats.length}</span></div><div class="furg lcard gl">${mats.map(x => `<button class="gres" onclick="verOcupacion(${esc(JSON.stringify(String(x.nombre)))})"><span class="gi">${ic(icoMat(x.nombre)||'box','s')}</span><span class="gt"><b>${esc(x.nombre)}</b><small>${esc([x.cat, x.codigo].filter(Boolean).join(' · ') || 'Ver qué días está ocupado')}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
+    ${(recs||[]).length ? `<div class="sec">Recogidas y devoluciones <span class="cnt">${recs.length}</span></div><div class="furg lcard gl">${recs.map(t => `<button class="gres" onclick="abrirTareaSq('${esc(t.num)}','${esc(t.id)}','${esc(t.fase)}')"><span class="gi">${ic('truck','s')}</span><span class="gt"><b>${esc((t.fase==='rec'?'Recoger':'Devolver') + (t.prov?' · '+t.prov:''))}</b><small>${esc([t.fecha, t.hora, t.que, nombreVisible(t.evento,t.lugar)||t.num].filter(Boolean).join(' · '))}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}
     ${accs.length ? `<div class="sec">Pantallas</div><div class="furg lcard gl">${accs.map(a => `<button class="gres" onclick="${a[3]}"><span class="gi">${ic(a[0],'s')}</span><span class="gt"><b>${esc(a[1])}</b><small>${esc(a[2])}</small></span>${ic('chev','s')}</button>`).join('')}</div>` : ''}`;
 }
 function pintarBusqueda(){ const m = $('#gres'); if(m) m.innerHTML = htmlBusqueda(); }
@@ -7186,6 +7212,131 @@ function vistaBuscar(){
   return `<header class="top gsh"><div class="hrow"><button class="back" onclick="cerrarBuscador()" aria-label="Volver">${ic('back')}</button>
     <div class="gbox">${ic('search','s')}<input id="gq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar en toda la app" value="${esc(S.bq||'')}" oninput="S.bq=this.value;clearTimeout(pintarBusqueda.t);pintarBusqueda.t=setTimeout(pintarBusqueda,90)" onkeydown="if(event.key==='Enter'){this.blur()}">${S.bq?`<button class="gx" onclick="S.bq='';const i=$('#gq');i.value='';i.focus();pintarBusqueda()" aria-label="Borrar">${ic('x','s')}</button>`:''}</div></div></header>
     <main id="gres">${htmlBusqueda()}</main>`;
+}
+
+/* =========================================================
+   v125 · Mejoras invisibles: sin pantallas ni tarjetas nuevas.
+   Buscador completo, una acción principal, carga rápida,
+   avisos accionables, sync clara, equipo, 2027 y velocidad.
+   ========================================================= */
+function dia125(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+/* 2 · Una acción principal por bolo según estado/momento */
+function accionPrincipal125(p, ahora, ctx){
+  ahora = ahora || Date.now(); ctx = ctx || {};
+  if(!p) return { txt:'Abrir el bolo', accion:'abrir' };
+  const total = p.total||0, carg = p.cargados||0, dev = p.devueltos||0;
+  const hecho = p.cerrado || p.archivado || (total && dev >= total);
+  if(hecho) return (ctx.admin && !ctx.facturado && !p.archivado)
+    ? { txt:'Facturar', accion:'facturar' } : { txt:'Ver bolo', accion:'abrir' };
+  if(ctx.soloTec || !total) return { txt:'Abrir el bolo', accion:'abrir' };
+  if(carg < total) return { txt: carg ? 'Seguir cargando' : 'Cargar', accion:'cargar' };
+  if(dev > 0 && dev < total) return { txt:'Terminar la vuelta', accion:'devolver' };
+  if(p.ts && dia125(ahora) >= dia125(p.ts) - 864e5) return { txt:'Salir / ruta', accion:'ruta' };
+  return { txt:'Ver bolo', accion:'abrir' };
+}
+function ctxAccion125(p){
+  const c = (S.cobros||[]).find(x => x.num === p.num);
+  return { admin: esAdmin(), facturado: !!(c && c.facturado), soloTec: esSoloTec(p) };
+}
+async function abrirEnModo125(num, modo){
+  await abrir(num);
+  if(S.vista==='det' && S.num===num){ S.modo = modo; S.tocado = true; render(); window.scrollTo(0,0); }
+}
+function ejecutarAccion125(num, accion){
+  const p = (S.presus||[]).find(x => x.num===num) || { num };
+  const a = accion || accionPrincipal125(p, Date.now(), ctxAccion125(p)).accion;
+  if(a==='cargar') abrirEnModo125(num, 'carga');
+  else if(a==='devolver') abrirEnModo125(num, 'dev');
+  else if(a==='ruta') abrirEnRuta(num);
+  else if(a==='facturar') preguntarFactura(num);
+  else abrir(num);
+}
+/* 3 · Marcar un grupo entero de material (zona/tipo/orden de carga) */
+async function marcarGrupo125(nombre){
+  const k = KM().k;
+  const pend = itemsVista().filter(i => !i[k] && coincide(i));
+  const g = (agruparSegun(pend) || []).find(x => x[0] === nombre);
+  const l = g ? g[1] : [];
+  if(!l.length){ toast('Ese grupo ya está marcado'); return; }
+  const sanos = l.filter(i => !i.incidencia), conInc = l.length - sanos.length;
+  if(!confirm(`¿Marcar ${sanos.length} artículo(s) de «${nombre}» como ${KM().comos}?${conInc ? `\n\n${conInc} con incidencia se quedan sin marcar.` : ''}`)) return;
+  for(const i of sanos) await toggle(i.fila, true, true);
+  vib(30); render();
+  toast(`${sanos.length} marcados en «${nombre}»${conInc ? ' · ' + conInc + ' con incidencia sin tocar' : ''}`);
+}
+/* 4 · Avisos solo accionables: vence, bloquea o es dinero; el resto no sale */
+function esAccionable125(x, ahora){
+  ahora = ahora || Date.now();
+  if(!x) return false;
+  if(x.sev === 'alta') return true;
+  if(/^Falla a menudo/.test(x.titulo||'')) return false;
+  if(x.ts != null) return x.ts <= ahora + 3*864e5;
+  return ['recogidas','facturas','cobros','mantenimiento'].includes(x.cat);
+}
+function ordenPendientes125(l, ahora){
+  ahora = ahora || Date.now();
+  const peso = { alta:0, media:1 };
+  return (l||[]).slice().sort((a,b) =>
+    ((a.ts!=null && a.ts<ahora)?0:1) - ((b.ts!=null && b.ts<ahora)?0:1) ||
+    (peso[a.sev]??2) - (peso[b.sev]??2) ||
+    (a.ts||9e15) - (b.ts||9e15) ||
+    String(a.titulo||'').localeCompare(String(b.titulo||''), 'es'));
+}
+/* 5 · Estado de sincronización discreto y tocable solo si hay algo */
+function estadoSync125(cola, werr, wpend, wokT, ahora, offline){
+  ahora = ahora || Date.now();
+  if(cola > 0) return { txt: cola + ' sin enviar', cls:'kop', accion:'cola' };
+  if(werr) return { txt: werr, cls:'kop', accion:'error' };
+  if(wpend > 0) return { txt:'Guardando…', cls:'gp', accion:'' };
+  if(offline) return { txt:'Sin conexión', cls:'kop', accion:'error' };
+  if(ahora - (wokT||0) < 2600) return { txt:'Guardado', cls:'okp', accion:'' };
+  return { txt:'', cls:'', accion:'' };
+}
+function verSync125(){
+  abrirSheet(`<h3>${ic('refresh')} Sincronización</h3>
+    <div class="meta" style="margin-bottom:12px">${S.werr ? esc(S.werr) + '. ' : ''}${S.offline ? 'Sin conexión: se muestran los últimos datos guardados. ' : ''}Lo que marques sin cobertura queda en la cola del móvil y se envía solo al volver la conexión.</div>
+    <div class="row2"><button class="btn sec2" onclick="cerrarSheet()">Cerrar</button><button class="btn" onclick="cerrarSheet();S.werr='';vaciarCola(true);cargarLista();toast('Reintentando…')">Reintentar ahora</button></div>`);
+}
+/* 6 · Hora de llegada del equipo: local y etiquetada (el backend no la guarda) */
+function llegadaLocal125(num, nombre, valor){
+  let m = {}; try{ m = JSON.parse(localStorage.getItem('ck_llegada')||'{}') || {}; }catch(e){}
+  const k = num + '|' + nombre;
+  if(valor === undefined) return m[k] || '';
+  if(valor) m[k] = valor; else delete m[k];
+  try{ localStorage.setItem('ck_llegada', JSON.stringify(m)); }catch(e){}
+  return m[k] || '';
+}
+function guardarLlegada125(){
+  const i = $('#horaLlegada125'), u = ((S.yo||{}).usuario||{}).nombre || '';
+  if(!i || !u) return;
+  llegadaLocal125(S.num, u, i.value || '');
+  vib(15); toast(i.value ? 'Llegada ' + i.value + ' guardada en este móvil' : 'Hora de llegada quitada');
+  render();
+}
+/* 7 · Odoo 2027: gate por fecha, cola preparada, sin envíos hoy */
+function odooGate125(ahora){ return (ahora || Date.now()) >= Date.UTC(2026, 11, 31, 23, 0, 0); }
+function precioOdoo125(nombre, precioLinea, precioCatalogo){
+  if(precioLinea != null && precioLinea !== '') return +precioLinea;
+  const cat = (precioCatalogo == null || precioCatalogo === '') ? null : +precioCatalogo;
+  if(/PORT[ÁA]TIL/i.test(String(nombre||''))) return Math.max(65, cat || 65);
+  return cat;
+}
+function registrarOdoo125(num, material, cant, precioLinea){
+  const x = (S.catalogo||[]).find(c => String(c.nombre||'').trim().toUpperCase() === String(material||'').trim().toUpperCase());
+  let l = []; try{ l = JSON.parse(localStorage.getItem('ck_odoo_pend')||'[]') || []; }catch(e){}
+  const precio = precioOdoo125(material, precioLinea, x ? x.precio : null);
+  const ya = l.find(e => e.num===num && e.material===material && e.estado!=='enviado');
+  if(ya){ ya.cant = (+ya.cant||0) + (+cant||0); ya.precio = precio; ya.t = Date.now(); }
+  else l.push({ num, material, cant:+cant||1, precio, t:Date.now(),
+    estado: odooGate125() ? 'pendiente-odoo' : 'preparado-2027' });
+  try{ localStorage.setItem('ck_odoo_pend', JSON.stringify(l)); }catch(e){}
+  return l[l.length-1];
+}
+/* 8 · Firma barata para no repintar si los datos no han cambiado */
+function firmaDatos125(x){
+  const t = JSON.stringify(x || []); let h = 0;
+  for(let i=0;i<t.length;i++) h = ((h<<5) - h + t.charCodeAt(i)) | 0;
+  return t.length + ':' + h;
 }
 
 /* ---------- RENDER ---------- */
@@ -7263,8 +7414,7 @@ function listaPendientes123(d, ahora){
       titulo:(t.fase==='rec'?'Recoger':'Devolver')+(t.tipo==='furgo'?' furgoneta':' material')+(t.prov?' · '+t.prov:''),
       detalle:[t.fecha,t.hora,sin?'sin asignar':'',tarde?'atrasada':'',t.que].filter(Boolean).join(' · '), accion:'tarea' });
   });
-  const peso = { alta:0, media:1 };
-  return out.sort((a,b) => peso[a.sev]-peso[b.sev] || (a.ts||9e15)-(b.ts||9e15));
+  return ordenPendientes125(out.filter(x => esAccionable125(x, ahora)), ahora);
 }
 function datosPendientes123(){
   return { presus:S.presus, cobros:S.cobros, recogidas:misRecogidas(), stock:S.stock, faltas:S.faltas,
@@ -7493,7 +7643,7 @@ if('serviceWorker' in navigator){
   let yaControlado = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if(yaControlado) avisoVersion(); yaControlado = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(reg => { reg.update().catch(()=>{}); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update().catch(()=>{}); }); }).catch(()=>{});
 }
-setTimeout(ocultarSplash, 3000);
+setTimeout(ocultarSplash, 1200);
 if(!KEY){ S.vista='login'; render(); ocultarSplash(); setTimeout(()=>{ const i=$('#lgCod'); if(i) i.focus(); }, 300); }
 else arrancar();
 
