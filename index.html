@@ -4961,8 +4961,12 @@ function abrirMas(){
     ${esAdmin()? it('clip','Guardar como plantilla','plantillaDeBolo()','Para reutilizar este material en otros bolos'):''}
     ${esAdmin()? it('receipt','Datos para la factura','cerrarSheet();verFactura()','Cliente, CIF, conceptos e importes'):''}
     ${esAdmin()? it('clock','Fichar días intermedios','alternarDiasIntermedios()','Para bolos con material de varios días: técnico también los días de en medio'):''}
+    ${esAdmin()? it('book','Abrir presupuesto en Drive','cerrarSheet();abrirDrivePresupuesto()','Libro de presupuestos · pestaña Bolos, para modificar desde ahí'):''}
     ${esAdmin()? it('sliders','Cambiar nº de presupuesto','cambiarNumBolo()','Se cambia en la app, el Drive, EVENTOS, facturación y el calendario'):''}
     ${esAdmin()? `<button class="mitem" onclick="cancelarBolo()"><span class="ic" style="color:var(--bad)">${ic('x')}</span><span><b class="danger">Cancelar bolo</b><small>Se borra de la app, Carga, EVENTOS, calendario, reservas y Bolos</small></span></button>`:''}`}`);
+}
+function abrirDrivePresupuesto(){
+  window.open('https://docs.google.com/spreadsheets/d/1HdEsIO_UR8EMhz9LbkovvugWVuepurAen-xjDfQ1ImQ/edit#gid=346252591','_blank');
 }
 async function cambiarNumBolo(){
   const viejo = S.num, p = S.presus.find(x=>x.num===viejo) || {};
