@@ -1634,6 +1634,7 @@ html[data-sol] .ceocaja .comp{border:1.5px solid #000}
 .resumen124{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--mut)}
 .vacio124{margin:2px 4px 14px;color:var(--mut);font-weight:650;font-size:14px}
 .mgrp{margin-top:20px}.mtile{min-height:58px}
+.card{content-visibility:auto;contain-intrinsic-size:auto 190px}
 </style>
 </head>
 <body>
@@ -1821,7 +1822,7 @@ async function _call(fn, ...args){
   try{
     const u = API + '?k=' + encodeURIComponent(KEY) + '&a=' + fn + '&p=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now();
     let j;
-    try{ const r = await fetch109(u, { credentials: 'omit', cache: 'no-store' }, ESCRIBE.includes(fn) ? 45000 : 30000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
+    try{ const r = await fetch109(u, { credentials: 'omit', cache: 'no-store' }, ESCRIBE.includes(fn) ? 45000 : 60000); if(!r.ok) throw new Error('Sin conexión'); j = await r.json(); }
     catch(e){ const ck = LECT.includes(fn) ? cacheGet(fn+JSON.stringify(args)) : undefined; if(ck !== undefined){ if(fn==='ckBolo') aplicarMarcas(args[0], ck, 0, false); S.offline = true; pintarRed(); return ck; } const er = new Error('Sin conexión'); er.red = true; throw er; }
     if(!j.ok) throw new Error(j.e || 'Error');
     if(fn==='ckBolo') aplicarMarcas(args[0], j.r, t0, true);
@@ -1865,10 +1866,9 @@ async function cargarLista(){
   S.listo = true;
   if(S.vista==='lista' && firmaDatos125(S.presus) !== firmaAntes125) render();
   ocultarSplash();
-  cargarAvisos(); cargarRecogidas().then(()=>setTimeout(avisarRecogidas, 600));
-  avisarRecordatorios();
-  setTimeout(precargarBolos, 4000);
-  cargarPortadas(); revisarPush(); revisarLogros(); if(navigator.onLine !== false) setTimeout(()=>prepararOffline(false), 2500);
+  setTimeout(()=>{ cargarAvisos(); cargarRecogidas().then(()=>setTimeout(avisarRecogidas, 600)); avisarRecordatorios(); }, 8000);
+  setTimeout(precargarBolos, 20000);
+  setTimeout(()=>{ cargarPortadas(); revisarPush(); revisarLogros(); }, 12000); if(navigator.onLine !== false) setTimeout(()=>prepararOffline(false), 30000);
 }
 function filtrados(){
   const hoy = new Date(); hoy.setHours(0,0,0,0);
@@ -4328,8 +4328,8 @@ function salirSesion(){
 }
 async function arrancar(){
   S.yo = S.yo || cacheGet('ckYo[]') || null;
-  cargarLista(); cargarFurgos(); vaciarCola(); atajoInicial(); guiaPrimeraVez();
-  try{ S.yo = await call('ckYo'); cacheSet('ckYo[]', S.yo); render(); cargarStock(); cargarAdmin4(); cargarFaltas(); }
+  cargarLista(); setTimeout(cargarFurgos, 6000); vaciarCola(); atajoInicial(); guiaPrimeraVez();
+  try{ S.yo = await call('ckYo'); cacheSet('ckYo[]', S.yo); render(); setTimeout(()=>{ cargarStock(); cargarAdmin4(); cargarFaltas(); }, 10000); }
   catch(e){ if(!e.red && /código|acceso/i.test(e.message)){ salirSesion(); } }
 }
 
