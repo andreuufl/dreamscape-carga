@@ -4083,12 +4083,12 @@ document.addEventListener('touchend', () => { if(!SW.el) return; const el = SW.e
 
 /* ---------- ESCÁNER QR ---------- */
 let SCAN = null, SCANMODO = 'carga';
-function cargarScript(src){ return new Promise((ok,ko)=>{ if(document.querySelector(`script[src="${escUrl(src)}"]`)) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error('No se pudo cargar '+src)); document.head.appendChild(s); }); }
+function cargarScript(src){ return new Promise((ok,ko)=>{ const ya=document.querySelector(`script[src="${escUrl(src)}"]`); if(ya && ya.dataset.ok) return ok(); if(ya) ya.remove(); const s=document.createElement('script'); s.src=src; s.onload=()=>{ s.dataset.ok='1'; ok(); }; s.onerror=()=>{ s.remove(); ko(new Error('No se pudo cargar '+src)); }; document.head.appendChild(s); }); }
 async function abrirScan(modoScan){
   SCANMODO = modoScan || S.modo;
   const ov = document.createElement('div'); ov.className='scanov'; ov.id='scanov';
   ov.innerHTML = `<video id="scanv" playsinline muted></video><div class="scanframe"></div>
-    <div class="scantop"><b>${SCANMODO==='consulta'?'Consultar stock':SCANMODO==='añadir'?'Añadir material':SCANMODO==='carga'?'Cargar escaneando':'Devolver escaneando'}</b>${SCANMODO==='carga'||SCANMODO==='dev'?`<span class="scnt" id="scnt"></span><button class="svoz ${vozOn()?'on':''}" onclick="cambiarVoz(this)" aria-label="Modo sin manos">${vozOn()?'🔊':'🔇'}</button>`:''}<button onclick="cerrarScan()">Cerrar</button></div>
+    <div class="scantop"><b>${SCANMODO==='consulta'?'Consultar stock':SCANMODO==='añadir'?'Añadir material':SCANMODO==='carga'?'Cargar escaneando':'Devolver escaneando'}</b>${SCANMODO==='carga'||SCANMODO==='dev'?`<span class="scnt" id="scnt"></span><button class="svoz ${vozOn()?'on':''}" onclick="cambiarVoz(this)" aria-label="Modo sin manos">${vozOn()?'🔊':'🔇'}</button>`:''}<button class="svoz" id="slinterna" onclick="alternarLinterna(this)" aria-label="Linterna">🔦</button><button onclick="cerrarScan()">Cerrar</button></div>
     ${SCANMODO==='carga'||SCANMODO==='dev'?'<button class="sfalta" id="sfalta" onclick="verFaltaScan()"></button><div class="spanel" id="spanel" hidden></div>':''}
     <div class="scanlast" id="scanlast">Apunta al código QR de la etiqueta</div>`;
   document.body.appendChild(ov);
@@ -4096,22 +4096,52 @@ async function abrirScan(modoScan){
   pintarScnt(); if(vozOn() && (SCANMODO==='carga'||SCANMODO==='dev')) setTimeout(siguienteVoz, 600);
   try{
     await cargarScript('jsqr.js');
-    const st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false });
+    if(typeof jsQR !== 'function') throw new Error('El lector QR no cargó. Cierra y vuelve a abrir el escáner.');
+    let st;
+    try{ st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 } }, audio:false }); }
+    catch(e1){ st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }); }
     const v = $('#scanv'); v.srcObject = st; await v.play();
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently:true });
-    SCAN = { st, ultimo:'', t:0, on:true };
+    SCAN = { st, ultimo:'', t:0, on:true, frames:0, t0:Date.now(), avisado:false };
+    const decodificar = (sx, sy, sw, sh, dw) => {
+      const dh = Math.max(1, Math.round(sh * dw / sw));
+      if(c.width !== dw || c.height !== dh){ c.width = dw; c.height = dh; }
+      x.drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
+      return jsQR(x.getImageData(0,0,dw,dh).data, dw, dh, { inversionAttempts:'attemptBoth' });
+    };
     const loop = () => {
       if(!SCAN || !SCAN.on) return;
-      if(v.readyState === v.HAVE_ENOUGH_DATA){
-        const w = 480, h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h;
-        x.drawImage(v, 0, 0, w, h);
-        const r = jsQR(x.getImageData(0,0,w,h).data, w, h, { inversionAttempts:'dontInvert' });
-        if(r && r.data && !SCAN.pausa && (r.data !== SCAN.ultimo || Date.now()-SCAN.t > 2500)){ SCAN.ultimo = r.data; SCAN.t = Date.now(); leido(r.data); }
-      }
+      try{
+        if(v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth > 0 && v.videoHeight > 0){
+          SCAN.frames++;
+          const vw = v.videoWidth, vh = v.videoHeight, lado = Math.min(vw, vh);
+          /* Etiquetas pequeñas (35×25): recorte central a resolución nativa,
+             alternando con el fotograma completo. Antes todo bajaba a 480px. */
+          let r = decodificar((vw-lado)/2, (vh-lado)/2, lado, lado, Math.min(900, lado));
+          if(!r && SCAN.frames % 3 === 0) r = decodificar(0, 0, vw, vh, Math.min(900, vw));
+          if(r && r.data && !SCAN.pausa && (r.data !== SCAN.ultimo || Date.now()-SCAN.t > 2500)){ SCAN.ultimo = r.data; SCAN.t = Date.now(); leido(r.data); }
+          else if(!SCAN.avisado && !SCAN.ultimo && Date.now()-SCAN.t0 > 7000){ SCAN.avisado = true; const el=$('#scanlast'); if(el && !SCAN.pausa){ el.className='scanlast'; el.textContent='No leo el QR: acércalo hasta llenar el recuadro, sin reflejos, y manténlo quieto 2 segundos.'; } }
+        }
+      }catch(e){ const el=$('#scanlast'); if(el && !SCAN.pausa){ el.className='scanlast bad'; el.textContent='Error del lector QR: ' + (e && e.message ? e.message : e); } }
       requestAnimationFrame(loop);
     };
     loop();
-  }catch(e){ $('#scanlast').textContent = 'No se pudo abrir la cámara. Permite el acceso a la cámara en Safari.'; }
+  }catch(e){ const el=$('#scanlast'); if(el){ el.className='scanlast bad'; el.textContent = (e && /lector QR/.test(e.message||'')) ? e.message : 'No se pudo abrir la cámara. Permite el acceso a la cámara en Safari.'; } }
+}
+async function alternarLinterna(btn){
+  const el = $('#scanlast');
+  try{
+    const track = SCAN && SCAN.st && SCAN.st.getVideoTracks()[0];
+    if(!track) throw new Error('sin cámara');
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if(!caps.torch) throw new Error('sin torch');
+    SCAN.linterna = !SCAN.linterna;
+    await track.applyConstraints({ advanced:[{ torch: !!SCAN.linterna }] });
+    if(btn) btn.classList.toggle('on', !!SCAN.linterna);
+    if(el && !SCAN.pausa){ el.className='scanlast'; el.textContent = SCAN.linterna ? 'Linterna encendida. Apunta al código QR de la etiqueta' : 'Linterna apagada. Apunta al código QR de la etiqueta'; }
+  }catch(e){
+    if(el){ el.className='scanlast bad'; el.textContent='Este navegador no deja encender la linterna desde la app. Usa la linterna del iPhone fuera de la app o más luz en el almacén.'; }
+  }
 }
 function cerrarScan(){ if(SCAN){ SCAN.on=false; try{ SCAN.st.getTracks().forEach(t=>t.stop()); }catch(e){} SCAN=null; } const o=$('#scanov'); if(o) o.remove(); if(SCANMODO!=='consulta') render(); }
 
