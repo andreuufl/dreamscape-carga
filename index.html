@@ -1922,10 +1922,15 @@ function vistaHoy(){
   if(deHoy.length) bloques += sec('Hoy', deHoy.length > 1 ? deHoy.length : 0) + deHoy.map(p => heroBolo(p, 'HOY', '')).join('');
   if(!deHoy.length && deMan.length) bloques += sec('Mañana') + heroBolo(deMan[0], 'MAÑANA', 'man');
   if(!deHoy.length && !deMan.length && prox.length) bloques += sec('Próximo bolo') + heroBolo(prox[0], 'PRÓXIMO BOLO', 'man');
+  /* v127 · Andreu: sin botón «Ver todos los bolos»; todos salen de golpe en esta página */
+  const lim127 = hoy0 - 3*864e5, esProx127 = p => !p.ts || p.ts >= lim127;
+  const todos127 = (S.presus||[]).filter(esProx127).sort((a,b) => (a.ts||9e15) - (b.ts||9e15))
+    .concat((S.presus||[]).filter(p => !esProx127(p)).sort((a,b) => (b.ts||0) - (a.ts||0)));
+  const lista127 = todos127.length ? sec('Todos los bolos', todos127.length) + todos127.map(tarjetaBolo).join('') : '';
   const body = cargando ? `<div class="loading"><div class="spin"></div>Cargando…</div>` : `
     ${porHacer}${bloques}
-    ${!deHoy.length && !deMan.length && !prox.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}
-    <button class="btn sec2 todosb" onclick="irTab('bolos')">${ic('list','s')} Ver todos los bolos${(S.presus||[]).length?' ('+S.presus.length+')':''}</button>`;
+    ${!deHoy.length && !deMan.length && !prox.length && !todos127.length ? `<div class="empty">${ic('today')}<div>${esAdmin() ? 'No hay bolos a la vista.<br>Cuando aceptes uno en el Drive, aparecerá aquí.' : 'No tienes bolos asignados.<br>Cuando te asignen uno, aparecerá aquí.'}</div></div>` : ''}
+    ${lista127}`;
   setTimeout(pintarChipsTiempo, 0);
   return `<header class="top">${BRAND}
     <div class="hrow"><div style="flex:1;min-width:0"><h1>Bolos<span class="sync" id="dot"></span></h1><div class="sub">${esc(fecha)}</div></div>
