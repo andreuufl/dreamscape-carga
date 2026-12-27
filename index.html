@@ -4088,7 +4088,7 @@ async function abrirScan(modoScan){
   SCANMODO = modoScan || S.modo;
   const ov = document.createElement('div'); ov.className='scanov'; ov.id='scanov';
   ov.innerHTML = `<video id="scanv" playsinline muted></video><div class="scanframe"></div>
-    <div class="scantop"><b>${SCANMODO==='consulta'?'Consultar equipo':SCANMODO==='añadir'?'Añadir material':SCANMODO==='carga'?'Cargar escaneando':'Devolver escaneando'}</b>${SCANMODO==='carga'||SCANMODO==='dev'?`<span class="scnt" id="scnt"></span><button class="svoz ${vozOn()?'on':''}" onclick="cambiarVoz(this)" aria-label="Modo sin manos">${vozOn()?'🔊':'🔇'}</button>`:''}<button onclick="cerrarScan()">Cerrar</button></div>
+    <div class="scantop"><b>${SCANMODO==='consulta'?'Consultar stock':SCANMODO==='añadir'?'Añadir material':SCANMODO==='carga'?'Cargar escaneando':'Devolver escaneando'}</b>${SCANMODO==='carga'||SCANMODO==='dev'?`<span class="scnt" id="scnt"></span><button class="svoz ${vozOn()?'on':''}" onclick="cambiarVoz(this)" aria-label="Modo sin manos">${vozOn()?'🔊':'🔇'}</button>`:''}<button onclick="cerrarScan()">Cerrar</button></div>
     ${SCANMODO==='carga'||SCANMODO==='dev'?'<button class="sfalta" id="sfalta" onclick="verFaltaScan()"></button><div class="spanel" id="spanel" hidden></div>':''}
     <div class="scanlast" id="scanlast">Apunta al código QR de la etiqueta</div>`;
   document.body.appendChild(ov);
@@ -4396,7 +4396,7 @@ function abrirMenu(){
     ${it('today','Calendario','verCalendario()')}
     ${it('pin','Mapa de bolos','verMapa()')}
     ${esAdmin() ? `<div class="mgrp">Material</div>
-    ${it('search','Consultar equipo','abrirScan(\'consulta\')')}
+    ${it('search','Consultar stock','abrirScan(\'consulta\')','Escanea un QR: almacén y fuera')}
     ${it('wrench','En reparación','verRep()')}
     ${it('clock','Mantenimiento','verMant()')}
     ${it('box','Ocupación','verOcupacion()')}
@@ -4845,15 +4845,39 @@ function pintarFotosInc(material){
 /* =========================================================
    HISTORIAL DE UN EQUIPO
    ========================================================= */
+/* v131 · Consultar stock escaneando: total del inventario (ckHistorial.stock),
+   fuera = líneas de bolos cargadas y no devueltas, almacén = total - fuera. */
+function stockConsulta131(h){
+  const usos = (h && h.usos) || [];
+  const cant = u => { const m = String((u && u.cant) == null ? '' : u.cant).replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
+  const fueraBolos = usos.filter(u => u && u.cargado && !u.devuelto);
+  const fuera = fueraBolos.reduce((a,u) => a + cant(u), 0);
+  const totalRaw = h && h.stock ? h.stock.stock : null;
+  const total = (totalRaw == null || totalRaw === '' || isNaN(+totalRaw)) ? null : +totalRaw;
+  const almacen = total == null ? null : Math.max(0, total - fuera);
+  return { total, fuera, almacen, fueraBolos, descuadre: total != null && fuera > total };
+}
+function nombreCatalogo131(nombre, codigo){
+  const norm = t => sinAcentos130(t).replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
+  const cat = (typeof S !== 'undefined' && S.catalogo) || [];
+  const x = cat.find(c => codigo && String(c.codigo||'').trim().toUpperCase() === String(codigo).trim().toUpperCase())
+         || cat.find(c => norm(c.nombre) === norm(nombre));
+  return x ? { nombre: x.nombre, codigo: x.codigo || codigo } : { nombre, codigo };
+}
 async function verHistorial(nombre, codigo){
+  const canon = nombreCatalogo131(nombre, codigo); nombre = canon.nombre; codigo = canon.codigo;
   S.vista = 'hist'; S.hist = { nombre, codigo, cargando:true }; render(); window.scrollTo(0,0);
-  try{ S.hist = await call('ckHistorial', nombre, codigo||''); }catch(e){ S.hist = { nombre, error:e.message }; }
+  try{ S.hist = await call('ckHistorial', nombre, codigo||''); if(S.hist && !S.hist.nombre) S.hist.nombre = nombre; if(S.hist && !S.hist.codigo) S.hist.codigo = codigo; }catch(e){ S.hist = { nombre, codigo, error:e.message }; }
   if(S.vista==='hist') render();
 }
 function vistaHistorial(){
   const h = S.hist || {};
   const body = h.cargando ? `<div class="loading"><div class="spin"></div>Buscando…</div>` : h.error ? `<div class="empty">${esc(h.error)}</div>` : `
-    <div class="tiles">${h.stock?`<div class="tile"><b>${esc(h.stock.stock)}</b><span>en stock</span></div>`:''}<div class="tile"><b>${(h.usos||[]).length}</b><span>bolos</span></div><div class="tile ${h.incidencias?'warn':''}"><b>${h.incidencias||0}</b><span>incidencias</span></div></div>
+    ${(() => { const q = stockConsulta131(h); return `<div class="tiles"><div class="tile"><b>${q.almacen == null ? '—' : esc(q.almacen)}</b><span>en almacén</span></div><div class="tile ${q.fuera?'warn':''}"><b>${esc(q.fuera)}</b><span>fuera</span></div><div class="tile"><b>${q.total == null ? '—' : esc(q.total)}</b><span>total</span></div></div>
+    ${q.total == null ? '<div class="meta" style="margin:0 4px 10px">Sin total en el inventario para este equipo: te enseño lo que está fuera según los bolos.</div>' : ''}
+    ${q.descuadre ? '<div class="aviso" style="margin:0 0 10px">⚠ Hay más unidades fuera que el total del inventario: revisa cantidades o devoluciones sin marcar.</div>' : ''}
+    ${q.fueraBolos.length ? `<div class="sec">Fuera ahora</div>${q.fueraBolos.map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(nombreVisible(u.evento,u.lugar))}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds fuera</div></div></div>`).join('')}` : '<div class="meta" style="margin:0 4px 10px">Nada fuera: todo en el almacén según los bolos.</div>'}`; })()}
+    <div class="tiles"><div class="tile"><b>${(h.usos||[]).length}</b><span>bolos</span></div><div class="tile ${h.incidencias?'warn':''}"><b>${h.incidencias||0}</b><span>incidencias</span></div></div>
     ${(h.fotos||[]).length?`<div class="sec">Fotos</div><div class="fgrid">${h.fotos.map(f=>`<img loading="lazy" decoding="async" src="${escUrl(f.img)}" alt="${esc(f.num)}">`).join('')}</div>`:''}
     <div class="sec">Bolos</div>
     ${(h.usos||[]).map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(nombreVisible(u.evento,u.lugar))}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds · ${u.devuelto?'Devuelto':u.cargado?'<span class="inc">Fuera del almacén</span>':'Sin cargar'}</div>${u.incidencia?`<div class="meta inc">⚠ ${esc(u.incidencia)}${u.nota?': '+esc(u.nota):''}</div>`:''}</div></div>`).join('') || '<div class="meta">Aún no ha salido en ningún bolo.</div>'}`;
@@ -7227,7 +7251,7 @@ function accionesBuscables(){
     ['clock','Mantenimiento','ITV, revisiones, seguros','verMant()'], ['qr','Etiquetas QR','Para imprimir','verEtiquetas()'],
     ['alert','Averías por equipo','Qué equipos fallan más','verAverias()'], ['chart','Resumen del mes','Bolos, facturación, horas y gastos','verResumen()'],
     ['users','Accesos del equipo','Códigos y permisos','verAccesos()'], ['clip','Plantillas de material','Se aplican a un bolo en un toque','verPlantillas()'],
-    ['grid','Modo almacén','Pantalla grande para el almacén','verAlmacen()'], ['search','Consultar un equipo (QR)','Escanea su QR','abrirScan(\'consulta\')']
+    ['grid','Modo almacén','Pantalla grande para el almacén','verAlmacen()'], ['search','Consultar stock (QR)','Escanea un QR: cuántos en almacén y cuántos fuera','abrirScan(\'consulta\')']
   );
   return a;
 }
