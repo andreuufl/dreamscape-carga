@@ -202,7 +202,8 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 .scan{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:15px;background:var(--card);border:1.5px dashed var(--line);font-weight:700;font-size:15px;margin-bottom:12px;color:var(--txt)}
 .scanov{position:fixed;inset:0;background:#000;z-index:50}
 .scanov video{width:100%;height:100%;object-fit:cover}
-.scanframe{position:absolute;left:50%;top:45%;width:64vw;max-width:300px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scanframe{position:absolute;left:50%;top:45%;width:64vw;max-width:300px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .15s,box-shadow .15s}
+.scanframe.ok{border-color:#2ee06f;box-shadow:0 0 0 100vmax rgba(0,0,0,.45),0 0 0 6px rgba(46,224,111,.45),0 0 34px rgba(46,224,111,.8)}
 .scantop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;color:#fff}
 .scantop button{background:rgba(255,255,255,.18);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;backdrop-filter:blur(8px)}
 .scanlast{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 24px);background:rgba(20,32,46,.92);color:#fff;padding:16px;border-radius:18px;text-align:center;font-weight:700;font-size:16px}
@@ -4083,6 +4084,40 @@ document.addEventListener('touchend', () => { if(!SW.el) return; const el = SW.e
 
 /* ---------- ESCÁNER QR ---------- */
 let SCAN = null, SCANMODO = 'carga';
+/* v133 · Escaneo continuo: tras leer bien, verde breve y a por el siguiente,
+   sin tocar nada. Anti-duplicado: el mismo QR quieto frente a la cámara se
+   procesa una sola vez; si se aparta >=900 ms y vuelve (otra unidad igual),
+   se procesa de nuevo. Un QR distinto entra al instante. */
+function gateScan133(scan, data, ahora){
+  if(!scan || !data) return false;
+  const gap = ahora - (scan.visto || 0);
+  if(data !== scan.ultimo){ scan.ultimo = data; scan.visto = ahora; scan.t = ahora; return true; }
+  scan.visto = ahora;
+  if(gap >= 900){ scan.t = ahora; return true; }
+  return false;
+}
+function programarSiguiente133(){
+  if(!SCAN) return;
+  clearTimeout(SCAN.avisoT);
+  if(SCANMODO!=='carga' && SCANMODO!=='dev') return;
+  SCAN.avisoT = setTimeout(()=>{
+    if(!SCAN || SCAN.pausa || SCAN_FIN) return;
+    const e = $('#scanlast'); if(e){ e.className='scanlast'; e.textContent='Sigue escaneando: apunta al siguiente material'; }
+    const f = document.querySelector('.scanframe'); if(f) f.classList.remove('ok');
+  }, 1400);
+}
+/* Nombres con los que cada código puede salir en el bolo (QR impreso vs albarán) */
+const ALIAS133 = {
+  SND001:['ALTAVOZ 1100W'], TRA007:['FUNDA ALTAVOZ 12','FUNDA ALTAVOZ'],
+  EST005:['TRIPODE DE ALTAVOZ'], EST002:['FUNDA TRIPODE ALTAVOZ GRAVITY','FUNDA TRIPODE GRAVITY'],
+  SND009:['MICROFONO INALAMBRICO'], SND011:['FUNDA MICROFONO SHURE']
+};
+function avisoScan133(texto, clase){
+  const el = $('#scanlast'); if(!el) return;
+  el.className = 'scanlast' + (clase ? ' ' + clase : ''); el.textContent = texto;
+  const fr = document.querySelector('.scanframe'); if(fr) fr.classList.toggle('ok', clase==='good');
+  programarSiguiente133();
+}
 function cargarScript(src){ return new Promise((ok,ko)=>{ const ya=document.querySelector(`script[src="${escUrl(src)}"]`); if(ya && ya.dataset.ok) return ok(); if(ya) ya.remove(); const s=document.createElement('script'); s.src=src; s.onload=()=>{ s.dataset.ok='1'; ok(); }; s.onerror=()=>{ s.remove(); ko(new Error('No se pudo cargar '+src)); }; document.head.appendChild(s); }); }
 async function abrirScan(modoScan){
   SCANMODO = modoScan || S.modo;
@@ -4102,7 +4137,7 @@ async function abrirScan(modoScan){
     catch(e1){ st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }); }
     const v = $('#scanv'); v.srcObject = st; await v.play();
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently:true });
-    SCAN = { st, ultimo:'', t:0, on:true, frames:0, t0:Date.now(), avisado:false };
+    SCAN = { st, ultimo:'', t:0, visto:0, on:true, frames:0, t0:Date.now(), avisado:false };
     const decodificar = (sx, sy, sw, sh, dw) => {
       const dh = Math.max(1, Math.round(sh * dw / sw));
       if(c.width !== dw || c.height !== dh){ c.width = dw; c.height = dh; }
@@ -4119,7 +4154,8 @@ async function abrirScan(modoScan){
              alternando con el fotograma completo. Antes todo bajaba a 480px. */
           let r = decodificar((vw-lado)/2, (vh-lado)/2, lado, lado, Math.min(900, lado));
           if(!r && SCAN.frames % 3 === 0) r = decodificar(0, 0, vw, vh, Math.min(900, vw));
-          if(r && r.data && !SCAN.pausa && (r.data !== SCAN.ultimo || Date.now()-SCAN.t > 2500)){ SCAN.ultimo = r.data; SCAN.t = Date.now(); leido(r.data); }
+          if(r && r.data && SCAN.pausa){ SCAN.visto = Date.now(); }
+          else if(r && r.data && gateScan133(SCAN, r.data, Date.now())){ leido(r.data); }
           else if(!SCAN.avisado && !SCAN.ultimo && Date.now()-SCAN.t0 > 7000){ SCAN.avisado = true; const el=$('#scanlast'); if(el && !SCAN.pausa){ el.className='scanlast'; el.textContent='No leo el QR: acércalo hasta llenar el recuadro, sin reflejos, y manténlo quieto 2 segundos.'; } }
         }
       }catch(e){ const el=$('#scanlast'); if(el && !SCAN.pausa){ el.className='scanlast bad'; el.textContent='Error del lector QR: ' + (e && e.message ? e.message : e); } }
@@ -4150,7 +4186,11 @@ function cerrarScan(){ if(SCAN){ SCAN.on=false; try{ SCAN.st.getTracks().forEach
 const COMPANEROS130 = {
   SND001:{ cod:'TRA007', nombres:['FUNDA ALTAVOZ 12"','FUNDA ALTAVOZ'], etiqueta:'funda de altavoz' },
   EST005:{ cod:'EST002', nombres:['FUNDA TRÍPODE ALTAVOZ GRAVITY','FUNDA TRIPODE ALTAVOZ GRAVITY','FUNDA TRÍPODE GRAVITY','FUNDA TRIPODE GRAVITY'], etiqueta:'funda de trípode' },
-  SND009:{ cod:'SND011', nombres:['FUNDA MICRÓFONO SHURE','FUNDA MICROFONO SHURE'], etiqueta:'funda Shure' }
+  SND009:{ cod:'SND011', nombres:['FUNDA MICRÓFONO SHURE','FUNDA MICROFONO SHURE'], etiqueta:'funda Shure' },
+  /* v133 · también al revés: escanear la funda marca su equipo */
+  TRA007:{ cod:'SND001', nombres:['ALTAVOZ 1100W'], etiqueta:'altavoz' },
+  EST002:{ cod:'EST005', nombres:['TRÍPODE DE ALTAVOZ','TRIPODE DE ALTAVOZ'], etiqueta:'trípode' },
+  SND011:{ cod:'SND009', nombres:['MICRÓFONO INALÁMBRICO','MICROFONO INALAMBRICO'], etiqueta:'micrófono' }
 };
 function sinAcentos130(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase(); }
 function companeroDe130(cod, nom){
@@ -4159,6 +4199,9 @@ function companeroDe130(cod, nom){
   if(n==='ALTAVOZ 1100W') return COMPANEROS130.SND001;
   if(n==='TRIPODE DE ALTAVOZ') return COMPANEROS130.EST005;
   if(n==='MICROFONO INALAMBRICO') return COMPANEROS130.SND009;
+  if(n==='FUNDA ALTAVOZ 12"' || n==='FUNDA ALTAVOZ') return COMPANEROS130.TRA007;
+  if(n==='FUNDA TRIPODE ALTAVOZ GRAVITY' || n==='FUNDA TRIPODE GRAVITY') return COMPANEROS130.EST002;
+  if(n==='FUNDA MICROFONO SHURE') return COMPANEROS130.SND011;
   return null;
 }
 function itemCompanero130(comp){
@@ -4188,12 +4231,12 @@ function leido(txt){
   if(/^DSKIT\|/.test(String(txt))){ const q = String(txt).split('|'); if(SCANMODO==='consulta' || SCANMODO==='añadir'){ cerrarScan(); toast('Es el QR de un kit: úsalo al cargar o devolver'); return; } leidoKit(q[1], q[2]); return; }
   const p = String(txt).split('|'), cod = (p[0]==='DS' ? p[1] : '') || '', nom = (p[0]==='DS' ? p[2] : txt) || '';
   if(SCANMODO==='consulta'){ cerrarScan(); verHistorial(nom, cod); return; }
-  const U = s => sinAcentos130(s);
-  const it = S.items.find(i => U(i.material)===U(nom) || (cod && (U(i.material).includes('('+U(cod)+')') || U(i.material)===U(cod))));
+  const U = s => sinAcentos130(s).replace(/["“”]/g,'').trim(); /* QR impreso sin comilla casa con 12" */
+  const it = S.items.find(i => U(i.material)===U(nom) || (cod && (U(i.material).includes('('+U(cod)+')') || U(i.material)===U(cod) || ((typeof ALIAS133!=='undefined' && ALIAS133[String(cod).trim().toUpperCase()])||[]).includes(U(i.material)))));
   const el = $('#scanlast') || {};
   if(!it){
     const ex = esFase() ? null : enExtras(nom), c = S.modo==='dev' ? 'd' : 'c';
-    if(ex){ if(ex[c]){ el.className='scanlast'; el.textContent = '✓ ' + ex.nombre + ' ya estaba marcado'; } else { el.className='scanlast good'; el.textContent = '✓ ' + ex.cant + ' × ' + ex.nombre + ' (extra)'; vib(40); pitido(true); marcarExtra('extra', ex.nombre); } return; }
+    if(ex){ if(ex[c]){ avisoScan133('✓ ' + ex.nombre + ' ya estaba marcado'); } else { avisoScan133('✓ ' + ex.cant + ' × ' + ex.nombre + ' (extra)', 'good'); vib(40); pitido(true); marcarExtra('extra', ex.nombre); } return; }
     vib([60,60,60]); pitido(false);
     if(!esAdmin()){ el.className='scanlast bad'; el.textContent = '✕ ' + (nom||txt) + ' no está en este bolo. Avisa a Dreamscape.'; return; }
     SCAN.pausa = true; S.pendFuera = { nombre: nom||txt, marcar: true };
@@ -4202,11 +4245,11 @@ function leido(txt){
   }
   const k = KM().k;
   if(SCANMODO==='añadir'){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya está en el albarán'; return; }
-  if(it[k]){ const extra130 = marcarCompanero130(cod, nom, it, k); el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya estaba marcado' + extra130; if(extra130.includes('automática')){ vib(40); pitido(true); pintarScnt(); } return; }
+  if(it[k]){ const extra130 = marcarCompanero130(cod, nom, it, k); avisoScan133('✓ ' + it.material + ' ya estaba marcado' + extra130, extra130.includes('automática') ? 'good' : ''); if(extra130.includes('automática')){ vib(40); pitido(true); pintarScnt(); } return; }
   toggle(it.fila, true);
   const extra130 = marcarCompanero130(cod, nom, it, k);
   const lv125 = itemsVista(), h125 = lv125.filter(i=>i[k]).length;
-  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material + extra130 + (h125<lv125.length ? ` · sigue escaneando (${h125}/${lv125.length})` : ''); vib(40); pitido(true);
+  avisoScan133('✓ ' + cantEf(it) + ' × ' + it.material + extra130 + (h125<lv125.length ? ` · sigue escaneando (${h125}/${lv125.length})` : ''), 'good'); vib(40); pitido(true);
   pintarScnt(); setTimeout(siguienteVoz, 250);
 }
 
@@ -4912,7 +4955,7 @@ function vistaHistorial(){
     <div class="sec">Bolos</div>
     ${(h.usos||[]).map(u=>`<div class="hrow2"><div style="flex:1;min-width:0"><b>${esc(u.num)} · ${esc(nombreVisible(u.evento,u.lugar))}</b><div class="meta">${esc(u.montaje)} · ${esc(u.cant)} uds · ${u.devuelto?'Devuelto':u.cargado?'<span class="inc">Fuera del almacén</span>':'Sin cargar'}</div>${u.incidencia?`<div class="meta inc">⚠ ${esc(u.incidencia)}${u.nota?': '+esc(u.nota):''}</div>`:''}</div></div>`).join('') || '<div class="meta">Aún no ha salido en ningún bolo.</div>'}`;
   return `<header><div class="brand"><span class="bw">DREAMSCAPE</span><span class="bs">Events &amp; Productions</span></div>
-    <div class="hrow"><button class="back" onclick="volverDeHist()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>${esc(h.nombre||'')}</h1><div class="sub">${esc(h.codigo||'Historial del equipo')}</div></div></div></header><main>${body}</main>`;
+    <div class="hrow"><button class="back" onclick="volverDeHist()" aria-label="Volver">${ic('back')}</button><div style="flex:1;min-width:0"><h1>${esc(h.nombre||'')}</h1><div class="sub">${esc(h.codigo||'Historial del equipo')}</div></div></div></header><main><button class="scan" onclick="abrirScan('consulta')">${ic('qr')}Escanear otro</button>${body}</main>`;
 }
 function volverDeHist(){ S.vista = S.num ? 'det' : 'lista'; render(); }
 
@@ -6986,7 +7029,7 @@ async function leidoKit(id, nombre){
       const ex = esFase() ? null : enExtras(x.nombre); if(ex){ const c = S.modo==='dev' ? 'd' : 'c'; if(!ex[c]){ marcarExtra('extra', ex.nombre); n++; } else ya++; return; }
       fuera.push(x.nombre);
     });
-    el.className = 'scanlast good'; el.innerHTML = `✓ Kit «${esc(pl.nombre)}»: ${n} marcados${ya?` · ${ya} ya estaban`:''}${fuera.length?`<br><span style="font-size:13px;font-weight:600;opacity:.9">${fuera.length} no están en este bolo</span>`:''}`;
+    el.className = 'scanlast good'; el.innerHTML = `✓ Kit «${esc(pl.nombre)}»: ${n} marcados${ya?` · ${ya} ya estaban`:''}${fuera.length?`<br><span style="font-size:13px;font-weight:600;opacity:.9">${fuera.length} no están en este bolo</span>`:''}`; const fr133=document.querySelector('.scanframe'); if(fr133) fr133.classList.add('ok'); programarSiguiente133();
     vib([30,40,30]); pitido(true); pintarScnt(); setTimeout(siguienteVoz, 300);
   }catch(e){ el.className='scanlast bad'; el.textContent = e.red ? 'Sin conexión para leer el kit' : 'Error: '+e.message; }
 }
