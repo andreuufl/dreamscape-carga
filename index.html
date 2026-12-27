@@ -202,14 +202,21 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 .scan{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:15px;background:var(--card);border:1.5px dashed var(--line);font-weight:700;font-size:15px;margin-bottom:12px;color:var(--txt)}
 .scanov{position:fixed;inset:0;background:#000;z-index:50}
 .scanov video{width:100%;height:100%;object-fit:cover;pointer-events:none}
-.scanframe{pointer-events:none;position:absolute;left:50%;top:45%;width:64vw;max-width:300px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .15s,box-shadow .15s}
+.scanframe{pointer-events:none;position:absolute;left:50%;top:40%;width:64vw;max-width:280px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .15s,box-shadow .15s}
 .scanframe.ok{border-color:#2ee06f;box-shadow:0 0 0 100vmax rgba(0,0,0,.45),0 0 0 6px rgba(46,224,111,.45),0 0 34px rgba(46,224,111,.8)}
-.scantop{position:absolute;z-index:5;pointer-events:none;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;color:#fff}
-.scantop button{pointer-events:auto;touch-action:manipulation;background:rgba(255,255,255,.18);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;backdrop-filter:blur(8px)}
-.scanlast{pointer-events:none;position:absolute;z-index:4;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 24px);background:rgba(20,32,46,.92);color:#fff;padding:16px;border-radius:18px;text-align:center;font-weight:700;font-size:16px}
+.scantop{position:absolute;z-index:5;pointer-events:none;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;color:#fff}
+.scantop b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scantop button{pointer-events:auto;flex:none;touch-action:manipulation;background:rgba(255,255,255,.18);color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;backdrop-filter:blur(8px)}
+/* v135 · Pila inferior: aviso (con sus botones) encima, Siguiente a la altura
+   del pulgar debajo. Nada posicionado a ciegas: la pila crece hacia arriba
+   segun el alto real del aviso, asi nunca se tapan entre ellos. */
+.scanbottom{position:absolute;z-index:5;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.scanlast{pointer-events:none;position:relative;background:rgba(20,32,46,.92);color:#fff;padding:16px;border-radius:18px;text-align:center;font-weight:700;font-size:16px;overflow-wrap:anywhere}
 .scanlast.good{background:#15935a}.scanlast.bad{background:#c0392b}
-.scanlast button{pointer-events:auto;touch-action:manipulation}
-.ssiguiente{position:absolute;z-index:5;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 100px);min-height:68px;background:#c9a66b;color:#16294a;padding:20px;border-radius:20px;font-weight:800;font-size:21px;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.scanlast button{pointer-events:auto;touch-action:manipulation;min-width:0;white-space:normal;line-height:1.15}
+.ssiguiente{position:relative;z-index:5;width:100%;min-height:68px;background:#c9a66b;color:#16294a;padding:20px;border-radius:20px;font-weight:800;font-size:21px;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+@media (max-width:380px){.scantop{gap:6px;padding-left:10px;padding-right:10px}.scantop b{font-size:14px}.scantop button{padding:9px 10px}.scanbottom{left:10px;right:10px}}
+@media (max-height:700px){.scanframe{top:37%;width:56vw;max-width:240px}}
 .contact{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .contact .lbl{font-size:12px;color:var(--mut);font-weight:650;text-transform:none;letter-spacing:0}
 .call{flex:none;background:var(--ok);color:#fff;text-decoration:none;font-weight:700;padding:11px 14px;border-radius:12px;display:flex;align-items:center;gap:6px}
@@ -281,7 +288,7 @@ button.furg.notas{display:block;width:100%;text-align:left}
 .scnt.ok{background:#15935a}
 .sfalta{position:absolute;z-index:5;touch-action:manipulation;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);background:rgba(20,32,46,.85);color:#fff;padding:9px 16px;border-radius:20px;font-weight:700;font-size:14px}
 .sfalta.ok{background:#15935a}
-.spanel{position:absolute;z-index:6;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 116px);max-height:40vh;overflow-y:auto;background:rgba(20,32,46,.94);color:#fff;border-radius:18px;padding:8px 14px;z-index:2}
+.spanel{position:absolute;z-index:6;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 116px);max-height:40vh;overflow-y:auto;background:rgba(20,32,46,.94);color:#fff;border-radius:18px;padding:8px 14px}
 .sfi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
 .sfi:last-child{border-bottom:0}.sfi img{width:34px;height:34px;border-radius:8px;object-fit:cover}
 html.big body{zoom:1.15}
@@ -4150,7 +4157,7 @@ async function abrirScan(modoScan){
   ov.innerHTML = `<video id="scanv" playsinline muted></video><div class="scanframe"></div>
     <div class="scantop"><b>${SCANMODO==='consulta'?'Consultar stock':SCANMODO==='añadir'?'Añadir material':SCANMODO==='carga'?'Cargar escaneando':'Devolver escaneando'}</b>${SCANMODO==='carga'||SCANMODO==='dev'?`<span class="scnt" id="scnt"></span><button class="svoz ${vozOn()?'on':''}" onclick="cambiarVoz(this)" aria-label="Modo sin manos">${vozOn()?'🔊':'🔇'}</button>`:''}<button class="svoz" id="slinterna" onclick="alternarLinterna(this)" aria-label="Linterna">🔦</button><button onclick="cerrarScan()">Cerrar</button></div>
     ${SCANMODO==='carga'||SCANMODO==='dev'?'<button class="sfalta" id="sfalta" onclick="verFaltaScan()"></button><div class="spanel" id="spanel" hidden></div>':''}
-    <button class="ssiguiente" onclick="siguienteScan134()" aria-label="Refrescar cámara y seguir escaneando">Siguiente ↻</button><div class="scanlast" id="scanlast">Apunta al código QR de la etiqueta</div>`;
+    <div class="scanbottom"><div class="scanlast" id="scanlast">Apunta al código QR de la etiqueta</div><button class="ssiguiente" onclick="siguienteScan134()" aria-label="Refrescar cámara y seguir escaneando">Siguiente ↻</button></div>`;
   document.body.appendChild(ov);
   SCAN_FIN = false; try{ SCAN_AC = SCAN_AC || new (window.AudioContext||window.webkitAudioContext)(); SCAN_AC.resume && SCAN_AC.resume(); }catch(e){}
   pintarScnt(); if(vozOn() && (SCANMODO==='carga'||SCANMODO==='dev')) setTimeout(siguienteVoz, 600);
