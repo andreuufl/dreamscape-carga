@@ -4114,11 +4114,51 @@ async function abrirScan(modoScan){
   }catch(e){ $('#scanlast').textContent = 'No se pudo abrir la cámara. Permite el acceso a la cámara en Safari.'; }
 }
 function cerrarScan(){ if(SCAN){ SCAN.on=false; try{ SCAN.st.getTracks().forEach(t=>t.stop()); }catch(e){} SCAN=null; } const o=$('#scanov'); if(o) o.remove(); if(SCANMODO!=='consulta') render(); }
+
+/* v130 · Compañeros automáticos al escanear: la funda se marca sola con su equipo,
+   con los QR ya impresos. Solo en Cargar/Devolver; sin líneas inventadas. */
+const COMPANEROS130 = {
+  SND001:{ cod:'TRA007', nombres:['FUNDA ALTAVOZ 12"','FUNDA ALTAVOZ'], etiqueta:'funda de altavoz' },
+  EST005:{ cod:'EST002', nombres:['FUNDA TRÍPODE ALTAVOZ GRAVITY','FUNDA TRIPODE ALTAVOZ GRAVITY','FUNDA TRÍPODE GRAVITY','FUNDA TRIPODE GRAVITY'], etiqueta:'funda de trípode' },
+  SND009:{ cod:'SND011', nombres:['FUNDA MICRÓFONO SHURE','FUNDA MICROFONO SHURE'], etiqueta:'funda Shure' }
+};
+function sinAcentos130(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase(); }
+function companeroDe130(cod, nom){
+  if(cod && COMPANEROS130[String(cod).trim().toUpperCase()]) return COMPANEROS130[String(cod).trim().toUpperCase()];
+  const n = sinAcentos130(nom);
+  if(n==='ALTAVOZ 1100W') return COMPANEROS130.SND001;
+  if(n==='TRIPODE DE ALTAVOZ') return COMPANEROS130.EST005;
+  if(n==='MICROFONO INALAMBRICO') return COMPANEROS130.SND009;
+  return null;
+}
+function itemCompanero130(comp){
+  if(!comp) return null;
+  return (S.items||[]).find(i => {
+    const m = sinAcentos130(i.material);
+    return m.includes('('+comp.cod+')') || comp.nombres.some(n => m===sinAcentos130(n) || m===sinAcentos130(n)+' ('+comp.cod+')');
+  }) || null;
+}
+/* Marca la funda si está en el bolo. Devuelve texto para el aviso del escáner. */
+function marcarCompanero130(cod, nom, it, k){
+  if(SCANMODO!=='carga' && SCANMODO!=='dev') return '';
+  const comp = companeroDe130(cod, nom); if(!comp) return '';
+  const ci = itemCompanero130(comp);
+  if(!ci){
+    const ex = (typeof enExtras==='function') ? comp.nombres.map(n=>enExtras(n)).find(Boolean) : null;
+    if(ex){ const c = SCANMODO==='dev' ? 'd' : 'c'; if(!ex[c]) marcarExtra('extra', ex.nombre); return ' · + ' + comp.etiqueta + ' automática (extra)'; }
+    return ' · ⚠ la ' + comp.etiqueta + ' no está en este bolo';
+  }
+  const qP = numDe(cantEf(it)) || 1, qC = numDe(cantEf(ci)) || 1, q = Math.min(qP, qC);
+  if(ci[k]) return ' · ' + comp.etiqueta + ' ya estaba marcada';
+  toggle(ci.fila, true);
+  return ' · + ' + q + ' × ' + ci.material + ' automática' + (qC<qP ? ' (solo hay ' + qC + ' en el bolo)' : '');
+}
+
 function leido(txt){
   if(/^DSKIT\|/.test(String(txt))){ const q = String(txt).split('|'); if(SCANMODO==='consulta' || SCANMODO==='añadir'){ cerrarScan(); toast('Es el QR de un kit: úsalo al cargar o devolver'); return; } leidoKit(q[1], q[2]); return; }
   const p = String(txt).split('|'), cod = (p[0]==='DS' ? p[1] : '') || '', nom = (p[0]==='DS' ? p[2] : txt) || '';
   if(SCANMODO==='consulta'){ cerrarScan(); verHistorial(nom, cod); return; }
-  const U = s => String(s||'').trim().toUpperCase();
+  const U = s => sinAcentos130(s);
   const it = S.items.find(i => U(i.material)===U(nom) || (cod && (U(i.material).includes('('+U(cod)+')') || U(i.material)===U(cod))));
   const el = $('#scanlast') || {};
   if(!it){
@@ -4132,10 +4172,11 @@ function leido(txt){
   }
   const k = KM().k;
   if(SCANMODO==='añadir'){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya está en el albarán'; return; }
-  if(it[k]){ el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya estaba marcado'; return; }
+  if(it[k]){ const extra130 = marcarCompanero130(cod, nom, it, k); el.className='scanlast'; el.textContent = '✓ ' + it.material + ' ya estaba marcado' + extra130; if(extra130.includes('automática')){ vib(40); pitido(true); pintarScnt(); } return; }
   toggle(it.fila, true);
+  const extra130 = marcarCompanero130(cod, nom, it, k);
   const lv125 = itemsVista(), h125 = lv125.filter(i=>i[k]).length;
-  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material + (h125<lv125.length ? ` · sigue escaneando (${h125}/${lv125.length})` : ''); vib(40); pitido(true);
+  el.className='scanlast good'; el.textContent = '✓ ' + cantEf(it) + ' × ' + it.material + extra130 + (h125<lv125.length ? ` · sigue escaneando (${h125}/${lv125.length})` : ''); vib(40); pitido(true);
   pintarScnt(); setTimeout(siguienteVoz, 250);
 }
 
@@ -4173,6 +4214,10 @@ async function toggle(fila, soloMarcar, sinUndo){
   const prev = [it[k], it[hk]];
   if(esFase(modo) && !S.bolo){ toast('Espera un momento: cargando el bolo'); return; }
   it[k] = !it[k]; it[hk] = it[k] ? hora() : ''; MARCA_T = Date.now();
+  if(!it[k] && (modo==='carga' || modo==='dev') && typeof companeroDe130==='function'){
+    const comp130 = companeroDe130('', it.material), ci130 = comp130 ? itemCompanero130(comp130) : null;
+    if(ci130 && ci130[k] && ci130.fila!==fila) setTimeout(()=>toggle(ci130.fila, false, true), 0);
+  }
   if(esFase(modo)){ faseLocal(modo, it.material, it[hk]); guardarBoloCache(); }
   vib(it[k] ? 15 : [8,40,8]);
   S.ultimo = fila; clearTimeout(toggle.t); toggle.t = setTimeout(()=>{ S.ultimo = null; }, 700);
