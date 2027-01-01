@@ -4357,9 +4357,20 @@ async function toggle(fila, soloMarcar, sinUndo){
   const prev = [it[k], it[hk]];
   if(esFase(modo) && !S.bolo){ toast('Espera un momento: cargando el bolo'); return; }
   it[k] = !it[k]; it[hk] = it[k] ? hora() : ''; MARCA_T = Date.now();
-  if(!it[k] && (modo==='carga' || modo==='dev') && typeof companeroDe130==='function'){
+  if((modo==='carga' || modo==='dev') && typeof companeroDe130==='function'){
     const comp130 = companeroDe130('', it.material), ci130 = comp130 ? itemCompanero130(comp130) : null;
-    if(ci130 && ci130[k] && ci130.fila!==fila) setTimeout(()=>toggle(ci130.fila, false, true), 0);
+    if(!it[k]){
+      if(ci130 && ci130[k] && ci130.fila!==fila) setTimeout(()=>toggle(ci130.fila, false, true), 0);
+    } else if(!soloMarcar){
+      /* v137 · seleccionar a mano también marca la funda directamente */
+      if(ci130 && ci130.fila!==fila && !ci130[k]) setTimeout(()=>toggle(ci130.fila, true, true), 0);
+      else if(comp130 && !ci130){
+        const ex130 = (typeof enExtras==='function') ? comp130.nombres.map(n=>enExtras(n)).find(Boolean) : null;
+        const c130 = modo==='dev' ? 'd' : 'c';
+        if(ex130 && !ex130[c130]) setTimeout(()=>marcarExtra('extra', ex130.nombre), 0);
+        else if(!ex130) setTimeout(()=>toast('⚠ La ' + comp130.etiqueta + ' no está en este bolo'), 0);
+      }
+    }
   }
   if(esFase(modo)){ faseLocal(modo, it.material, it[hk]); guardarBoloCache(); }
   vib(it[k] ? 15 : [8,40,8]);
